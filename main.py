@@ -7402,7 +7402,7 @@ NBA_COACH_HTML = r"""
     </div>
   </div>
   <div class="ncx-tabs" role="tablist">
-    <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>4</span></button>
+    <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>5</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="props" onclick="_ncxTab('props')">&#127936; Player Props <span>10</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="form" onclick="_ncxTab('form')">&#128293; Hot / Cold <span>33</span></button>
   </div>
@@ -7410,6 +7410,7 @@ NBA_COACH_HTML = r"""
     <div class="ncx-grid" data-ncx-panel="top">
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#38bdf8" onclick="nbaCoachPreset('safest')"><b class="ncx-t">Safest Bets</b><small>80%+ vs opponent H/A, moved to a safer line</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#a78bfa" onclick="nbaCoachPreset('positive edge')"><b class="ncx-t">Coach Edge</b><small>Biggest app-vs-book probability gap</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('starter_out')"><b class="ncx-t">Starter Out Backups · Top 10</b><small>Starter is out, his backup plays · any market, side or odds</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('alternate_minus')"><b class="ncx-t">Best &#8722; Alternate Plays · Top 10</b><small>Safer alternate lines, minus odds</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#4ade80" onclick="nbaCoachPreset('alternate_plus')"><b class="ncx-t">Best + Alternate Plays · Top 10</b><small>Plus-money alternate lines with edge</small></button>
     </div>
@@ -7518,6 +7519,7 @@ function nbaCoachPreset(q){
  var labels={
   safest:'What are the safest NBA bets?',
   'positive edge':'What are the best NBA Coach Edge plays?',
+  starter_out:'Which backups step in for an injured starter today? — Top 10',
   alternate_minus:'What are the Best - Alternate NBA Plays? — Top 10',
   alternate_plus:'What are the Best + Alternate NBA Plays? — Top 10',
   hot:'What are the Hot NBA plays? — Top 10',
@@ -7557,7 +7559,7 @@ function nbaCoachPreset(q){
  }
  var input=document.getElementById('nbaCoachQuery');
  if(input)input.value=labels[q]||q;
- nbaCoachSearch(formModes[q]?q:(q==='alternate_minus'?'alternate_minus':(q==='alternate_plus'?'alternate_plus':(q==='safest'?'safest':'all'))),labels[q]||q);
+ nbaCoachSearch(formModes[q]?q:(q==='alternate_minus'?'alternate_minus':(q==='alternate_plus'?'alternate_plus':(q==='safest'?'safest':(q==='starter_out'?'starter_out':'all')))),labels[q]||q);
 }
 function _nbaPerfectParlayCommit(html){
  var msg=document.getElementById('nbaCoachMsg'),box=document.getElementById('nbaCoachResults');
@@ -7873,7 +7875,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
       box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.')+'</div>';
       box.style.display='block';return;
     }
-    var isSafe=mode==='safest';
+    var isSafe=mode==='safest', isSo=mode==='starter_out';
     var rows=__nbaCoachRows.map(function(x,i){
       var noEdge=x.edge==null,e=Number(x.edge*100),moved=x.base_line!=null&&Number(x.base_line)!==Number(x.line);
       var formTxt=x.form_category?'<br><span style="color:'+(x.form==='HOT'?'#fb923c':'#7dd3fc')+';font-size:.6rem;font-weight:900">'+_nbaEsc(x.form_category)+(x.double_cold?' · DOUBLE COLD':'')+(x.double_hot?' · DOUBLE HOT':'')+' · '+_nbaEsc(String(x.recent_hits))+'/'+_nbaEsc(String(x.recent_total))+' L5</span>':'';
@@ -7887,8 +7889,9 @@ async function nbaCoachSearch(forceMode,presetQuery){
     }).join('');
     var summary='<div style="margin-top:11px;color:#e5e7eb;font-size:.76rem;line-height:1.5">'+_nbaEsc(d.message||(isSafe
       ?('I found '+__nbaCoachRows.length+' players who hit the book line 80%+ against today’s opponent at this venue, then moved each to the safer line with the best hit rate. Ranked by True Prob.')
-      :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.')))+' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2.'+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
-    box.innerHTML=questionHtml+summary+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>True Prob</th><th>Implied</th><th>'+(isSafe?'Edge':'Coach Edge')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+      :(isSo?('I found '+__nbaCoachRows.length+' backups whose regular starter (24+ MPG) is Out or Doubtful today. Each shows his best side at the book line, any market or odds, ranked by True Prob, with no edge filter.')
+      :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2.'+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
+    box.innerHTML=questionHtml+summary+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>True Prob</th><th>Implied</th><th>'+(isSafe||isSo?'Edge':'Coach Edge')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     box.style.display='block';
    }catch(e){
      var text=e&&e.name==='AbortError'?'Coach Edge timed out while warming archived data.':(e.message||'Coach Edge unavailable.');
@@ -9090,9 +9093,87 @@ def _nba_coach_safest_rows(standard, alternate, count=10, no_under_names=None):
         unique_rows.append(row)
     return unique_rows[:max(1, min(int(count or 10), 10))]
 
+def _nba_coach_starter_out_rows(standard, count=10, no_under_names=None):
+    """Starter Out Backups: backups whose regular starter (24+ MPG) is Out or
+    Doubtful today. Any market, any side, any odds (never shorter than -1000),
+    no edge gate. Each play takes the side with the higher True Prob at the
+    standard line; ranked by True Prob, one play per player, Top 10."""
+    no_under = no_under_names if no_under_names is not None else _nba_low_min_names(standard)
+    out = []
+    for r in standard or []:
+        if not isinstance(r, dict) or r.get("so_mode") not in ("without", "bump"):
+            continue
+        stat = r.get("stat") or r.get("stat_key")
+        name = r.get("player") or r.get("name") or ""
+        if stat not in STAT_CONFIG or not name:
+            continue
+        line = r.get("dk_line") if r.get("dk_line") is not None else r.get("line")
+        try:
+            line = float(line)
+        except (TypeError, ValueError):
+            continue
+        best = None
+        for side in ("OVER", "UNDER"):
+            if side == "UNDER" and _nn(name) in no_under:
+                continue
+            odds = r.get("dk_over_odds") if side == "OVER" else r.get("dk_under_odds")
+            if odds in (None, ""):
+                odds = r.get("over_odds") if side == "OVER" else r.get("under_odds")
+            if odds in (None, "") and side == "OVER":
+                odds = r.get("fd_odds") or r.get("odds")
+            implied = _nba_coach_implied(odds)
+            try:
+                american = float(str(odds).replace("+", ""))
+            except Exception:
+                continue
+            if implied is None or american < -1000:
+                continue
+            tp = _nba_true_prob(r, side, line)
+            if not tp or tp.get("prob") is None or tp.get("season_src") not in ("without", "bump"):
+                continue
+            if best is None or tp["prob"] > best[0]["prob"]:
+                best = (tp, side, odds, implied)
+        if best is None:
+            continue
+        tp, side, odds, implied = best
+        model = tp["prob"]
+        how = (f"this season's {r.get('so_games') or tp.get('season_games')} games without him"
+               if tp.get("season_src") == "without" else
+               f"a capped +{r.get('so_add')} bump to his season games")
+        out.append({"player": name, "team": r.get("team", ""), "stat": stat,
+            "category": STAT_CONFIG[stat]["label"], "side": side, "line": line, "odds": odds,
+            "model_probability": round(model, 5), "implied_probability": implied,
+            "edge": round(model - implied, 5), "coach_edge": round((model - implied) * 100, 2),
+            "book": _nba_coach_source(r), "source": _nba_coach_source(r), "alternate": False,
+            "starter_out": True, "so_starter_mpg": r.get("so_starter_mpg"),
+            "recent_average": _nba_season_avg(r.get("recent_glog")),
+            "game_log": [g.get("v") for g in (r.get("recent_glog") or []) if isinstance(g, dict)],
+            "game_log_dates": [g.get("d") for g in (r.get("recent_glog") or []) if isinstance(g, dict)],
+            "opp_venue": str(r.get("side") or r.get("location") or "").upper(),
+            "opp": r.get("opp") or r.get("opp_name") or "",
+            "opponent_history": r.get("history") or "—",
+            **_nba_tp_fields(tp),
+            "selection_reason": (
+                f"{r.get('so_starter') or 'His starter'} ({r.get('so_starter_mpg') or '24+'} MPG) is "
+                f"{r.get('so_status') or 'out'} today, so {name} steps in. True Prob uses {how}. "
+                f"Best side at the book line: {side} {line:g} at {odds}, True Prob {model*100:.0f}%. "
+                f"No edge or odds filter.")})
+    out.sort(key=lambda x: (x["model_probability"], x.get("season_games") or 0), reverse=True)
+    unique_rows, seen_players = [], set()
+    for row in out:
+        key = re.sub(r"[^a-z0-9]+", "", str(row.get("player") or "").lower())
+        if not key or key in seen_players:
+            continue
+        seen_players.add(key)
+        unique_rows.append(row)
+    return unique_rows[:max(1, min(int(count or 10), 10))]
+
+
 def _nba_coach_rows(standard, alternate, query="", mode="all", count=100, no_under_names=None):
     if mode == "safest":
         return _nba_coach_safest_rows(standard, alternate, count, no_under_names)
+    if mode == "starter_out":
+        return _nba_coach_starter_out_rows(standard, count, no_under_names)
     q = (query or "").lower().strip()
     cat_terms = {k.lower(): k for k in STAT_CONFIG}
     cat_terms.update({v["label"].lower(): k for k, v in STAT_CONFIG.items()})
@@ -9295,7 +9376,7 @@ async def nba_coach_edge(request: Request):
                 "message": (f"{label} Top 10: strongest current-season form plays with a genuine "
                             f"sportsbook price, one play per player. No edge gate; True Prob/Edge "
                             f"show only when the app has a same-line estimate.")}
-    if mode not in ("all", "standard", "alternate", "alternate_minus", "alternate_plus", "safest"): mode = "all"
+    if mode not in ("all", "standard", "alternate", "alternate_minus", "alternate_plus", "safest", "starter_out"): mode = "all"
     query_text = str(body.get("query", ""))
     if mode == "all" and re.search(r"(?:best\s*[-–]\s*alternate|minus|favorite|negative\s+odds)", query_text, re.I):
         mode = "alternate_minus"
@@ -9383,6 +9464,8 @@ async def nba_coach_edge(request: Request):
         response = {"date":ds,"results":[],
                     "message":("No player has hit 80%+ against today's opponent at this venue with a genuine sportsbook price."
                                if mode == "safest" else
+                               "No regular starter (24+ MPG) is listed Out or Doubtful with a priced backup on this board."
+                               if mode == "starter_out" else
                                "No eligible positive Coach Edge results for the requested intent.")}
     else:
         response = {
@@ -9408,6 +9491,7 @@ _NBA_COACH_DETAIL_CAT = "__coach_detail__"
 _NBA_COACH_PRESETS = (
     ("Safest bets", "safest", "safest"),
     ("Positive Coach Edge", "positive edge", "all"),
+    ("Starter Out Backups", "starter out backups", "starter_out"),
     ("Points OVER", "points over", "standard"),
     ("Points UNDER", "points under", "standard"),
     ("Rebounds OVER", "rebounds over", "standard"),
@@ -9471,7 +9555,7 @@ def _nba_coach_build_presets(date_str, result, alternate):
     standard = (result.get("props_picks") or []) + (result.get("props_nopick") or [])
     presets = {}
     for label, query, mode in _NBA_COACH_PRESETS:
-        source_mode = (mode if mode in ("alternate", "alternate_minus", "alternate_plus", "safest")
+        source_mode = (mode if mode in ("alternate", "alternate_minus", "alternate_plus", "safest", "starter_out")
                        else ("standard" if mode == "standard" else "all"))
         if source_mode.startswith("alternate") and not alternate:
             continue
@@ -9770,7 +9854,7 @@ def _nba_historical_coach_rows(date_str, alternate_track_rows=None):
     add("Positive Coach Edge", candidates, lambda r:r["edge"])
     add("Safest bets", safest_candidates, lambda r:(r["model_probability"], int(r.get("games") or 0)))
     for label, _, _ in _NBA_COACH_PRESETS:
-        if label in ("Positive Coach Edge", "Safest bets",
+        if label in ("Positive Coach Edge", "Safest bets", "Starter Out Backups",
                      "Best - Alternate Plays", "Best + Alternate Plays"):
             continue
         parts = label.rsplit(" ", 1)
