@@ -1217,6 +1217,115 @@ def _nba_hc_price(raw):
     return int(v) if v == int(v) else v
 
 
+_NBA_DD_MARKET = "player_double_double"
+_NBA_DD_STATS = ("PTS", "REB", "AST", "BLK", "STL")
+_NBA_DD_GAMES = 5          # last 5 at today's venue / last 5 vs today's opponent
+_NBA_DD_MIN_GAMES = 3      # each window needs 3+ games
+_NBA_DD_MIN_RATE = 0.6     # double-double in 60%+ of each window
+
+
+def _nba_dd_flag(g):
+    """Double-double: 10+ in at least two of points, rebounds, assists, blocks, steals."""
+    n = 0
+    for k in _NBA_DD_STATS:
+        try:
+            n += float(g.get(k) or 0) >= 10
+        except (TypeError, ValueError):
+            pass
+    return n >= 2
+
+
+def _nba_dd_box(g):
+    parts = []
+    for k, tag in (("PTS", "p"), ("REB", "r"), ("AST", "a"), ("BLK", "b"), ("STL", "s")):
+        try:
+            v = int(float(g.get(k) or 0))
+        except (TypeError, ValueError):
+            v = 0
+        if k in ("PTS", "REB", "AST") or v >= 10:
+            parts.append(f"{v}{tag}")
+    return " ".join(parts)
+
+
+def _nba_double_double_rows(today_str, games, rosters, logs_by_player, dd_quotes):
+    """Edge Coach Double Double section: players with a genuine double-double
+    (Yes) price who got a double-double in 60%+ of their last 5 games at today's
+    venue (home/away) AND 60%+ of their last 5 meetings vs today's opponent
+    (3+ games in each). DD Prob = (venue rate + vs-team rate) / 2."""
+    try:
+        as_of = date.fromisoformat(str(today_str)[:10])
+    except (TypeError, ValueError):
+        return []
+    season_start = date(as_of.year if as_of.month >= 10 else as_of.year - 1, 10, 1).isoformat()
+    out = []
+    for game in games or []:
+        for tid, team, opp, opp_name, venue in (
+                (game.get("home_id"), game.get("home"), game.get("away"), game.get("away_name"), "HOME"),
+                (game.get("away_id"), game.get("away"), game.get("home"), game.get("home_name"), "AWAY")):
+            for player in (rosters or {}).get(tid, []) or []:
+                pid, pname = player.get("id"), player.get("name") or ""
+                quote = (dd_quotes or {}).get(_nn(pname)) if pname else None
+                if not quote:
+                    continue
+                odds = _nba_hc_price(quote.get("yes"))
+                implied = _nba_coach_implied(odds) if odds is not None else None
+                if implied is None:
+                    continue
+                history, seen = [], set()
+                for g in logs_by_player.get(pid, []) or []:
+                    d = _nba_et_date(g.get("date"))
+                    if not d or d >= today_str or d in seen:
+                        continue
+                    seen.add(d)
+                    history.append((d, g))
+                history.sort(key=lambda x: x[0], reverse=True)
+                loc = "Home" if venue == "HOME" else "Away"
+                at_venue = [(d, g) for d, g in history if g.get("location") == loc][:_NBA_DD_GAMES]
+                versus = [(d, g) for d, g in history if g.get("opp") == opp][:_NBA_DD_GAMES]
+                if len(at_venue) < _NBA_DD_MIN_GAMES or len(versus) < _NBA_DD_MIN_GAMES:
+                    continue
+                v_hits = sum(_nba_dd_flag(g) for _, g in at_venue)
+                o_hits = sum(_nba_dd_flag(g) for _, g in versus)
+                v_rate, o_rate = v_hits / len(at_venue), o_hits / len(versus)
+                if v_rate < _NBA_DD_MIN_RATE or o_rate < _NBA_DD_MIN_RATE:
+                    continue
+                season = [g for d, g in history if d >= season_start]
+                l10 = [g for _, g in history[:10]]
+                prob = (v_rate + o_rate) / 2
+                out.append({
+                    "player": pname, "player_id": pid, "team": team or "",
+                    "opp": opp or "", "opp_name": opp_name or "", "venue": venue,
+                    "matchup": f"{game.get('away_name','')} @ {game.get('home_name','')}",
+                    "tipoff": game.get("tipoff", ""), "stat": "DD", "stat_label": "Double Double",
+                    "pick": "OVER", "line": 0.5, "odds": odds,
+                    "book": quote.get("yes_book") or "",
+                    "venue_hits": v_hits, "venue_total": len(at_venue),
+                    "opp_hits": o_hits, "opp_total": len(versus),
+                    "season_hits": sum(_nba_dd_flag(g) for g in season), "season_total": len(season),
+                    "l10_hits": sum(_nba_dd_flag(g) for g in l10), "l10_total": len(l10),
+                    "venue_games": [{"d": d, "opp": g.get("opp", ""), "dd": _nba_dd_flag(g),
+                                     "box": _nba_dd_box(g)} for d, g in at_venue],
+                    "opp_games": [{"d": d, "loc": g.get("location", ""), "dd": _nba_dd_flag(g),
+                                   "box": _nba_dd_box(g)} for d, g in versus],
+                    "app_probability": round(prob * 100, 1),
+                    "implied_probability": round(implied * 100, 1),
+                    "edge": round((prob - implied) * 100, 2),
+                })
+    out.sort(key=lambda r: (-r["app_probability"], -(r["venue_hits"] + r["opp_hits"]),
+                            -(r["season_hits"] / max(1, r["season_total"])),
+                            r["player"].casefold(), str(r["player_id"])))
+    ranked, seen_players = [], set()
+    for r in out:
+        key = (r["player"].casefold(), r["team"])
+        if key in seen_players:
+            continue
+        seen_players.add(key)
+        r["rank"] = len(ranked) + 1
+        r["is_overflow"] = r["rank"] > 10
+        ranked.append(r)
+    return ranked[:20]
+
+
 def _nba_hot_cold_rows(today_str, games, rosters, logs_by_player, dk_lookup, props_rows):
     """Hot (OVER) / Double Hot (OVER) / Cold (UNDER) / Double Cold form plays for every market with a
     genuine standard sportsbook line. Independent of the ordinary pick gates."""
@@ -2241,7 +2350,7 @@ _NBA_BET_LOCK = _nba_th.Lock()
 _NBA_BET_STAT_KEYS = ("PTS","REB","AST","FG3M","BLK","STL","PRA","PTS_REB","PTS_AST","REB_AST")
 _NBA_STAT_LABEL = {"PTS":"Points","REB":"Rebounds","AST":"Assists","FG3M":"3-Pointers",
     "PRA":"Pts+Reb+Ast","PTS_REB":"Pts+Reb","PTS_AST":"Pts+Ast",
-    "REB_AST":"Reb+Ast","BLK":"Blocks","STL":"Steals"}
+    "REB_AST":"Reb+Ast","BLK":"Blocks","STL":"Steals","DD":"Double Double"}
 
 def _nba_load_bets() -> dict:
     try:
@@ -2471,6 +2580,8 @@ def _nba_box_lookup_raw(date_str: str):
                         v = _nba_extract_stat(stats_arr, sk, labels)
                         if v is not None:
                             ps[sk] = v
+                    if all(k in ps for k in ("PTS", "REB", "AST")):
+                        ps["DD"] = 1 if _nba_dd_flag(ps) else 0
                     results[name] = ps
     globals().setdefault("_NBA_BOX_FETCH_OK", {})[date_str] = fetch_ok
     return results, complete
@@ -2873,6 +2984,7 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
         return []
     props = []
     alternate_props = []
+    dd_quotes = {}
     try:
         async with httpx.AsyncClient(timeout=20) as c:
             # Event filter: keep an event iff its US-Eastern calendar date equals the
@@ -2925,6 +3037,9 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
             if is_live_run and not alternate_only:
                 requested_market_map.update(ODDS_ALTERNATE_MARKET_MAP)
             markets = ','.join(requested_market_map.keys())
+            if is_live_run and not alternate_only:
+                # Double Double (Yes/No) feeds only the Edge Coach Double Double section.
+                markets += ',' + _NBA_DD_MARKET
             for ev in events:
                 r2 = await c.get(
                     f"{ODDS_API_BASE}/sports/{active_key}/events/{ev['id']}/odds",
@@ -2941,6 +3056,18 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
                 for book in _books:
                     for mkt in book.get('markets', []):
                         market_key = mkt.get('key', '')
+                        if market_key == _NBA_DD_MARKET:
+                            for oc in mkt.get('outcomes', []):
+                                nm = oc.get('name')
+                                player = (oc.get('description') or '').strip()
+                                if nm not in ('Yes', 'No') or not player:
+                                    continue
+                                q = dd_quotes.setdefault(_nn(player), {'player': player})
+                                sk_side = 'yes' if nm == 'Yes' else 'no'
+                                if sk_side not in q:   # books are already in priority order
+                                    q[sk_side] = str(oc.get('price', ''))
+                                    q[sk_side + '_book'] = book.get('title') or book.get('key', '')
+                            continue
                         stat = requested_market_map.get(market_key)
                         if not stat:
                             continue
@@ -2998,6 +3125,8 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
     if alternate_props:
         _cache_set('nba_alternates', today_str, {'date': today_str,
                    'props': alternate_props})
+    if dd_quotes:
+        _cache_set('nba_double_double', today_str, {'date': today_str, 'quotes': dd_quotes})
     print(f'[OddsAPI] {len(props)} NBA prop lines fetched; {len(alternate_props)} alternates warmed')
     return alternate_props if alternate_only else props
 
@@ -4487,6 +4616,16 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
         except Exception as _hce:
             print(f"[nba_hc] build failed: {_hce}")
             log.append("Hot/Cold board unavailable for this run")
+    # Edge Coach Double Double section (own Coach preset; never alters picks).
+    double_double = []
+    if not historical_replay:
+        try:
+            _ddq = (_cache_get('nba_double_double', today_str, ignore_ttl=True) or {}).get('quotes') or {}
+            double_double = _nba_double_double_rows(today_str, games, rosters, logs_by_player, _ddq)
+            log.append(f"Double Double: {len(double_double)} qualified ({len(_ddq)} priced players)")
+        except Exception as _dde:
+            print(f"[nba_dd] build failed: {_dde}")
+            log.append("Double Double board unavailable for this run")
     # Funnel Plays: defense vs position / vs team spotlight boards (own record).
     funnels, funnel_dvp = None, None
     if not historical_replay:
@@ -4496,7 +4635,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
         except Exception as _fne:
             print(f"[nba_fn] build failed: {_fne}")
             log.append("Funnel Plays board unavailable for this run")
-    result = {'date':today_str,'picks':top_picks,'all_picks':picks,'games':games,'log':log,'total':len(picks),'odds_loaded':odds_loaded,'historical_replay':historical_replay,'props_picks':props_picks,'props_nopick':props_nopick,'hot_cold':hot_cold,'funnels':funnels,'funnel_dvp':funnel_dvp,'season_log_version':_NBA_SEASON_LOG_VERSION}
+    result = {'date':today_str,'picks':top_picks,'all_picks':picks,'games':games,'log':log,'total':len(picks),'odds_loaded':odds_loaded,'historical_replay':historical_replay,'props_picks':props_picks,'props_nopick':props_nopick,'hot_cold':hot_cold,'double_double':double_double,'funnels':funnels,'funnel_dvp':funnel_dvp,'season_log_version':_NBA_SEASON_LOG_VERSION}
     result = _nba_apply_season_scope(_nba_annotate_normal(result))
     _cache.update(result)
     # Only cache if we actually got prop lines from the Odds API.
@@ -7405,6 +7544,7 @@ NBA_COACH_HTML = r"""
     <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>5</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="props" onclick="_ncxTab('props')">&#127936; Player Props <span>10</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="form" onclick="_ncxTab('form')">&#128293; Hot / Cold <span>33</span></button>
+    <button type="button" class="ncx-tab" data-ncx-tab="dd" onclick="_ncxTab('dd')">&#9996;&#65039; Double Double <span>1</span></button>
   </div>
   <div class="ncx-panels">
     <div class="ncx-grid" data-ncx-panel="top">
@@ -7413,6 +7553,9 @@ NBA_COACH_HTML = r"""
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('starter_out')"><b class="ncx-t">Starter Out Backups · Top 10</b><small>Starter is out, his backup plays · any market, side or odds</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('alternate_minus')"><b class="ncx-t">Best &#8722; Alternate Plays · Top 10</b><small>Safer alternate lines, minus odds</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#4ade80" onclick="nbaCoachPreset('alternate_plus')"><b class="ncx-t">Best + Alternate Plays · Top 10</b><small>Plus-money alternate lines with edge</small></button>
+    </div>
+    <div class="ncx-grid" data-ncx-panel="dd" hidden>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#eab308" onclick="nbaCoachPreset('double_double')"><b class="ncx-t">&#9996;&#65039; Double Double · Top 10</b><small>DD in 60%+ of last 5 home/away AND last 5 vs today&#39;s opponent</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="form" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f97316" onclick="nbaCoachPreset('hot')"><b class="ncx-t">&#128293; Hot · Top 10</b><small>OVER in 80%+ of last 5 · avg over the line</small></button>
@@ -7520,6 +7663,7 @@ function nbaCoachPreset(q){
   safest:'What are the safest NBA bets?',
   'positive edge':'What are the best NBA Coach Edge plays?',
   starter_out:'Which backups step in for an injured starter today? — Top 10',
+  double_double:'Who gets a double-double today? — Top 10',
   alternate_minus:'What are the Best - Alternate NBA Plays? — Top 10',
   alternate_plus:'What are the Best + Alternate NBA Plays? — Top 10',
   hot:'What are the Hot NBA plays? — Top 10',
@@ -7559,7 +7703,7 @@ function nbaCoachPreset(q){
  }
  var input=document.getElementById('nbaCoachQuery');
  if(input)input.value=labels[q]||q;
- nbaCoachSearch(formModes[q]?q:(q==='alternate_minus'?'alternate_minus':(q==='alternate_plus'?'alternate_plus':(q==='safest'?'safest':(q==='starter_out'?'starter_out':'all')))),labels[q]||q);
+ nbaCoachSearch(formModes[q]?q:(q==='alternate_minus'?'alternate_minus':(q==='alternate_plus'?'alternate_plus':(q==='safest'?'safest':(q==='starter_out'?'starter_out':(q==='double_double'?'double_double':'all'))))),labels[q]||q);
 }
 function _nbaPerfectParlayCommit(html){
  var msg=document.getElementById('nbaCoachMsg'),box=document.getElementById('nbaCoachResults');
@@ -7875,14 +8019,14 @@ async function nbaCoachSearch(forceMode,presetQuery){
       box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.')+'</div>';
       box.style.display='block';return;
     }
-    var isSafe=mode==='safest', isSo=mode==='starter_out';
+    var isSafe=mode==='safest', isSo=mode==='starter_out', isDd=mode==='double_double';
     var rows=__nbaCoachRows.map(function(x,i){
       var noEdge=x.edge==null,e=Number(x.edge*100),moved=x.base_line!=null&&Number(x.base_line)!==Number(x.line);
       var formTxt=x.form_category?'<br><span style="color:'+(x.form==='HOT'?'#fb923c':'#7dd3fc')+';font-size:.6rem;font-weight:900">'+_nbaEsc(x.form_category)+(x.double_cold?' · DOUBLE COLD':'')+(x.double_hot?' · DOUBLE HOT':'')+' · '+_nbaEsc(String(x.recent_hits))+'/'+_nbaEsc(String(x.recent_total))+' L5</span>':'';
       var fromTxt=x.base_line!=null?'<br><span style="color:#64748b;font-size:.62rem">'+(moved?'from book '+_nbaEsc(String(x.base_line))+' · ':'book line · ')+_nbaEsc(String(x.base_hits))+'/'+_nbaEsc(String(x.games))+'</span>':'';
       return '<tr tabindex="0" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();nbaCoachDetail('+i+')}">'+
        '<td>'+(i+1)+'</td><td><b style="color:#fff;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px">'+_nbaEsc(x.player)+'</b><br><span style="color:#64748b">'+_nbaEsc(x.team||'NBA')+(x.alternate?' · ALTERNATE':'')+'</span>'+(_nbaSoBadge(x)?'<br>'+_nbaSoBadge(x):'')+'</td>'+
-       '<td>'+_nbaEsc(x.category)+'<br><b style="color:'+(x.side==='OVER'?'#4ade80':'#f87171')+'">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+'</b>'+fromTxt+formTxt+'</td>'+
+       '<td>'+_nbaEsc(x.category)+'<br><b style="color:'+(x.side==='OVER'?'#4ade80':'#f87171')+'">'+(x.stat==='DD'?'YES':_nbaEsc(x.side)+' '+_nbaEsc(String(x.line)))+'</b>'+fromTxt+formTxt+(x.stat==='DD'?'<br><span style="color:#facc15;font-size:.6rem;font-weight:900">'+_nbaEsc(x.venue==='HOME'?'HOME':'AWAY')+' '+_nbaEsc(String(x.dd_venue_hits))+'/'+_nbaEsc(String(x.dd_venue_total))+' · VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' '+_nbaEsc(String(x.dd_opp_hits))+'/'+_nbaEsc(String(x.dd_opp_total))+'</span>':'')+'</td>'+
        '<td>'+_nbaEsc((Number(x.odds)>0?'+':'')+String(x.odds))+'<br><span style="color:#64748b;font-size:.6rem">'+_nbaEsc(x.source||'Sportsbook')+'</span></td>'+
        '<td'+(isSafe&&x.exact_app?' style="color:#fbbf24!important;font-weight:900"':'')+'>'+(x.model_probability==null?'—':Number(x.model_probability*100).toFixed(1)+'%')+(isSafe&&x.games?'<br><span style="color:#64748b;font-size:.6rem">'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+' at line</span>':'')+(x.true_pct!=null?'<br><span style="color:#64748b;font-size:.58rem">'+_nbaEsc(_nbaTpBreak(x))+'</span>':'')+'</td><td>'+Number(x.implied_probability*100).toFixed(1)+'%</td>'+
        '<td style="color:'+(noEdge?'#64748b':(e>=0?'#4ade80':'#f87171'))+'!important;font-weight:700">'+(noEdge?'—':(e>=0?'+':'')+e.toFixed(2)+' pts')+'</td></tr>';
@@ -7890,8 +8034,8 @@ async function nbaCoachSearch(forceMode,presetQuery){
     var summary='<div style="margin-top:11px;color:#e5e7eb;font-size:.76rem;line-height:1.5">'+_nbaEsc(d.message||(isSafe
       ?('I found '+__nbaCoachRows.length+' players who hit the book line 80%+ against today’s opponent at this venue, then moved each to the safer line with the best hit rate. Ranked by True Prob.')
       :(isSo?('I found '+__nbaCoachRows.length+' backups whose regular starter (24+ MPG) is Out or Doubtful today. Each shows his best side at the book line, any market or odds, ranked by True Prob, with no edge filter.')
-      :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2.'+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
-    box.innerHTML=questionHtml+summary+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>True Prob</th><th>Implied</th><th>'+(isSafe||isSo?'Edge':'Coach Edge')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+      :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+(isDd?' DD Prob = (double-double rate in his last 5 home/away games + rate in his last 5 vs today’s opponent) ÷ 2.':' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2.')+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
+    box.innerHTML=questionHtml+summary+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>'+(isDd?'DD Prob':'True Prob')+'</th><th>Implied</th><th>'+(isSafe||isSo||isDd?'Edge':'Coach Edge')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     box.style.display='block';
    }catch(e){
      var text=e&&e.name==='AbortError'?'Coach Edge timed out while warming archived data.':(e.message||'Coach Edge unavailable.');
@@ -7921,6 +8065,7 @@ function nbaCoachDetail(i){
  ov.style.cssText='position:fixed;inset:0;background:rgba(2,6,23,.84);z-index:10020;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px);animation:nbaCoachFadeIn .16s ease-out';
  ov.onclick=function(e){if(e.target===ov)_nbaCloseCoachDetail();};
  var sideColor=x.side==='OVER'?'#4ade80':'#f87171';
+ var isDd=x.stat==='DD', playTxt=isDd?'DOUBLE DOUBLE · YES':(x.side+' '+x.line);
  var lineNum=Number(x.line);
  var _isHit=function(v){var n=Number(v);if(!isFinite(n)||!isFinite(lineNum))return null;return x.side==='UNDER'?n<lineNum:n>lineNum;};
  var _chips=function(list){
@@ -7946,6 +8091,22 @@ function nbaCoachDetail(i){
  var tileCss='background:#0f172a;border:1px solid #1e293b;border-radius:11px;padding:10px;text-align:center';
  var kCss='color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase';
  var secCss='margin-top:12px;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:12px 14px';
+ var ddHtml='';
+ if(isDd){
+  var _ddChips=function(list,withOpp){
+   if(!list||!list.length)return '<span style="color:#64748b;font-size:.78rem">No games</span>';
+   return list.map(function(g){var c=g.dd?'#4ade80':'#f87171';
+    return '<span title="'+_nbaEsc(String(g.d||''))+'" style="font-size:.72rem;font-weight:800;padding:4px 7px;border-radius:7px;color:'+c+';border:1px solid '+c+'55;background:'+c+'14">'+_nbaEsc(String(g.d||'').slice(5))+(withOpp&&g.opp?' vs '+_nbaEsc(g.opp):(g.loc?' '+_nbaEsc(String(g.loc).charAt(0)):''))+' · '+_nbaEsc(g.box||'')+'</span>';}).join('');
+  };
+  var _ddTile=function(k,h,t){return '<div style="'+tileCss+'"><div style="'+kCss+'">'+k+'</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+(t?_nbaEsc(String(h))+'/'+_nbaEsc(String(t)):'—')+'</div></div>';};
+  var vWord=x.venue==='HOME'?'Home':'Away';
+  ddHtml='<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">'+
+   _ddTile('Last 5 '+vWord,x.dd_venue_hits,x.dd_venue_total)+_ddTile('Last 5 vs opp',x.dd_opp_hits,x.dd_opp_total)+
+   _ddTile('Last 10',x.dd_l10_hits,x.dd_l10_total)+_ddTile('This season',x.dd_season_hits,x.dd_season_total)+'</div>'+
+   '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+((x.dd_venue_games||[]).length)+' '+vWord.toUpperCase()+' GAMES <span style="color:#64748b;font-weight:700;letter-spacing:0">(newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+_ddChips(x.dd_venue_games,true)+'</div>'+
+   '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">LAST '+((x.dd_opp_games||[]).length)+' VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' <span style="color:#64748b;font-weight:700;letter-spacing:0">(any venue, all seasons)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+_ddChips(x.dd_opp_games,false)+'</div>'+
+   '<div style="color:#64748b;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = double-double · <span style="color:#f87171">Red</span> = no double-double · p/r/a = points/rebounds/assists</div></div>';
+ }
  ov.innerHTML='<style>@keyframes nbaCoachFadeIn{from{opacity:0}to{opacity:1}}@keyframes nbaCoachSlideIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}</style>'+
  '<div style="background:linear-gradient(170deg,#111827,#0a0f1c);border:1px solid #334155;border-top:3px solid '+sideColor+';border-radius:18px;max-width:600px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.7);animation:nbaCoachSlideIn .18s ease-out">'+
  '<div style="display:flex;align-items:center;gap:14px;padding:18px 18px 14px;background:radial-gradient(ellipse at top left,rgba(99,102,241,.18),transparent 65%)">'+
@@ -7962,26 +8123,26 @@ function nbaCoachDetail(i){
  '<div style="padding:4px 18px 18px">'+
  '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid '+sideColor+'55;background:linear-gradient(135deg,'+sideColor+'1c,rgba(255,255,255,.02));border-radius:14px;padding:13px 15px">'+
   '<div><div style="color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.1em">THE PLAY</div>'+
-  '<div style="color:'+sideColor+';font-size:1.45rem;font-weight:900;line-height:1.15">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+'</div>'+
+  '<div style="color:'+sideColor+';font-size:1.45rem;font-weight:900;line-height:1.15">'+_nbaEsc(playTxt)+'</div>'+
   '<div style="color:#94a3b8;font-size:.74rem;margin-top:2px"><b style="color:#fbbf24;font-family:monospace;font-size:.92rem">'+_nbaEsc(oddsTxt)+'</b> · '+_nbaEsc(x.source||'Sportsbook line')+'</div></div>'+
   '<div style="text-align:center;background:'+(x.edge>=0?'rgba(74,222,128,.1)':'rgba(248,113,113,.1)')+';border:1px solid '+(x.edge>=0?'rgba(74,222,128,.35)':'rgba(248,113,113,.35)')+';border-radius:12px;padding:8px 12px"><div style="color:'+(x.edge>=0?'#4ade80':'#f87171')+';font-size:1.35rem;font-weight:900;line-height:1">'+(x.edge==null?'—':(x.edge>=0?'+':'')+(x.edge*100).toFixed(1)+'%')+'</div><div style="color:#94a3b8;font-size:.58rem;font-weight:900;letter-spacing:.1em;margin-top:3px">'+(x.safest?'EDGE':'COACH EDGE')+'</div></div></div>'+
  (x.base_line!=null?'<div style="display:flex;align-items:center;gap:10px;margin-top:12px;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:11px 14px">'+
   '<div style="flex:1;text-align:center"><div style="color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em">BOOK LINE</div><div style="color:#cbd5e1;font-weight:900;font-size:1.05rem;margin-top:2px">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.base_line))+'</div><div style="color:#94a3b8;font-size:.72rem">'+_nbaEsc(String(x.base_hits))+'/'+_nbaEsc(String(x.games))+' · '+Math.round(Number(x.base_hit_rate)*100)+'%</div></div>'+
   '<div style="color:'+sideColor+';font-size:1.3rem;font-weight:900">&#8594;</div>'+
   '<div style="flex:1;text-align:center"><div style="color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em">SAFER LINE</div><div style="color:'+sideColor+';font-weight:900;font-size:1.05rem;margin-top:2px">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+'</div><div style="color:'+(x.exact_app?'#fbbf24':'#94a3b8')+';font-size:.72rem;font-weight:800">'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+' · '+(Number(x.games)?Math.round(Number(x.hits)/Number(x.games)*100):0)+'%</div></div></div>':'')+
- '<div style="'+secCss+'"><div style="display:flex;justify-content:space-between;font-size:.7rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">TRUE PROB '+(x.model_probability==null?'— (no same-line app estimate)':(model*100).toFixed(1)+'%')+'</span><span style="color:#94a3b8">BOOK IMPLIED '+(implied*100).toFixed(1)+'%</span></div>'+
+ '<div style="'+secCss+'"><div style="display:flex;justify-content:space-between;font-size:.7rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">'+(isDd?'DD PROB ':'TRUE PROB ')+(x.model_probability==null?'— (no same-line app estimate)':(model*100).toFixed(1)+'%')+'</span><span style="color:#94a3b8">BOOK IMPLIED '+(implied*100).toFixed(1)+'%</span></div>'+
   (x.true_pct!=null?'<div style="color:#94a3b8;font-size:.64rem;margin-bottom:7px">(season hit rate + hit rate vs opponent, home and away) ÷ 2 · '+_nbaEsc(_nbaTpBreak(x))+'</div>':'')+
   '<div style="position:relative;height:12px;background:#1e293b;border-radius:999px;overflow:visible">'+
    '<div style="position:absolute;left:0;top:0;bottom:0;width:'+(model*100).toFixed(1)+'%;background:linear-gradient(90deg,#4338ca,#818cf8);border-radius:999px"></div>'+
    '<div title="Book implied" style="position:absolute;top:-4px;bottom:-4px;left:calc('+(implied*100).toFixed(1)+'% - 1px);width:3px;background:#f8fafc;border-radius:2px;box-shadow:0 0 6px rgba(255,255,255,.6)"></div>'+
   '</div><div style="color:#64748b;font-size:.66rem;margin-top:7px">White marker = sportsbook break-even. Bar past the marker = edge.</div></div>'+
- '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">'+
+ (isDd?ddHtml:('<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">'+
   '<div style="'+tileCss+'"><div style="'+kCss+'">'+(games.length?'L'+games.length+' avg (this season)':'Season avg')+'</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+_nbaEsc(String(x.recent_average==null?'—':x.recent_average))+'</div></div>'+
   '<div style="'+tileCss+'"><div style="'+kCss+'">'+(games.length?'L'+games.length+' vs line':'Last 10 vs line')+'</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+(games.length?gHits+'/'+games.length:'—')+'</div></div>'+
   '<div style="'+tileCss+'"><div style="'+kCss+'">Vs opponent</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+(oppList.length?oHits+'/'+oppList.length:'—')+'</div></div></div>'+
  '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+(games.length||10)+' GAMES · THIS SEASON · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#64748b;font-weight:700;letter-spacing:0">(newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(games.length?_chips(games):'<span style="color:#64748b;font-size:.78rem">No current-season games saved for this play. Run the date again to load them.</span>')+'</div>'+
   '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">OPPONENT HISTORY'+(x.opp?' · VS '+_nbaEsc(String(x.opp).toUpperCase()):'')+(x.opp_venue==='HOME'||x.opp_venue==='AWAY'?' · '+_nbaEsc(x.opp_venue):'')+' <span style="color:#64748b;font-weight:700;letter-spacing:0">(all seasons, newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(oppList.length?_chips(oppList):'<span style="color:#64748b;font-size:.78rem">'+_nbaEsc(String(x.opponent_history||'No qualifying opponent history'))+'</span>')+'</div>'+
-  '<div style="color:#64748b;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>'+
+  '<div style="color:#64748b;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>'))+
  '<div style="margin-top:10px;color:#94a3b8;font-size:.76rem;line-height:1.5">'+_nbaEsc(x.selection_reason||'Positive Coach Edge based on opponent history and the exact sportsbook price.')+'</div>'+
  '<button onclick="_nbaCoachOpenBet()" style="width:100%;margin-top:14px;padding:12px 14px;background:linear-gradient(90deg,#4338ca,#6366f1);color:#fff;border:0;border-radius:11px;font-weight:900;cursor:pointer;letter-spacing:.02em">Open exact bet form</button>'+
  '</div></div>';
@@ -8870,7 +9031,7 @@ async def nba_add_bet(request: Request, token: str = "", admin: str = ""):
     name = (body.get("name") or "").strip()
     stat_key = (body.get("stat_key") or "").strip()
     side = (body.get("side") or "OVER").strip().upper()
-    if not name or stat_key not in _NBA_BET_STAT_KEYS or side not in ("OVER","UNDER"):
+    if not name or stat_key not in _NBA_BET_STAT_KEYS + ("DD",) or side not in ("OVER","UNDER"):
         raise HTTPException(status_code=400, detail="Invalid bet")
     bdate = (body.get("date") or _nba_today().isoformat()).strip()
     bet = {"id": _nba_uuid.uuid4().hex[:12], "date": bdate,
@@ -9347,6 +9508,63 @@ def _nba_coach_form_rows(hot_cold, form_key, query="", count=10, stat=None):
         out.append(row)
     return out[:max(1, min(int(count or 10), 10))]
 
+_NBA_COACH_BOARD_MEMO: dict = {}
+
+
+def _nba_coach_board(ds):
+    """Edge Coach reads the saved run exactly like Get Picks: the server file
+    with no 6-hour freshness cutoff, then the durable saved live board when the
+    file is gone (restart/redeploy/spin-down). Never runs the pipeline."""
+    board = _cache_get("nba", ds, ignore_ttl=True)
+    if board:
+        return board
+    memo = _NBA_COACH_BOARD_MEMO.get(ds)
+    if memo and time.time() - memo[0] < 600:
+        return memo[1]
+    board = _nba_read_live_board(ds)
+    if board:
+        _NBA_COACH_BOARD_MEMO.clear()   # keep one board in memory at most
+        _NBA_COACH_BOARD_MEMO[ds] = (time.time(), board)
+    return board
+
+
+def _nba_coach_dd_rows(dd_rows, count=10):
+    """Double Double Coach preset: the section's Top 10 (genuine Yes price,
+    -1000 or longer), ranked by DD Prob, one row per player."""
+    out = []
+    for r in dd_rows or []:
+        if r.get("is_overflow"):
+            continue
+        odds = _nba_hc_price(r.get("odds"))
+        implied = _nba_coach_implied(odds) if odds is not None else None
+        if implied is None:
+            continue
+        model = float(r.get("app_probability") or 0) / 100.0
+        venue_word = "home" if r.get("venue") == "HOME" else "road"
+        out.append({
+            "player": r.get("player", ""), "team": r.get("team", ""), "stat": "DD",
+            "category": "Double Double", "side": "OVER", "line": 0.5, "odds": odds,
+            "model_probability": round(model, 5), "implied_probability": implied,
+            "edge": round(model - implied, 5), "coach_edge": round((model - implied) * 100, 2),
+            "book": r.get("book") or "", "source": r.get("book") or "", "alternate": False,
+            "double_double": True, "venue": r.get("venue"), "opp": r.get("opp") or "",
+            "opp_venue": r.get("venue") or "", "tipoff": r.get("tipoff") or "",
+            "dd_venue_hits": r.get("venue_hits"), "dd_venue_total": r.get("venue_total"),
+            "dd_opp_hits": r.get("opp_hits"), "dd_opp_total": r.get("opp_total"),
+            "dd_season_hits": r.get("season_hits"), "dd_season_total": r.get("season_total"),
+            "dd_l10_hits": r.get("l10_hits"), "dd_l10_total": r.get("l10_total"),
+            "dd_venue_games": r.get("venue_games") or [], "dd_opp_games": r.get("opp_games") or [],
+            "game_log": [1 if g.get("dd") else 0 for g in (r.get("venue_games") or [])],
+            "opponent_history": ",".join("1" if g.get("dd") else "0" for g in (r.get("opp_games") or [])) or "—",
+            "selection_reason": (
+                f"Double-double in {r.get('venue_hits')}/{r.get('venue_total')} of his last {venue_word} games and "
+                f"{r.get('opp_hits')}/{r.get('opp_total')} of his last meetings vs {r.get('opp') or 'this opponent'}. "
+                f"DD Prob = ({r.get('venue_hits')}/{r.get('venue_total')} + {r.get('opp_hits')}/{r.get('opp_total')}) / 2 "
+                f"= {model*100:.0f}%. This season: {r.get('season_hits')}/{r.get('season_total')}. "
+                f"No edge filter."),
+        })
+    return out[:max(1, min(int(count or 10), 10))]
+
 @app.post("/api/nba/coach-edge")
 async def nba_coach_edge(request: Request):
     if not get_user(request):
@@ -9355,11 +9573,28 @@ async def nba_coach_edge(request: Request):
     body = await request.json()
     ds = str(body.get("date") or _nba_today().isoformat())
     mode = str(body.get("mode") or "all").lower()
-    if mode in ("hot", "double_hot", "cold", "double_cold"):
-        board = _cache_get("nba", ds)
+    if mode == "double_double":
+        board = await asyncio.to_thread(_nba_coach_board, ds)
         if not board:
             from fastapi import HTTPException
-            raise HTTPException(status_code=404, detail="Standard NBA result data is unavailable; run or load NBA picks first.")
+            raise HTTPException(status_code=404, detail="No saved NBA run for this date yet. Run picks once for this date; after that Coach reads the saved run.")
+        if not isinstance(board.get("double_double"), list):
+            return {"date": ds, "results": [],
+                    "message": "This saved run predates the Double Double section. Run picks again to build it."}
+        rows = _nba_coach_dd_rows(board.get("double_double"), min(10, int(body.get("count", 10) or 10)))
+        if not rows:
+            return {"date": ds, "results": [],
+                    "message": ("No player with a sportsbook double-double price got one in 60%+ of his last 5 "
+                                "home/away games and 60%+ of his last 5 games vs today's opponent.")}
+        return {"date": ds, "results": rows,
+                "message": (f"Double Double Top {len(rows)}: double-double in 60%+ of the last 5 games at "
+                            f"today's venue (home/away) and 60%+ of the last 5 vs today's opponent (3+ games "
+                            f"each), genuine Yes price, ranked by DD Prob. No edge filter.")}
+    if mode in ("hot", "double_hot", "cold", "double_cold"):
+        board = await asyncio.to_thread(_nba_coach_board, ds)
+        if not board:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=404, detail="No saved NBA run for this date yet. Run picks once for this date; after that Coach reads the saved run.")
         if not isinstance(board.get("hot_cold"), list):
             return {"date": ds, "results": [],
                     "message": "This saved run predates the Hot / Cold section. Run picks again to build it."}
@@ -9382,14 +9617,14 @@ async def nba_coach_edge(request: Request):
         mode = "alternate_minus"
     elif mode == "all" and re.search(r"(?:best\s*\+\s*alternate|plus|underdog|positive\s+odds)", query_text, re.I):
         mode = "alternate_plus"
-    standard = _cache_get("nba", ds)
+    standard = await asyncio.to_thread(_nba_coach_board, ds)
     if not standard:
         from fastapi import HTTPException
-        raise HTTPException(status_code=404, detail="Standard NBA result data is unavailable; run or load NBA picks first.")
+        raise HTTPException(status_code=404, detail="No saved NBA run for this date yet. Run picks once for this date; after that Coach reads the saved run.")
     # Historical Coach requests warm the isolated alternate cache only after the
     # standard replay is available.  This is deliberately awaited so the UI
     # cannot remain in an unbounded "Loading" state.
-    existing_alternate = _cache_get("nba_alternates", ds)
+    existing_alternate = _cache_get("nba_alternates", ds, ignore_ttl=True)
     alternate_result = None
     is_alt_mode = mode in ("alternate", "alternate_minus", "alternate_plus")
     if is_alt_mode and ds < _nba_today().isoformat():
@@ -9580,13 +9815,17 @@ def _nba_coach_build_presets(date_str, result, alternate):
         for label, form_key, stat_key in _NBA_COACH_FORM_MARKET_PRESETS:
             presets[label] = [{**p, "preset": label, "captured_date": date_str}
                               for p in _nba_coach_form_rows(result.get("hot_cold"), form_key, "", 10, stat_key)]
+    if isinstance(result.get("double_double"), list):
+        presets["Double Double"] = [{**p, "preset": "Double Double", "captured_date": date_str}
+                                    for p in _nba_coach_dd_rows(result.get("double_double"), 10)]
     # Every row needs its game's tipoff so started games can be locked per game.
     tip_by_team, tip_by_player = {}, {}
     for g in result.get("games") or []:
         for k in ("home", "away"):
             if g.get(k) and g.get("tipoff"):
                 tip_by_team[str(g[k]).upper()] = g["tipoff"]
-    for r in (result.get("all_picks") or []) + standard + (result.get("hot_cold") or []):
+    for r in ((result.get("all_picks") or []) + standard + (result.get("hot_cold") or [])
+              + (result.get("double_double") or [])):
         name = _nba_name_key(r.get("player") or r.get("name"))
         if name and r.get("tipoff") and name not in tip_by_player:
             tip_by_player[name] = r["tipoff"]
