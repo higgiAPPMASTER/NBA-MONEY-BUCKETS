@@ -7545,6 +7545,7 @@ NBA_COACH_HTML = r"""
     <button type="button" class="ncx-tab" data-ncx-tab="props" onclick="_ncxTab('props')">&#127936; Player Props <span>10</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="form" onclick="_ncxTab('form')">&#128293; Hot / Cold <span>33</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="dd" onclick="_ncxTab('dd')">&#9996;&#65039; Double Double <span>1</span></button>
+    <button type="button" class="ncx-tab" data-ncx-tab="tp" onclick="_ncxTab('tp')">&#127919; True Prob <span>1</span></button>
   </div>
   <div class="ncx-panels">
     <div class="ncx-grid" data-ncx-panel="top">
@@ -7553,6 +7554,9 @@ NBA_COACH_HTML = r"""
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('starter_out')"><b class="ncx-t">Starter Out Backups · Top 10</b><small>Starter is out, his backup plays · any market, side or odds</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('alternate_minus')"><b class="ncx-t">Best &#8722; Alternate Plays · Top 10</b><small>Safer alternate lines, minus odds</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#4ade80" onclick="nbaCoachPreset('alternate_plus')"><b class="ncx-t">Best + Alternate Plays · Top 10</b><small>Plus-money alternate lines with edge</small></button>
+    </div>
+    <div class="ncx-grid" data-ncx-panel="tp" hidden>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#14b8a6" onclick="nbaCoachPreset('true_prob')"><b class="ncx-t">&#127919; Best Player Probs · Top 10</b><small>-300 to -1000 favourites · True Prob beats the book · season AND matchup both clear the price</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="dd" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#eab308" onclick="nbaCoachPreset('double_double')"><b class="ncx-t">&#9996;&#65039; Double Double · Top 10</b><small>DD in 60%+ of last 5 home/away AND last 5 vs today&#39;s opponent</small></button>
@@ -7664,6 +7668,7 @@ function nbaCoachPreset(q){
   'positive edge':'What are the best NBA Coach Edge plays?',
   starter_out:'Which backups step in for an injured starter today? — Top 10',
   double_double:'Who gets a double-double today? — Top 10',
+  true_prob:'What are the Best Player Probs (True Prob)? — Top 10',
   alternate_minus:'What are the Best - Alternate NBA Plays? — Top 10',
   alternate_plus:'What are the Best + Alternate NBA Plays? — Top 10',
   hot:'What are the Hot NBA plays? — Top 10',
@@ -7703,7 +7708,7 @@ function nbaCoachPreset(q){
  }
  var input=document.getElementById('nbaCoachQuery');
  if(input)input.value=labels[q]||q;
- nbaCoachSearch(formModes[q]?q:(q==='alternate_minus'?'alternate_minus':(q==='alternate_plus'?'alternate_plus':(q==='safest'?'safest':(q==='starter_out'?'starter_out':(q==='double_double'?'double_double':'all'))))),labels[q]||q);
+ nbaCoachSearch(formModes[q]?q:(q==='alternate_minus'?'alternate_minus':(q==='alternate_plus'?'alternate_plus':(q==='safest'?'safest':(q==='starter_out'?'starter_out':(q==='double_double'?'double_double':(q==='true_prob'?'true_prob':'all')))))),labels[q]||q);
 }
 function _nbaPerfectParlayCommit(html){
  var msg=document.getElementById('nbaCoachMsg'),box=document.getElementById('nbaCoachResults');
@@ -8019,14 +8024,14 @@ async function nbaCoachSearch(forceMode,presetQuery){
       box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.')+'</div>';
       box.style.display='block';return;
     }
-    var isSafe=mode==='safest', isSo=mode==='starter_out', isDd=mode==='double_double';
+    var isSafe=mode==='safest', isSo=mode==='starter_out', isDd=mode==='double_double', isTpf=mode==='true_prob';
     var rows=__nbaCoachRows.map(function(x,i){
       var noEdge=x.edge==null,e=Number(x.edge*100),moved=x.base_line!=null&&Number(x.base_line)!==Number(x.line);
       var formTxt=x.form_category?'<br><span style="color:'+(x.form==='HOT'?'#fb923c':'#7dd3fc')+';font-size:.6rem;font-weight:900">'+_nbaEsc(x.form_category)+(x.double_cold?' · DOUBLE COLD':'')+(x.double_hot?' · DOUBLE HOT':'')+' · '+_nbaEsc(String(x.recent_hits))+'/'+_nbaEsc(String(x.recent_total))+' L5</span>':'';
       var fromTxt=x.base_line!=null?'<br><span style="color:#64748b;font-size:.62rem">'+(moved?'from book '+_nbaEsc(String(x.base_line))+' · ':'book line · ')+_nbaEsc(String(x.base_hits))+'/'+_nbaEsc(String(x.games))+'</span>':'';
       return '<tr tabindex="0" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();nbaCoachDetail('+i+')}">'+
        '<td>'+(i+1)+'</td><td><b style="color:#fff;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px">'+_nbaEsc(x.player)+'</b><br><span style="color:#64748b">'+_nbaEsc(x.team||'NBA')+(x.alternate?' · ALTERNATE':'')+'</span>'+(_nbaSoBadge(x)?'<br>'+_nbaSoBadge(x):'')+'</td>'+
-       '<td>'+_nbaEsc(x.category)+'<br><b style="color:'+(x.side==='OVER'?'#4ade80':'#f87171')+'">'+(x.stat==='DD'?'YES':_nbaEsc(x.side)+' '+_nbaEsc(String(x.line)))+'</b>'+fromTxt+formTxt+(x.stat==='DD'?'<br><span style="color:#facc15;font-size:.6rem;font-weight:900">'+_nbaEsc(x.venue==='HOME'?'HOME':'AWAY')+' '+_nbaEsc(String(x.dd_venue_hits))+'/'+_nbaEsc(String(x.dd_venue_total))+' · VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' '+_nbaEsc(String(x.dd_opp_hits))+'/'+_nbaEsc(String(x.dd_opp_total))+'</span>':'')+'</td>'+
+       '<td>'+_nbaEsc(x.category)+'<br><b style="color:'+(x.side==='OVER'?'#4ade80':'#f87171')+'">'+(x.stat==='DD'?'YES':_nbaEsc(x.side)+' '+_nbaEsc(String(x.line)))+'</b>'+fromTxt+formTxt+(x.stat==='DD'?'<br><span style="color:#facc15;font-size:.6rem;font-weight:900">'+_nbaEsc(x.venue==='HOME'?'HOME':'AWAY')+' '+_nbaEsc(String(x.dd_venue_hits))+'/'+_nbaEsc(String(x.dd_venue_total))+' · VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' '+_nbaEsc(String(x.dd_opp_hits))+'/'+_nbaEsc(String(x.dd_opp_total))+'</span>':'')+(x.true_prob_fav?'<br><span style="color:#2dd4bf;font-size:.6rem;font-weight:900">SEASON '+_nbaEsc(String(Math.round(Number(x.season_rate)*100)))+'% · VS '+_nbaEsc(String(x.opp||'OPP').toUpperCase())+' '+_nbaEsc(String(Math.round(Number(x.matchup_rate)*100)))+'%'+(x.def_rank!=null?' · DEF #'+_nbaEsc(String(x.def_rank))+'/'+_nbaEsc(String(x.def_teams)):'')+'</span>':'')+'</td>'+
        '<td>'+_nbaEsc((Number(x.odds)>0?'+':'')+String(x.odds))+'<br><span style="color:#64748b;font-size:.6rem">'+_nbaEsc(x.source||'Sportsbook')+'</span></td>'+
        '<td'+(isSafe&&x.exact_app?' style="color:#fbbf24!important;font-weight:900"':'')+'>'+(x.model_probability==null?'—':Number(x.model_probability*100).toFixed(1)+'%')+(isSafe&&x.games?'<br><span style="color:#64748b;font-size:.6rem">'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+' at line</span>':'')+(x.true_pct!=null?'<br><span style="color:#64748b;font-size:.58rem">'+_nbaEsc(_nbaTpBreak(x))+'</span>':'')+'</td><td>'+Number(x.implied_probability*100).toFixed(1)+'%</td>'+
        '<td style="color:'+(noEdge?'#64748b':(e>=0?'#4ade80':'#f87171'))+'!important;font-weight:700">'+(noEdge?'—':(e>=0?'+':'')+e.toFixed(2)+' pts')+'</td></tr>';
@@ -8035,7 +8040,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
       ?('I found '+__nbaCoachRows.length+' players who hit the book line 80%+ against today’s opponent at this venue, then moved each to the safer line with the best hit rate. Ranked by True Prob.')
       :(isSo?('I found '+__nbaCoachRows.length+' backups whose regular starter (24+ MPG) is Out or Doubtful today. Each shows his best side at the book line, any market or odds, ranked by True Prob, with no edge filter.')
       :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+(isDd?' DD Prob = (double-double rate in his last 5 home/away games + rate in his last 5 vs today’s opponent) ÷ 2.':' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2.')+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
-    box.innerHTML=questionHtml+summary+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>'+(isDd?'DD Prob':'True Prob')+'</th><th>Implied</th><th>'+(isSafe||isSo||isDd?'Edge':'Coach Edge')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    box.innerHTML=questionHtml+summary+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>'+(isDd?'DD Prob':'True Prob')+'</th><th>Implied</th><th>'+(isTpf?'Gap':(isSafe||isSo||isDd?'Edge':'Coach Edge'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     box.style.display='block';
    }catch(e){
      var text=e&&e.name==='AbortError'?'Coach Edge timed out while warming archived data.':(e.message||'Coach Edge unavailable.');
@@ -9330,6 +9335,160 @@ def _nba_coach_starter_out_rows(standard, count=10, no_under_names=None):
     return unique_rows[:max(1, min(int(count or 10), 10))]
 
 
+# Best Player Probs (Frank / LineMaker "probability gap" method): heavy
+# favourites only, True Prob must beat the book's implied probability, both the
+# season hit rate AND the matchup hit rate must clear the price on their own,
+# and the opponent's defense must not be a bad matchup for the side.
+_NBA_TPF_ODDS_MAX = -300      # -300 or shorter (video average was -437)
+_NBA_TPF_ODDS_MIN = -1000     # never shorter than -1000
+_NBA_TPF_DEF_PARTS = {"PTS": ("PTS",), "REB": ("REB",), "AST": ("AST",), "FG3M": ("FG3M",),
+                      "PRA": ("PTS", "REB", "AST"), "PTS_REB": ("PTS", "REB"),
+                      "PTS_AST": ("PTS", "AST"), "REB_AST": ("REB", "AST")}
+
+
+def _nba_tpf_defense(dvp, opp, stat):
+    """Opponent team-defense rank for this market (1 = allows the fewest).
+    Combos average their parts. None when the market has no defense data."""
+    parts = _NBA_TPF_DEF_PARTS.get(stat)
+    if not parts or not isinstance(dvp, dict):
+        return None
+    teams = dvp.get("teams") or {}
+    try:
+        n = int(dvp.get("n_teams") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    team = teams.get(_norm_abbr(str(opp or ""))) or teams.get(str(opp or ""))
+    if not n or not isinstance(team, dict):
+        return None
+    ranks = []
+    for sk in parts:
+        v = (team.get("T") or {}).get(sk)
+        if not isinstance(v, (list, tuple)) or len(v) < 2:
+            return None
+        ranks.append(float(v[1]))
+    rank = int(round(sum(ranks) / len(ranks)))
+    try:
+        tier = int(dvp.get("tier") or 0) or (min(10, n // 3) or 1)
+    except (TypeError, ValueError):
+        tier = min(10, n // 3) or 1
+    return {"rank": rank, "n": n, "tough": rank <= tier, "soft": rank > n - tier}
+
+
+def _nba_coach_true_prob_rows(standard, alternate, dvp=None, count=10, no_under_names=None):
+    """Best Player Probs: genuine standard or alternate lines priced -300 to
+    -1000. True Prob = (season hit rate + matchup hit rate) / 2; the gap over
+    implied probability must be positive, each half must beat the implied
+    probability by itself, and the opponent's defense cannot be a top-10
+    defense in that market for an OVER (bottom-10 for an UNDER). Ranked by
+    the probability gap, one play per player, Top 10."""
+    no_under = no_under_names if no_under_names is not None else _nba_low_min_names(standard)
+    by_key = {}
+    for r in standard or []:
+        stat = r.get("stat") or r.get("stat_key")
+        name = r.get("player") or r.get("name") or ""
+        if stat in STAT_CONFIG and name:
+            by_key.setdefault((_nn(name), stat), r)
+    cands = []
+    for r in standard or []:
+        stat = r.get("stat") or r.get("stat_key")
+        line = r.get("dk_line") if r.get("dk_line") is not None else r.get("line")
+        if stat not in STAT_CONFIG or line is None:
+            continue
+        for side in ("OVER", "UNDER"):
+            odds = r.get("dk_over_odds") if side == "OVER" else r.get("dk_under_odds")
+            if odds in (None, ""):
+                odds = r.get("over_odds") if side == "OVER" else r.get("under_odds")
+            if odds in (None, "") and side == "OVER":
+                odds = r.get("fd_odds") or r.get("odds")
+            cands.append((r, line, odds, _nba_coach_source(r), False, side))
+    for a in alternate or []:
+        stat = a.get("stat") or a.get("stat_key")
+        name = a.get("player") or a.get("name") or ""
+        signal = by_key.get((_nn(name), stat))
+        if signal is None or a.get("line") is None:
+            continue
+        for side in ("OVER", "UNDER"):
+            cands.append((signal, a.get("line"), a.get("over_odds") if side == "OVER" else a.get("under_odds"),
+                          _nba_coach_source(a), True, side))
+    out = []
+    for r, line, odds, book, is_alt, side in cands:
+        stat = r.get("stat") or r.get("stat_key")
+        name = r.get("player") or r.get("name") or ""
+        if side == "UNDER" and _nn(name) in no_under:
+            continue
+        try:
+            american = float(str(odds).replace("+", ""))
+            line = float(line)
+        except (TypeError, ValueError):
+            continue
+        if not (_NBA_TPF_ODDS_MIN <= american <= _NBA_TPF_ODDS_MAX):
+            continue
+        implied = _nba_coach_implied(odds)
+        tp = _nba_true_prob(r, side, line)
+        if implied is None or not tp or tp.get("prob") is None:
+            continue
+        sn, on = int(tp.get("season_games") or 0), int(tp.get("opp_games") or 0)
+        min_sn = _NBA_SO_MIN_WO_GAMES if tp.get("season_src") == "without" else _NBA_TP_SEASON_MIN_GAMES
+        if sn < min_sn or on < 1:
+            continue    # both halves are required: season AND matchup
+        s_rate = int(tp.get("season_hits") or 0) / sn
+        m_rate = (int(tp.get("opp_hits") or 0) + 1) / (on + 2)
+        if s_rate < implied or m_rate < implied:
+            continue    # a great season cannot carry a bad matchup (or vice versa)
+        model = tp["prob"]
+        gap = model - implied
+        if gap <= 0:
+            continue
+        opp = r.get("opp") or r.get("opp_name") or ""
+        d = _nba_tpf_defense(dvp, opp, stat)
+        if d and ((side == "OVER" and d["tough"]) or (side == "UNDER" and d["soft"])):
+            continue
+        def_note = (f"{opp} defense ranks #{d['rank']} of {d['n']} vs {STAT_CONFIG[stat]['label']} "
+                    f"(1 = allows the fewest)" if d else "no team-defense data for this market")
+        out.append({"player": name, "team": r.get("team", ""), "stat": stat,
+            "category": STAT_CONFIG[stat]["label"], "side": side, "line": line, "odds": odds,
+            "model_probability": round(model, 5), "implied_probability": implied,
+            "edge": round(gap, 5), "coach_edge": round(gap * 100, 2),
+            "book": book, "source": book, "alternate": bool(is_alt), "true_prob_fav": True,
+            "season_rate": round(s_rate, 5), "matchup_rate": round(m_rate, 5),
+            "def_rank": d["rank"] if d else None, "def_teams": d["n"] if d else None,
+            "recent_average": _nba_season_avg(r.get("recent_glog")),
+            "game_log": [g.get("v") for g in (r.get("recent_glog") or []) if isinstance(g, dict)],
+            "game_log_dates": [g.get("d") for g in (r.get("recent_glog") or []) if isinstance(g, dict)],
+            "opp_venue": str(r.get("side") or r.get("location") or "").upper(),
+            "opp": opp, "opponent_history": r.get("history") or "—",
+            **_nba_tp_fields(tp),
+            "selection_reason": (
+                f"{side} {line:g} at {odds} ({'alternate' if is_alt else 'book'} line). Book implied "
+                f"{implied*100:.1f}%. Season {tp.get('season_hits')}/{sn} ({s_rate*100:.0f}%) and matchup vs "
+                f"{opp or 'opponent'} {tp.get('opp_hits')}/{on} ({m_rate*100:.0f}% smoothed) both beat the price. "
+                f"True Prob {model*100:.1f}% = gap +{gap*100:.1f} pts. {def_note}.")})
+    out.sort(key=lambda x: (x["edge"], x["model_probability"]), reverse=True)
+    unique_rows, seen_players = [], set()
+    for row in out:
+        key = re.sub(r"[^a-z0-9]+", "", str(row.get("player") or "").lower())
+        if not key or key in seen_players:
+            continue
+        seen_players.add(key)
+        unique_rows.append(row)
+    return unique_rows[:max(1, min(int(count or 10), 10))]
+
+
+def _nba_tpf_message(rows):
+    """Board summary in the video's terms: average odds vs break-even."""
+    if not rows:
+        return ("No play priced -300 to -1000 had a positive True Prob gap with both its season and "
+                "matchup hit rates beating the price and a non-hostile defense.")
+    avg_odds = sum(float(str(r["odds"]).replace("+", "")) for r in rows) / len(rows)
+    be = sum(r["implied_probability"] for r in rows) / len(rows) * 100
+    tp = sum(r["model_probability"] for r in rows) / len(rows) * 100
+    return (f"Best Player Probs Top {len(rows)}: heavy favourites (-300 to -1000) where True Prob beats "
+            f"the book. Average odds {avg_odds:.0f}; at a flat stake you need about {be:.1f}% winners to "
+            f"break even, and these average {tp:.1f}% True Prob. Each play needs a positive gap, its "
+            f"season AND matchup hit rates must each beat the price, and the opponent cannot be a top-10 "
+            f"defense in that market for an Over (bottom-10 for an Under). Ranked by gap, one per player.")
+
+
 def _nba_coach_rows(standard, alternate, query="", mode="all", count=100, no_under_names=None):
     if mode == "safest":
         return _nba_coach_safest_rows(standard, alternate, count, no_under_names)
@@ -9590,6 +9749,23 @@ async def nba_coach_edge(request: Request):
                 "message": (f"Double Double Top {len(rows)}: double-double in 60%+ of the last 5 games at "
                             f"today's venue (home/away) and 60%+ of the last 5 vs today's opponent (3+ games "
                             f"each), genuine Yes price, ranked by DD Prob. No edge filter.")}
+    if mode == "true_prob":
+        board = await asyncio.to_thread(_nba_coach_board, ds)
+        if not board:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=404, detail="No saved NBA run for this date yet. Run picks once for this date; after that Coach reads the saved run.")
+        alt_doc = _cache_get("nba_alternates", ds, ignore_ttl=True)
+        alt_rows = (alt_doc.get("props") if isinstance(alt_doc, dict) else None) or []
+        std_rows = (board.get("props_picks") or []) + (board.get("props_nopick") or [])
+        rows = _nba_coach_true_prob_rows(std_rows, alt_rows, board.get("funnel_dvp"),
+                                         min(10, int(body.get("count", 10) or 10)),
+                                         _nba_low_min_names(std_rows))
+        msg = _nba_tpf_message(rows)
+        if not alt_rows:
+            msg += " Alternate lines are not loaded for this date yet, so only standard book lines were checked."
+        if not board.get("funnel_dvp"):
+            msg += " Team-defense data was not ready on this run, so the defense check was skipped."
+        return {"date": ds, "results": rows, "message": msg}
     if mode in ("hot", "double_hot", "cold", "double_cold"):
         board = await asyncio.to_thread(_nba_coach_board, ds)
         if not board:
@@ -9818,6 +9994,9 @@ def _nba_coach_build_presets(date_str, result, alternate):
     if isinstance(result.get("double_double"), list):
         presets["Double Double"] = [{**p, "preset": "Double Double", "captured_date": date_str}
                                     for p in _nba_coach_dd_rows(result.get("double_double"), 10)]
+    presets["Best Player Probs"] = [{**p, "preset": "Best Player Probs", "captured_date": date_str}
+                                    for p in _nba_coach_true_prob_rows(standard, alternate or [],
+                                                                       result.get("funnel_dvp"), 10)]
     # Every row needs its game's tipoff so started games can be locked per game.
     tip_by_team, tip_by_player = {}, {}
     for g in result.get("games") or []:
