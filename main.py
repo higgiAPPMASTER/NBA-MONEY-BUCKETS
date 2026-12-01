@@ -7557,7 +7557,7 @@ NBA_COACH_HTML = r"""
     </div>
     <div class="ncx-grid" data-ncx-panel="tp" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#14b8a6" onclick="nbaCoachPreset('true_prob')"><b class="ncx-t">&#127919; Best Player Probs · Top 10</b><small>-300 to -1000 favourites · True Prob beats the book · season AND matchup both clear the price</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22d3ee" onclick="nbaCoachPreset('true_prob_value')"><b class="ncx-t">&#127919; Best Player Probs -200 &amp; Up · Top 10</b><small>-200 or longer, plus odds allowed · same True Prob, matchup and defense rules</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22d3ee" onclick="nbaCoachPreset('true_prob_value')"><b class="ncx-t">&#127919; Best Player Probs -200 to +200 · Top 10</b><small>-200 to +200 only · same True Prob, matchup and defense rules</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="dd" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#eab308" onclick="nbaCoachPreset('double_double')"><b class="ncx-t">&#9996;&#65039; Double Double · Top 10</b><small>DD in 60%+ of last 5 home/away AND last 5 vs today&#39;s opponent</small></button>
@@ -7670,7 +7670,7 @@ function nbaCoachPreset(q){
   starter_out:'Which backups step in for an injured starter today? — Top 10',
   double_double:'Who gets a double-double today? — Top 10',
   true_prob:'What are the Best Player Probs (True Prob)? — Top 10',
-  true_prob_value:'What are the Best Player Probs at -200 or longer (True Prob)? — Top 10',
+  true_prob_value:'What are the Best Player Probs from -200 to +200 (True Prob)? — Top 10',
   alternate_minus:'What are the Best - Alternate NBA Plays? — Top 10',
   alternate_plus:'What are the Best + Alternate NBA Plays? — Top 10',
   hot:'What are the Hot NBA plays? — Top 10',
@@ -9343,7 +9343,8 @@ def _nba_coach_starter_out_rows(standard, count=10, no_under_names=None):
 # and the opponent's defense must not be a bad matchup for the side.
 _NBA_TPF_ODDS_MAX = -300      # -300 or shorter (video average was -437)
 _NBA_TPF_ODDS_MIN = -1000     # never shorter than -1000
-_NBA_TPF_VALUE_MIN = -200     # "-200 & Up" board: -200 or longer, plus odds allowed
+_NBA_TPF_VALUE_MIN = -200     # "-200 to +200" board: -200 through +200 inclusive
+_NBA_TPF_VALUE_MAX = 200
 _NBA_TPF_DEF_PARTS = {"PTS": ("PTS",), "REB": ("REB",), "AST": ("AST",), "FG3M": ("FG3M",),
                       "PRA": ("PTS", "REB", "AST"), "PTS_REB": ("PTS", "REB"),
                       "PTS_AST": ("PTS", "AST"), "REB_AST": ("REB", "AST")}
@@ -9380,8 +9381,8 @@ def _nba_tpf_defense(dvp, opp, stat):
 def _nba_coach_true_prob_rows(standard, alternate, dvp=None, count=10, no_under_names=None,
                               odds_min=_NBA_TPF_ODDS_MIN, odds_max=_NBA_TPF_ODDS_MAX):
     """Best Player Probs: genuine standard or alternate lines priced -300 to
-    -1000 (or, for the "-200 & Up" board, -200 or longer incl. plus odds:
-    odds_min=-200, odds_max=None). True Prob = (season hit rate + matchup hit rate) / 2; the gap over
+    -1000 (or, for the "-200 to +200" board, odds_min=-200, odds_max=+200).
+    True Prob = (season hit rate + matchup hit rate) / 2; the gap over
     implied probability must be positive, each half must beat the implied
     probability by itself, and the opponent's defense cannot be a top-10
     defense in that market for an OVER (bottom-10 for an UNDER). Ranked by
@@ -9457,7 +9458,7 @@ def _nba_coach_true_prob_rows(standard, alternate, dvp=None, count=10, no_under_
             "model_probability": round(model, 5), "implied_probability": implied,
             "edge": round(gap, 5), "coach_edge": round(gap * 100, 2),
             "book": book, "source": book, "alternate": bool(is_alt), "true_prob_fav": True,
-            "true_prob_band": "value" if odds_max is None else "fav",
+            "true_prob_band": "value" if odds_min == _NBA_TPF_VALUE_MIN else "fav",
             "season_rate": round(s_rate, 5), "matchup_rate": round(m_rate, 5),
             "def_rank": d["rank"] if d else None, "def_teams": d["n"] if d else None,
             "recent_average": _nba_season_avg(r.get("recent_glog")),
@@ -9484,7 +9485,7 @@ def _nba_coach_true_prob_rows(standard, alternate, dvp=None, count=10, no_under_
 
 def _nba_tpf_message(rows, value=False):
     """Board summary in the video's terms: average odds vs break-even."""
-    band = "-200 or longer (plus odds allowed)" if value else "-300 to -1000"
+    band = "-200 to +200" if value else "-300 to -1000"
     if not rows:
         return (f"No play priced {band} had a positive True Prob gap with both its season and "
                 "matchup hit rates beating the price and a non-hostile defense.")
@@ -9492,8 +9493,8 @@ def _nba_tpf_message(rows, value=False):
     tp = sum(r["model_probability"] for r in rows) / len(rows) * 100
     q = be / 100
     avg_odds = (f"{-100 * q / (1 - q):.0f}" if q >= 0.5 else f"+{100 * (1 - q) / q:.0f}") if 0 < q < 1 else "n/a"
-    title = "Best Player Probs -200 & Up" if value else "Best Player Probs"
-    kind = "plays priced -200 or longer, plus odds included," if value else "heavy favourites (-300 to -1000)"
+    title = "Best Player Probs -200 to +200" if value else "Best Player Probs"
+    kind = "plays priced -200 to +200" if value else "heavy favourites (-300 to -1000)"
     return (f"{title} Top {len(rows)}: {kind} where True Prob beats "
             f"the book. Average price about {avg_odds}; at a flat stake you need about {be:.1f}% winners to "
             f"break even, and these average {tp:.1f}% True Prob. Each play needs a positive gap, its "
@@ -9773,7 +9774,7 @@ async def nba_coach_edge(request: Request):
         rows = _nba_coach_true_prob_rows(std_rows, alt_rows, board.get("funnel_dvp"),
                                          min(10, int(body.get("count", 10) or 10)),
                                          _nba_low_min_names(std_rows),
-                                         *((_NBA_TPF_VALUE_MIN, None) if tpf_value else ()))
+                                         *((_NBA_TPF_VALUE_MIN, _NBA_TPF_VALUE_MAX) if tpf_value else ()))
         msg = _nba_tpf_message(rows, tpf_value)
         if not alt_rows:
             msg += " Alternate lines are not loaded for this date yet, so only standard book lines were checked."
@@ -10011,10 +10012,10 @@ def _nba_coach_build_presets(date_str, result, alternate):
     presets["Best Player Probs"] = [{**p, "preset": "Best Player Probs", "captured_date": date_str}
                                     for p in _nba_coach_true_prob_rows(standard, alternate or [],
                                                                        result.get("funnel_dvp"), 10)]
-    presets["Best Player Probs -200 & Up"] = [{**p, "preset": "Best Player Probs -200 & Up", "captured_date": date_str}
-                                              for p in _nba_coach_true_prob_rows(standard, alternate or [],
-                                                                                 result.get("funnel_dvp"), 10, None,
-                                                                                 _NBA_TPF_VALUE_MIN, None)]
+    presets["Best Player Probs -200 to +200"] = [{**p, "preset": "Best Player Probs -200 to +200", "captured_date": date_str}
+                                                 for p in _nba_coach_true_prob_rows(standard, alternate or [],
+                                                                                    result.get("funnel_dvp"), 10, None,
+                                                                                    _NBA_TPF_VALUE_MIN, _NBA_TPF_VALUE_MAX)]
     # Every row needs its game's tipoff so started games can be locked per game.
     tip_by_team, tip_by_player = {}, {}
     for g in result.get("games") or []:
