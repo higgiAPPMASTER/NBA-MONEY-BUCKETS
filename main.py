@@ -6150,8 +6150,28 @@ function toggleSig(id,hdr){
   el.style.display=hidden?'block':'none';
   if(ch)ch.style.transform=hidden?'rotate(180deg)':'';
 }
-var _nbaStreakSide='ALL';
+var _nbaStreakSide='ALL',_nbaStreakMkt='ALL',_nbaMpaSide='ALL',_nbaMpaMkt='ALL';
 function _nbaStreakSet(v){_nbaStreakSide=v;renderSignalLists(allPicksData);}
+function _nbaStreakMktSet(v){_nbaStreakMkt=v;renderSignalLists(allPicksData);}
+function _nbaMpaSet(v){_nbaMpaSide=v;renderSignalLists(allPicksData);}
+function _nbaMpaMktSet(v){_nbaMpaMkt=v;renderSignalLists(allPicksData);}
+var _NBA_SIG_MKT_ORDER=["Points","Rebounds","Assists","3-Pointers","Pts+Reb+Ast","Pts+Reb","Pts+Ast","Reb+Ast","Blocks","Steals"];
+function _nbaSigMkts(list){var seen={};list.forEach(function(p){var m=p.stat_label||p.stat||'Other';seen[m]=(seen[m]||0)+1;});var out=_NBA_SIG_MKT_ORDER.filter(function(m){return seen[m];});Object.keys(seen).forEach(function(m){if(out.indexOf(m)<0)out.push(m);});return {order:out,counts:seen};}
+function _nbaSigBar(sideVar,mktVar,sideFn,mktFn,sideKey,list){
+  var sideBase=mktVar==='ALL'?list:list.filter(function(p){return (p.stat_label||p.stat||'Other')===mktVar;});
+  var mktBase=sideVar==='ALL'?list:list.filter(function(p){return p[sideKey]===sideVar;});
+  var mk=_nbaSigMkts(list),mc=_nbaSigMkts(mktBase).counts;
+  var lab='color:#94a3b8;font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-right:4px;min-width:52px';
+  var sides=[['ALL','All'],['OVER','Overs'],['UNDER','Unders']].map(function(o){var n=o[0]==='ALL'?sideBase.length:sideBase.filter(function(p){return p[sideKey]===o[0];}).length;return '<button type="button" class="nba-hc-btn'+(sideVar===o[0]?' active':'')+'" onclick="event.stopPropagation();'+sideFn+'(&#39;'+o[0]+'&#39;)">'+o[1]+' <span class="nba-hc-n">'+n+'</span></button>';}).join('');
+  var mkts=[['ALL','All Markets']].concat(mk.order.map(function(m){return [m,m];})).map(function(o){var n=o[0]==='ALL'?mktBase.length:(mc[o[0]]||0);return '<button type="button" class="nba-hc-btn'+(mktVar===o[0]?' active':'')+'" onclick="event.stopPropagation();'+mktFn+'(&#39;'+o[0]+'&#39;)">'+o[1]+' <span class="nba-hc-n">'+n+'</span></button>';}).join('');
+  return '<div style="position:sticky;top:0;z-index:3;padding:10px 14px;border-bottom:1px solid #1a1a1a;background:#0a0a0a;display:flex;flex-direction:column;gap:7px"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="'+lab+'">Market</span>'+mkts+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="'+lab+'">Side</span>'+sides+'</div></div>';
+}
+function _nbaSigGroup(list,mktVar,rowFn){
+  if(mktVar!=='ALL') return list.map(rowFn).join('');
+  var mk=_nbaSigMkts(list),html='';
+  mk.order.forEach(function(m){var rows=list.filter(function(p){return (p.stat_label||p.stat||'Other')===m;});html+='<div style="padding:7px 14px;background:#121212;border-bottom:1px solid #1f1f1f;color:#FDB827;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase">'+(rows[0].emoji||'')+' '+m+' <span style="color:#777;font-weight:700">· '+rows.length+'</span></div>'+rows.map(rowFn).join('');});
+  return html;
+}
 function renderSignalLists(picks){
   // Build set of player|stat combos that have a strong PATTERN (always OVER-direction).
   // Any STREAK/MPA UNDER on the same combo contradicts the pattern, so suppress it.
@@ -6159,11 +6179,15 @@ function renderSignalLists(picks){
   const contradicts=p=>{const k=`${p.player}|${p.stat}`;return patternKeys.has(k);};
   const streaks=(picks||[]).filter(p=>p.streak_rec && !(p.streak_rec==='UNDER' && contradicts(p))).slice().sort((a,b)=>(b.streak_n||0)-(a.streak_n||0));
   const mpas=(picks||[]).filter(p=>p.alt_rec);
-  const stkCounts={ALL:streaks.length,OVER:streaks.filter(p=>p.streak_rec==='OVER').length,UNDER:streaks.filter(p=>p.streak_rec==='UNDER').length};
-  const stkShown=_nbaStreakSide==='ALL'?streaks:streaks.filter(p=>p.streak_rec===_nbaStreakSide);
-  const stkBar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-bottom:1px solid #1a1a1a;background:#0a0a0a"><span style="color:#94a3b8;font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-right:4px">Side</span>'+[['ALL','All'],['OVER','Overs'],['UNDER','Unders']].map(o=>`<button type="button" class="nba-hc-btn${_nbaStreakSide===o[0]?' active':''}" onclick="event.stopPropagation();_nbaStreakSet('${o[0]}')">${o[1]} <span class="nba-hc-n">${stkCounts[o[0]]}</span></button>`).join('')+'</div>';
+  const _mk=p=>p.stat_label||p.stat||'Other';
+  if(_nbaStreakMkt!=='ALL' && !streaks.some(p=>_mk(p)===_nbaStreakMkt)) _nbaStreakMkt='ALL';
+  if(_nbaMpaMkt!=='ALL' && !mpas.some(p=>_mk(p)===_nbaMpaMkt)) _nbaMpaMkt='ALL';
+  const stkShown=streaks.filter(p=>(_nbaStreakSide==='ALL'||p.streak_rec===_nbaStreakSide)&&(_nbaStreakMkt==='ALL'||_mk(p)===_nbaStreakMkt));
+  const mpaShown=mpas.filter(p=>(_nbaMpaSide==='ALL'||p.alt_rec===_nbaMpaSide)&&(_nbaMpaMkt==='ALL'||_mk(p)===_nbaMpaMkt));
+  const stkBar=_nbaSigBar(_nbaStreakSide,_nbaStreakMkt,'_nbaStreakSet','_nbaStreakMktSet','streak_rec',streaks);
+  const mpaBar=_nbaSigBar(_nbaMpaSide,_nbaMpaMkt,'_nbaMpaSet','_nbaMpaMktSet','alt_rec',mpas);
   const sc=document.getElementById('streakCount'); if(sc) sc.textContent=stkShown.length;
-  const mc=document.getElementById('mpaCount'); if(mc) mc.textContent=mpas.length;
+  const mc=document.getElementById('mpaCount'); if(mc) mc.textContent=mpaShown.length;
   const dirColor=d=>d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#9ca3af';
   const dirBg=d=>d==='OVER'?'rgba(74,222,128,.14)':d==='UNDER'?'rgba(239,68,68,.14)':'rgba(156,163,175,.1)';
   const row=(p,sigHTML)=>{const k=ladReg(p);return `<div onclick="openLadder('${k}')" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid #1a1a1a;cursor:pointer">
@@ -6174,9 +6198,9 @@ function renderSignalLists(picks){
     ${sigHTML}
   </div>`;};
   const sl=document.getElementById('streakList');
-  if(sl) sl.innerHTML = stkBar + (stkShown.length ? stkShown.map(p=>row(p,`<span style="background:${dirBg(p.streak_rec)};color:${dirColor(p.streak_rec)};border:1px solid ${dirColor(p.streak_rec)}55;padding:4px 9px;border-radius:6px;font-weight:900;font-size:.72rem;white-space:nowrap">🔥 ${p.streak_n} ${p.streak_rec}</span>`)).join('') : '<div style="padding:18px;text-align:center;color:#555;font-size:.78rem">'+(_nbaStreakSide==='ALL'?'No streaks today':'No '+(_nbaStreakSide==='OVER'?'Over':'Under')+' streaks today')+'</div>');
+  if(sl) sl.innerHTML = stkBar + (stkShown.length ? _nbaSigGroup(stkShown,_nbaStreakMkt,p=>row(p,`<span style="background:${dirBg(p.streak_rec)};color:${dirColor(p.streak_rec)};border:1px solid ${dirColor(p.streak_rec)}55;padding:4px 9px;border-radius:6px;font-weight:900;font-size:.72rem;white-space:nowrap">🔥 ${p.streak_n} ${p.streak_rec}</span>`)) : '<div style="padding:18px;text-align:center;color:#555;font-size:.78rem">'+(streaks.length?'No streaks match this filter':'No streaks today')+'</div>');
   const ml=document.getElementById('mpaList');
-  if(ml) ml.innerHTML = mpas.length ? mpas.map(p=>row(p,`<span style="background:${dirBg(p.alt_rec)};color:${dirColor(p.alt_rec)};border:1px solid ${dirColor(p.alt_rec)}55;padding:4px 9px;border-radius:6px;font-weight:900;font-size:.72rem;white-space:nowrap">⭐ ${p.alt_rec}${p.alt_evens&&p.alt_odds?` (even: ${p.alt_evens} · odd: ${p.alt_odds})`:''}</span>`)).join('') : '<div style="padding:18px;text-align:center;color:#555;font-size:.78rem">No MPA specials today</div>';
+  if(ml) ml.innerHTML = mpaBar + (mpaShown.length ? _nbaSigGroup(mpaShown,_nbaMpaMkt,p=>row(p,`<span style="background:${dirBg(p.alt_rec)};color:${dirColor(p.alt_rec)};border:1px solid ${dirColor(p.alt_rec)}55;padding:4px 9px;border-radius:6px;font-weight:900;font-size:.72rem;white-space:nowrap">⭐ ${p.alt_rec}${p.alt_evens&&p.alt_odds?` (even: ${p.alt_evens} · odd: ${p.alt_odds})`:''}</span>`)) : '<div style="padding:18px;text-align:center;color:#555;font-size:.78rem">'+(mpas.length?'No MPA specials match this filter':'No MPA specials today')+'</div>');
 }
 // ===== Admin Auto Parlay Builder =====
 function _amToDec(a){var s=String(a==null?'':a).replace('+','').trim();var n=parseFloat(s);if(!n||isNaN(n))return null;return n>0?1+n/100:1+100/Math.abs(n);}
