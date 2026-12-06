@@ -13901,8 +13901,8 @@ MAIN_HTML = MAIN_HTML.replace("</body>", _T3_UI + "</body>", 1)
 
 
 # ─── Building Bank Protocol (own record) ─────────────────────────────────────
-# Follows the MPA Consistent-Category Bank Plan report (app records through
-# Dec 4, 2026): a fixed core list of categories and ticket sizes. Single = the
+# Core list = every category and ticket size (singles to 5-leg) in profit in
+# both halves of the season (app records through Dec 4, 2026). Single = the
 # category's first priced play in its Top 10; N-leg = its #1..#N plays, all
 # priced (-1000 or longer) or the ticket is skipped that day. Stakes are a share
 # of the user's Monday bank, computed in the browser. Every bettable ticket
@@ -13910,23 +13910,36 @@ MAIN_HTML = MAIN_HTML.replace("</body>", _T3_UI + "</body>", 1)
 # every other record; it never changes picks, boards or rankings).
 _BP_SPORT = "NBA"
 _BP_CORE = [
+    # Positive ROI in both halves of the season, singles to 5-leg
     ('NBA', 'Funnel Plays', 'Position Funnel Rebounds Under', 'Unders', '', 1, 23, 0.739, 0.367),
-    ('NBA', 'Hot / Cold', 'Cold Pts+Ast', 'Unders', '', 1, 38, 0.605, 0.127),
     ('NBA', 'Funnel Plays', 'Position Funnel Points Over', 'Overs', '', 1, 23, 0.652, 0.221),
+    ('NBA', 'Hot / Cold', 'Cold Pts+Ast', 'Unders', '', 1, 38, 0.605, 0.127),
     ('NBA', 'Edge Coach', '3-Pointers UNDER', 'Unders', '', 1, 43, 0.581, 0.277),
     ('NBA', 'Main Top 10', 'Reb+Ast Over', 'Overs', '', 1, 44, 0.636, 0.178),
     ('NBA', 'Main Top 10', 'Steals Under', 'Unders', '', 1, 42, 0.714, 0.096),
-    ('NBA', 'Streaks & MPA Specials', 'Streak Pts+Reb+Ast Over', 'Overs', '', 2, 20, 0.55, 0.948),
+    ('NBA', 'Edge Coach', 'Hot Top 10', 'Overs', '', 1, 37, 0.703, 0.223),
+    ('NBA', 'Streaks & MPA Specials', 'Streak Pts+Reb Over', 'Overs', '', 1, 20, 0.7, 0.308),
+    ('NBA', 'Streaks & MPA Specials', 'MPA Special Reb+Ast Under', 'Unders', '', 1, 20, 0.65, 0.216),
+    ('NBA', 'Funnel Plays', 'Team Funnel Rebounds Under', 'Unders', '', 1, 22, 0.682, 0.137),
     ('NBA', 'Streaks & MPA Specials', 'Streak Pts+Reb Over', 'Overs', '', 2, 19, 0.579, 1.045),
+    ('NBA', 'Streaks & MPA Specials', 'Streak Pts+Reb+Ast Over', 'Overs', '', 2, 20, 0.55, 0.948),
     ('NBA', 'Streaks & MPA Specials', 'Streak Reb+Ast Over', 'Overs', '', 2, 21, 0.476, 0.587),
     ('NBA', 'Streaks & MPA Specials', 'Streak Assists Under', 'Unders', '', 2, 20, 0.4, 0.447),
-    ('NBA', 'Hot / Cold', 'Cold Pts+Ast', 'Unders', '', 3, 31, 0.258, 0.647),
-    ('NBA', 'Streaks & MPA Specials', 'Streak Pts+Reb Over', 'Overs', '', 3, 17, 0.294, 0.896),
+    ('NBA', 'Main Top 10', 'Pts+Reb+Ast Under', 'Unders', '', 2, 44, 0.364, 0.28),
+    ('NBA', 'Hot / Cold', 'Double Cold Points', 'Unders', '', 2, 27, 0.333, 0.145),
     ('NBA', 'Edge Coach', 'Double Cold Assists', 'Unders', '', 3, 17, 0.412, 0.9),
-    ('NBA', 'Funnel Plays', 'Position Funnel Rebounds Under', 'Unders', '', 4, 22, 0.182, 1.109),
+    ('NBA', 'Streaks & MPA Specials', 'Streak Pts+Reb Over', 'Overs', '', 3, 17, 0.294, 0.896),
+    ('NBA', 'Funnel Plays', 'Team Funnel Points Over', 'Overs', '', 3, 22, 0.273, 0.774),
+    ('NBA', 'Streaks & MPA Specials', 'Streak Reb+Ast Over', 'Overs', '', 3, 17, 0.294, 0.767),
+    ('NBA', 'Hot / Cold', 'Cold Pts+Ast', 'Unders', '', 3, 31, 0.258, 0.647),
     ('NBA', 'Edge Coach', 'Cold Pts+Ast', 'Unders', '', 4, 26, 0.192, 1.374),
+    ('NBA', 'Funnel Plays', 'Position Funnel Rebounds Under', 'Unders', '', 4, 22, 0.182, 1.109),
+    ('NBA', 'Hot / Cold', 'Hot Reb+Ast', 'Overs', '', 4, 37, 0.135, 0.696),
+    ('NBA', 'Hot / Cold', 'Hot Assists', 'Overs', '', 4, 37, 0.162, 0.319),
+    ('NBA', 'Edge Coach', 'Hot Rebounds', 'Overs', '', 4, 28, 0.179, 0.732),
     ('NBA', 'Funnel Plays', 'Position Funnel Rebounds Under', 'Unders', '', 5, 22, 0.182, 2.932),
     ('NBA', 'Funnel Plays', 'Position Funnel Rebounds Over', 'Overs', '', 5, 23, 0.217, 3.509),
+    ('NBA', 'Edge Coach', 'Cold Pts+Ast', 'Unders', '', 5, 26, 0.115, 1.755),
 ]
 _BP_CACHE: dict = {}
 _BP_LOCK = _t3_th.Lock()
@@ -14229,7 +14242,7 @@ _BP_UI = r"""
     </div>
     <div class="bp-body">
       <div id="bpToday">
-      <p class="bp-note">Tonight's bets from the Consistent-Category Bank Plan: only the core categories and ticket sizes in the report, built from this app's saved pregame boards. Single = the category's first priced play. 2 to 5-leg = the category's #1 to #N plays together, all priced (-1000 or longer), or the ticket is skipped. Dollar amounts come from your bank below. Every ticket you can bet is saved before its games start (locked once one starts) and graded in the Bank Protocol Record.</p>
+      <p class="bp-note">Tonight's bets from every category and ticket size (singles to 5-leg) that was in profit in both halves of the season (app records through Dec 4, 2026), built from this app's saved pregame boards. Single = the category's first priced play. 2 to 5-leg = the category's #1 to #N plays together, all priced (-1000 or longer), or the ticket is skipped. Dollar amounts come from your bank below. Every ticket you can bet is saved before its games start (locked once one starts) and graded in the Bank Protocol Record.</p>
       <div class="bp-ctl">
         <label>Monday's bank ($)<input type="number" id="bpMon" min="0" step="1" oninput="bpSave()"></label>
         <label>Current bank ($)<input type="number" id="bpCur" min="0" step="1" oninput="bpSave()"></label>
