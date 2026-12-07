@@ -266,7 +266,8 @@ async def _nba_refresh_season_scope(date_str, result):
             out = await _nba_hydrate_season_logs(date_str, out)
         except Exception as exc:
             print(f"[nba_season_log] hydrate failed for {date_str}: {exc}")
-    return _nba_apply_season_scope(_nba_annotate_normal(out))
+    return await _nba_injury_refresh_board(
+        date_str, _nba_apply_season_scope(_nba_annotate_normal(out)))
 
 
 _NBA_SEASON_LOG_VERSION = 2   # 2: whole-season values for True Prob
@@ -924,6 +925,111 @@ async def _nba_so_injuries(games):
         else:
             failed += 1
     return out, failed
+
+
+def _nba_inj_run_sync(factory, timeout=30):
+    """Run an async injury read from sync code (own thread + event loop)."""
+    import asyncio as _aio
+    import concurrent.futures as _cf
+    ex = _cf.ThreadPoolExecutor(max_workers=1)
+    try:
+        return ex.submit(lambda: _aio.run(factory())).result(timeout=timeout)
+    finally:
+        ex.shutdown(wait=False)
+
+
+def _nba_inj_started(start):
+    """True only when a known start time has passed (unknown = not started)."""
+    from datetime import timezone as _tz
+    if not start:
+        return False
+    try:
+        t = datetime.fromisoformat(str(start).replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=_tz.utc)
+        return datetime.now(_tz.utc) >= t
+    except (TypeError, ValueError):
+        return False
+
+
+_NBA_INJ_CACHE: dict = {}
+_NBA_INJ_OK = ("probable", "available", "active", "healthy")
+
+
+async def _nba_injury_out(ds, games=None):
+    """Today's ESPN injury report: every listed player except Probable/Available."""
+    hit = _NBA_INJ_CACHE.get(ds)
+    if hit and time.time() - hit[0] < 300:
+        return hit[1]
+    if games is None:
+        games = await get_today_games(ds)
+    inj, failed = await asyncio.wait_for(_nba_so_injuries(games), timeout=20)
+    abbr = {}
+    for g in games or []:
+        abbr[str(g.get("home_id"))] = g.get("home")
+        abbr[str(g.get("away_id"))] = g.get("away")
+    ids, names = {}, {}
+    for tid, rows in (inj or {}).items():
+        for r in rows or []:
+            st = str(r.get("status") or "").lower().replace("-", " ").strip()
+            if not st or st in _NBA_INJ_OK:
+                continue
+            if r.get("id"):
+                ids[str(r["id"])] = r.get("status") or ""
+            if r.get("name"):
+                names[(abbr.get(str(tid), ""), _nn(str(r["name"])))] = r.get("status") or ""
+    data = {"ids": ids, "names": names, "failed": failed}
+    _NBA_INJ_CACHE.clear()
+    _NBA_INJ_CACHE[ds] = (time.time(), data)
+    return data
+
+
+def _nba_inj_hit(data, pid, name, team):
+    if not data:
+        return False
+    return (str(pid or "") in data["ids"]
+            or (team or "", _nn(str(name or ""))) in data["names"])
+
+
+def _nba_injury_filter_board(board, data):
+    """Drop injured players' rows for games that have not tipped (every board list)."""
+    if not isinstance(board, dict) or not data or not (data.get("ids") or data.get("names")):
+        return board
+    tip = {}
+    for g in board.get("games") or []:
+        if isinstance(g, dict):
+            tip[g.get("home")] = g.get("tipoff")
+            tip[g.get("away")] = g.get("tipoff")
+
+    def blocked(r):
+        if not isinstance(r, dict) or not (r.get("player_id") or r.get("player")):
+            return False
+        if not _nba_inj_hit(data, r.get("player_id"), r.get("player") or r.get("name"), r.get("team")):
+            return False
+        return not _nba_inj_started(r.get("tipoff") or tip.get(r.get("team")))
+
+    def clean(v, depth):
+        if isinstance(v, list):
+            return [x for x in v if not blocked(x)]
+        if isinstance(v, dict) and depth < 3:
+            return {k: clean(x, depth + 1) for k, x in v.items()}
+        return v
+    out = dict(board)
+    for k, v in board.items():
+        if k not in ("games", "log"):
+            out[k] = clean(v, 0)
+    return out
+
+
+async def _nba_injury_refresh_board(ds, board):
+    if not isinstance(board, dict) or ds != _nba_today().isoformat() or board.get("historical_replay"):
+        return board
+    try:
+        data = await _nba_injury_out(ds, board.get("games") or None)
+    except Exception as exc:
+        print(f"[nba_injury] report unavailable for {ds}: {exc}")
+        return board
+    return _nba_injury_filter_board(board, data)
 
 
 async def _nba_starter_out_map(today_str, games, rosters, logs_by_player, log):
@@ -4216,6 +4322,29 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
             'log': ['Error: ESPN did not return the roster for '
                     + ', '.join(_failed_rosters) + '. Retrying.'],
         }
+    if not historical_replay:
+        # Injured / not-playing players (ESPN injury report: Out, Doubtful,
+        # Questionable, Day-to-day, Suspended...) never enter today's picks.
+        try:
+            _inj = await _nba_injury_out(today_str, games)
+            _tip_by_tid = {}
+            for g in games:
+                _tip_by_tid[str(g['home_id'])] = g.get('tipoff')
+                _tip_by_tid[str(g['away_id'])] = g.get('tipoff')
+            _removed = 0
+            for tid in list(rosters):
+                if _nba_inj_started(_tip_by_tid.get(str(tid))):
+                    continue
+                keep = [p for p in rosters[tid]
+                        if not _nba_inj_hit(_inj, p.get('id'), p.get('name'), tid_to_abbr.get(tid, ''))]
+                _removed += len(rosters[tid]) - len(keep)
+                rosters[tid] = keep
+            log.append(f"Injury report: {_removed} injured/not-playing players removed from today's picks")
+            if _inj.get("failed"):
+                log.append(f"Injury report missing for {_inj['failed']} game(s); those players could not be verified")
+        except Exception as _ie:
+            print(f"[nba_injury] roster filter failed: {_ie}")
+            log.append("Injury report unavailable; injured players could not be verified")
     total_players = sum(len(v) for v in rosters.values())
     log.append(f"{total_players} players loaded")
 
@@ -9902,6 +10031,16 @@ def _nba_coach_board(ds):
     """Edge Coach reads the saved run exactly like Get Picks: the server file
     with no 6-hour freshness cutoff, then the durable saved live board when the
     file is gone (restart/redeploy/spin-down). Never runs the pipeline."""
+    board = _nba_coach_board_raw(ds)
+    if board and ds == _nba_today().isoformat():
+        try:
+            board = _nba_inj_run_sync(lambda: _nba_injury_refresh_board(ds, board))
+        except Exception as exc:
+            print(f"[nba_injury] coach board check unavailable: {exc}")
+    return board
+
+
+def _nba_coach_board_raw(ds):
     board = _cache_get("nba", ds, ignore_ttl=True)
     if board:
         return board
@@ -13865,6 +14004,27 @@ def _t3_history_boards() -> dict:
 
 
 def _t3_today_boards(today: str) -> dict:
+    """Saved boards for today, minus players now on the injury report (unstarted games only)."""
+    boards = _t3_today_boards_raw(today)
+    if str(today) != _nba_today().isoformat():
+        return boards
+    try:
+        data = _nba_inj_run_sync(lambda: _nba_injury_out(str(today)))
+    except Exception as exc:
+        print(f"[t3] injury check unavailable for {today}: {exc}")
+        return boards
+    if not data or not (data.get("ids") or data.get("names")):
+        return boards
+    names = {nm for (_, nm) in data["names"]}
+
+    def keep(r):
+        nm = _nn(str(r.get("name") or ""))
+        hit = (str(r.get("team") or ""), nm) in data["names"] or (not r.get("team") and nm in names)
+        return not hit or _nba_inj_started(r.get("start"))
+    return {k: [r for r in (v or []) if keep(r)] for k, v in boards.items()}
+
+
+def _t3_today_boards_raw(today: str) -> dict:
     boards: dict = {}
     for sec, app_name, _, snap_cat in _T3_NBA_SECTIONS:
         rows = _t3_read({"app": f"eq.{app_name}", "category": f"eq.{snap_cat}",
