@@ -14883,8 +14883,9 @@ def _bp_build(capture: bool = True) -> dict:
                             + " has no price (or is shorter than -1000). Skip this ticket today.")
                 else:
                     legs = grp
-        if not legs and prev and prev.get("legs"):
-            # Keep the ticket already saved from an earlier pregame run.
+        if not legs and prev and prev.get("legs") and not any((tb or {}).values()):
+            # Today's boards could not be read: keep the saved ticket. Otherwise
+            # the latest run is the day's lock (only started games stay frozen).
             t = dict(prev, hist=hist, locked=False, saved=True)
             t["legs"] = [dict(l, started=_t3_started(l, now_utc)) for l in prev["legs"]]
             if n == 1:
@@ -14928,7 +14929,7 @@ def _bp_build(capture: bool = True) -> dict:
                 continue
             keep.append({k: v for k, v in t.items() if k not in ("hist", "note", "locked", "saved")})
         old = [t for t in ((saved or {}).get("tickets") or []) if isinstance(t, dict)]
-        if keep and _bp_sig(keep) != _bp_sig(old):
+        if (keep or (old and any((tb or {}).values()))) and _bp_sig(keep) != _bp_sig(old):
             ok = _t3_upsert([{"app": _T3_APP, "date": today, "category": _BP_SNAP_CAT, "side": "ALL",
                               "wins": 0, "losses": 0, "locked": False,
                               "detail": {"sport": _BP_SPORT, "tickets": keep,
@@ -16066,15 +16067,24 @@ document.addEventListener('click',function(ev){
 })();
 </script>
 <script>
+function mpaPlMkt(s){return String(s||'').toLowerCase().replace(/\b(double|hot|cold|top|overflow|locks?|over|under)\b/g,' ').replace(/[^a-z0-9+/ ]/g,' ').replace(/\s+/g,' ').trim();}
+function mpaPlPick(rows,nameOf,labelsOf,i){
+  var want=mpaPlNorm(i.n),m=mpaPlMkt(i.m),exact=null,part=null,partLen=0;
+  rows.forEach(function(p){
+    if(!p||mpaPlNorm(nameOf(p))!==want)return;
+    labelsOf(p).forEach(function(x){
+      var l=mpaPlMkt(x);if(!l)return;
+      if(l===m){if(!exact)exact=p;return;}
+      if(m&&(' '+m+' ').indexOf(' '+l+' ')>=0&&l.length>partLen){part=p;partLen=l.length;}
+    });
+  });
+  return exact||part;
+}
+
 window.mpaPlOpen=function(i){
   var rows=(typeof allPicksData!=='undefined'&&allPicksData)?allPicksData:[];
-  var want=mpaPlNorm(i.n),m=String(i.m||'').toLowerCase(),best=null,any=null;
-  rows.forEach(function(p){
-    if(!p||mpaPlNorm(p.player)!==want)return;
-    if(!any)any=p;
-    if(!best&&m&&(String(p.stat_label||'').toLowerCase()===m||String(p.stat||'').toLowerCase()===m))best=p;
-  });
-  var p=best||any;if(!p||typeof openLadder!=='function'||typeof ladReg!=='function')return false;
+  var p=mpaPlPick(rows,function(r){return r.player;},function(r){return [r.stat_label,r.stat];},i);
+  if(!p||typeof openLadder!=='function'||typeof ladReg!=='function')return false;
   openLadder(ladReg(p));return true;
 };
 </script>
@@ -16195,7 +16205,7 @@ def _cp_sig(plays: list) -> str:
     )
 
 
-def _cp_merge_day(saved_plays: list, live_plays: list, now_utc) -> tuple:
+def _cp_merge_day(saved_plays: list, live_plays: list, now_utc, live_ok: bool = False) -> tuple:
     """Merge saved pregame plays with live plays so no qualifying play is ever lost.
     Returns (display_plays, keep_for_save)."""
     saved_map = {_cp_pid(p): p for p in (saved_plays or []) if isinstance(p, dict)}
@@ -16219,8 +16229,9 @@ def _cp_merge_day(saved_plays: list, live_plays: list, now_utc) -> tuple:
                 out.append(p)
                 if not st:
                     keep.append({k: v for k, v in p.items() if k not in ("started", "saved", "locked", "result", "actual")})
-        elif prev:
-            # Previously qualified pregame on an earlier run: keep it saved so it is never lost.
+        elif prev and not live_ok:
+            # Today's boards could not be read: keep the saved play. Otherwise the
+            # latest run is the day's lock (only started games stay frozen).
             st = _t3_started(prev, now_utc)
             p = dict(prev, started=st, saved=True, locked=st)
             out.append(p)
@@ -16234,12 +16245,14 @@ def _cp_today(capture: bool = True) -> dict:
     from datetime import timezone as _tz
     today = _t3_today()
     now_utc = datetime.now(_tz.utc)
-    live = _cp_plays(_t3_today_boards(today), now_utc)
+    _cp_boards = _t3_today_boards(today)
+    live_ok = any((_cp_boards or {}).values())
+    live = _cp_plays(_cp_boards, now_utc)
     saved = _cp_saved_day(today) if capture else {}
     saved_plays = [p for p in ((saved or {}).get("plays") or []) if isinstance(p, dict)]
-    out, keep = _cp_merge_day(saved_plays, live, now_utc)
+    out, keep = _cp_merge_day(saved_plays, live, now_utc, live_ok)
     if capture and saved is not None:
-        if keep and _cp_sig(keep) != _cp_sig(saved_plays):
+        if (keep or (live_ok and saved_plays)) and _cp_sig(keep) != _cp_sig(saved_plays):
             ok = _t3_upsert([{"app": _T3_APP, "date": today, "category": _CP_SNAP_CAT, "side": "ALL",
                               "wins": 0, "losses": 0, "locked": False,
                               "detail": {"sport": _CP_SPORT, "plays": keep,
