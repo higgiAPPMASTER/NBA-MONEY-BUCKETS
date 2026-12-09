@@ -654,6 +654,10 @@ def _nba_trk_bg(date_str: str, result: dict):
     except Exception as exc:
         print(f"[nba_sg_track] snapshot NOT saved for {date_str}: {exc}")
     try:
+        _nba_save_lk_snapshot(date_str, result)
+    except Exception as exc:
+        print(f"[nba_lk_track] snapshot NOT saved for {date_str}: {exc}")
+    try:
         _t3_capture_bg()
     except Exception as exc:
         print(f"[t3] capture not scheduled: {exc}")
@@ -2450,6 +2454,218 @@ def _nba_sg_record_response() -> dict:
 
 
 
+# ─── NBA 80-100% Locks (own record) ──────────────────────────────────────────
+# Over Top 10 and Under Top 10: every standard-line play whose True Prob at the
+# board's side/line is 80%+ (same side verdict, season check and under-12-MPG
+# rule as the normal boards), highest True Prob first, one per player/market/
+# side. Ranks 11-20 per side are Locks Overflow. Saved pre-tip per game and
+# graded in its own record, separate from every other NBA total.
+_NBA_LK_SNAP_CAT   = "__lk_picks__"
+_NBA_LK_DETAIL_CAT = "__lk_detail__"
+_NBA_LK_LEDGER_CAT = "__lk_ledger__"
+_NBA_LK_CATEGORY   = "80-100% Locks"
+_NBA_LK_MIN        = 80.0
+_NBA_LK_KEYS = _NBA_HC_KEYS + ("true_pct", "season_pct", "opp_pct", "mpg")
+
+
+def _nba_lk_line(p):
+    """Exact standard line plus the same book's side price (DraftKings feed
+    first, then the FanDuel feed) - never an alternate or the opposite side."""
+    side = p.get("normal_side")
+    if p.get("dk_line") not in (None, ""):
+        return (p.get("dk_line"), p.get("dk_over_odds" if side == "OVER" else "dk_under_odds"),
+                p.get("dk_book") or "")
+    if p.get("fd_line") not in (None, ""):
+        return (p.get("fd_line"), p.get("fd_over_odds" if side == "OVER" else "fd_under_odds"),
+                p.get("fd_book") or "")
+    return None, None, ""
+
+
+def _nba_lk_board(rows) -> dict:
+    """{'OVER': [...], 'UNDER': [...]} - up to 20 per side (Top 10 + 11-20)."""
+    pool = []
+    for p in rows or []:
+        if not isinstance(p, dict) or p.get("historical_replay"):
+            continue
+        if "normal_side" not in p:
+            p = {**p, **_nba_normal_blend(p)}
+        side = p.get("normal_side")
+        if side not in ("OVER", "UNDER") or not p.get("stat") or p.get("season_ok") is False:
+            continue
+        try:
+            tp = float(p.get("true_pct"))
+        except (TypeError, ValueError):
+            continue
+        if tp < _NBA_LK_MIN or _nba_lk_line(p)[0] is None:
+            continue
+        if side == "UNDER" and _nba_under_blocked(p.get("mpg")):
+            continue
+        pool.append((tp, p))
+    pool.sort(key=lambda it: (-it[0], -(float(it[1].get("mpg") or 0)), str(it[1].get("player") or "")))
+    out, seen = {"OVER": [], "UNDER": []}, set()
+    for tp, p in pool:
+        side = p["normal_side"]
+        key = (str(p.get("player") or "").lower().strip(), p.get("stat"), side)
+        if key in seen:
+            continue
+        seen.add(key)
+        if len(out[side]) < _NBA_TRK_TOP * 2:
+            out[side].append(p)
+    return out
+
+
+def _nba_lk_snapshot_rows(result: dict) -> list:
+    flat = []
+    board = _nba_lk_board(result.get("all_picks") or [])
+    for side in ("OVER", "UNDER"):
+        for i, p in enumerate(board[side], 1):
+            line, raw, book = _nba_lk_line(p)
+            odds = _nba_hc_price(raw)
+            if odds is not None and not _nba_trk_priced(odds):
+                odds = None
+            sk = p.get("stat")
+            flat.append({"name": p.get("player", ""), "team": p.get("team", ""), "opp": p.get("opp", ""),
+                         "category": _NBA_LK_CATEGORY, "market": _NBA_STAT_LABEL.get(sk, sk),
+                         "stat_key": sk, "side": side, "line": line, "odds": odds,
+                         "book": book if odds is not None else "",
+                         "rank": i, "is_overflow": i > _NBA_TRK_TOP, "form": None, "form_key": None,
+                         "edge": None, "capture_scope": "locks",
+                         "true_pct": p.get("true_pct"), "season_pct": p.get("season_pct"),
+                         "opp_pct": p.get("opp_pct"), "mpg": p.get("mpg"),
+                         "tipoff": p.get("tipoff")})
+    return flat
+
+
+def _nba_save_lk_snapshot(date_str: str, result: dict):
+    """Per game: unstarted games take the latest run; started games keep their
+    saved pregame Locks rows. Never rewrites a locked (graded) date."""
+    if not _nba_main_board_ok(date_str, result) or result.get("historical_replay") \
+            or not isinstance(result.get("all_picks"), list):
+        return
+    from datetime import timezone as _tz
+    now_utc = datetime.now(_tz.utc)
+    with _NBA_TRK_LOCK:
+        locked = _nba_hist_sb_get({"app": f"eq.{_NBA_TRK_APP}", "category": f"eq.{_NBA_LK_LEDGER_CAT}",
+                                   "date": f"eq.{date_str}", "locked": "eq.true",
+                                   "select": "date", "limit": "1"})
+        if locked:
+            return
+        existing_rows = _nba_hist_sb_get({"app": f"eq.{_NBA_TRK_APP}", "category": f"eq.{_NBA_LK_SNAP_CAT}",
+                                          "side": "eq.ALL", "date": f"eq.{date_str}",
+                                          "select": "detail", "limit": "1"})
+        existing = (existing_rows[0].get("detail") or []) if existing_rows else []
+        fresh = [r for r in _nba_lk_snapshot_rows(result) if not _nba_tip_started(r.get("tipoff"), now_utc)]
+        kept = [r for r in existing if _nba_tip_started(r.get("tipoff"), now_utc)]
+        if not fresh:
+            return
+        ok = _nba_sb_upsert(
+            [{"app": _NBA_TRK_APP, "date": date_str, "category": _NBA_LK_SNAP_CAT,
+              "side": "ALL", "wins": 0, "losses": 0, "locked": False, "detail": kept + fresh}],
+            "app,date,category,side")
+    print(f"[nba_lk_track] snapshot {'saved' if ok else 'FAILED'}: {len(fresh)} pregame + "
+          f"{len(kept)} locked started-game Locks picks -> {date_str}")
+
+
+def _nba_load_lk_snapshot(date_str: str) -> list:
+    rows = _nba_sb_get({"app": f"eq.{_NBA_TRK_APP}", "category": f"eq.{_NBA_LK_SNAP_CAT}",
+                        "side": "eq.ALL", "date": f"eq.{date_str}", "select": "detail", "limit": "1"})
+    d = (rows[0].get("detail") or []) if rows else []
+    return d if isinstance(d, list) else []
+
+
+def _nba_update_lk_ledger():
+    """Grade saved Locks snapshots with the same box-score grader as Main."""
+    today = _nba_today().isoformat()
+    with _NBA_TRK_LOCK:
+        locked = {r["date"] for r in (_nba_sb_get(
+            {"app": f"eq.{_NBA_TRK_APP}", "category": f"eq.{_NBA_LK_LEDGER_CAT}",
+             "locked": "eq.true", "select": "date", "limit": "500"}) or [])}
+        dates = sorted({r["date"] for r in (_nba_sb_get(
+            {"app": f"eq.{_NBA_TRK_APP}", "category": f"eq.{_NBA_LK_SNAP_CAT}",
+             "side": "eq.ALL", "select": "date", "limit": "365"}) or []) if r.get("date")})
+        upserts = []
+        for d in dates:
+            if d >= today or d in locked:
+                continue
+            snap = _nba_load_lk_snapshot(d)
+            if not snap:
+                continue
+            try:
+                graded = _nba_grade_date(d, [{**r, "is_overflow": False} for r in snap])
+            except Exception as e:
+                print(f"[nba_lk_track] grade failed {d}: {e}")
+                continue
+            if not graded.get("any_game"):
+                continue
+            try:
+                old_enough = (_nba_today() - date.fromisoformat(d)).days >= 2
+            except Exception:
+                old_enough = False
+            if not graded.get("all_final") and not (old_enough and graded.get("fetch_ok")):
+                continue
+            det, agg = [], {}
+            for src, row in zip(snap, graded.get("main", [])):
+                if row.get("result") not in ("WIN", "LOSS", "PUSH"):
+                    continue
+                out = {k: src.get(k) for k in _NBA_LK_KEYS}
+                out.update({"result": row.get("result"), "actual": row.get("actual"),
+                            "profit": row.get("profit")})
+                det.append(out)
+                if out["result"] in ("WIN", "LOSS"):
+                    book = "Locks Overflow" if out.get("is_overflow") else _NBA_LK_CATEGORY
+                    rec = agg.setdefault(book, {}).setdefault(out.get("side", "OVER"), [0, 0])
+                    rec[0 if out["result"] == "WIN" else 1] += 1
+            upserts += [
+                {"app": _NBA_TRK_APP, "date": d, "category": _NBA_LK_LEDGER_CAT, "side": "ALL",
+                 "wins": 0, "losses": 0, "locked": True, "detail": agg},
+                {"app": _NBA_TRK_APP, "date": d, "category": _NBA_LK_DETAIL_CAT, "side": "ALL",
+                 "wins": 0, "losses": 0, "locked": True, "detail": det},
+            ]
+        if upserts:
+            for i in range(0, len(upserts), 10):
+                _nba_sb_upsert(upserts[i:i + 10], "app,date,category,side")
+            print(f"[nba_lk_track] locked {len(upserts)//2} dates")
+
+
+def _nba_lk_record_response() -> dict:
+    """80-100% Locks record: graded rows plus PENDING saved pregame rows."""
+    det_rows = _nba_hist_sb_get({"app": f"eq.{_NBA_TRK_APP}", "category": f"eq.{_NBA_LK_DETAIL_CAT}",
+                                 "locked": "eq.true", "select": "date,detail", "limit": "365"})
+    detail_by_date = {r["date"]: (r.get("detail") or []) for r in (det_rows or []) if r.get("date")}
+    pending_dates = set()
+    try:
+        cutoff = (_nba_today() - timedelta(days=10)).isoformat()
+        snap_dates = sorted({r["date"] for r in (_nba_hist_sb_get(
+            {"app": f"eq.{_NBA_TRK_APP}", "category": f"eq.{_NBA_LK_SNAP_CAT}",
+             "side": "eq.ALL", "select": "date", "limit": "365"}) or []) if r.get("date")})
+        for d in snap_dates:
+            if d in detail_by_date or d < cutoff:
+                continue
+            snap = _nba_load_lk_snapshot(d)
+            if not snap:
+                continue
+            detail_by_date[d] = [{**{k: p.get(k) for k in _NBA_LK_KEYS},
+                                  "result": "PENDING", "actual": None, "profit": None} for p in snap]
+            pending_dates.add(d)
+    except Exception as exc:
+        print(f"[nba_lk_track] pending snapshot read failed: {exc}")
+    out = []
+    for d in sorted(detail_by_date, reverse=True):
+        det = []
+        for saved in detail_by_date[d]:
+            row = dict(saved)
+            row["is_overflow"] = bool(row.get("is_overflow"))
+            if not _nba_trk_priced(row.get("odds")):
+                row["odds"] = None
+                row["profit"] = None
+            row["stake"] = _NBA_TRK_STAKE if row.get("odds") is not None else None
+            det.append(row)
+        if det:
+            out.append({"date": d, "pending": d in pending_dates, "detail": det})
+    return {"dates": out, "stake": _NBA_TRK_STAKE, "record": "locks"}
+
+
+
 def _nba_update_all_ledgers():
     try:
         _nba_update_track_ledger()
@@ -2467,6 +2683,10 @@ def _nba_update_all_ledgers():
         _nba_update_sg_ledger()
     except Exception as exc:
         print(f"[nba_sg_track] ledger update failed: {exc}")
+    try:
+        _nba_update_lk_ledger()
+    except Exception as exc:
+        print(f"[nba_lk_track] ledger update failed: {exc}")
 
 _nba_th.Thread(target=_nba_update_all_ledgers, daemon=True).start()
 
@@ -5160,12 +5380,14 @@ footer{text-align:center;padding:32px 24px;color:#4b5563;font-size:.78rem;border
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(function(){_nbaBoardOpen('nbaAllPicksPanel');})">&#127919; All Picks by Game</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#ea580c" onclick="_nbaNavGo(openNbaHotColdBoard)">&#128293; Hot / Cold Players</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(openNbaFunnelBoard)">&#127919; Funnel Plays</button>
+    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(openNbaLocksBoard)">&#128274; 80-100% Locks</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Roi();})">&#127942; Top 3 ROI Plays</button>
     <div class="nba-menu-head" role="presentation">&#128202; Records</div>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#4338ca" onclick="_nbaNavGo(function(){_nbaOvOpen('nba-track-section');})">&#128202; Track Record</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#0e7490" onclick="_nbaNavGo(openNbaOverflowRecord)">&#11088; Overflow Record</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#ea580c" onclick="_nbaNavGo(openNbaHotColdRecord)">&#128293; Hot / Cold Record</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(openNbaFunnelRecord)">&#127919; Funnel Record</button>
+    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(openNbaLocksRecord)">&#128274; 80-100% Locks Record</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f97316" onclick="_nbaNavGo(function(){openNbaSignalsRecord(&#39;streak&#39;);})">&#128293; Streaks Record</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#a855f7" onclick="_nbaNavGo(function(){openNbaSignalsRecord(&#39;mpa&#39;);})">&#11088; MPA Specials Record</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#d97706" onclick="_nbaNavGo(openNbaDowReport)">&#128197; Day of Week Trends</button>
@@ -5193,7 +5415,7 @@ document.addEventListener('click',function(e){var w=e.target.closest?e.target.cl
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){_nbaNavClose();_nbaOvClose();}});
 // Records, Game Predictor, 10K Sim and Auto Parlay open in one closable overlay
 // from Records &amp; Tools; none of them sit on the page until chosen.
-var _NBA_OV_TITLES={'nbaStreaksPanel':'&#128293; All Streaks','nbaMpaPanel':'&#11088; All MPA Specials','nbaAllPicksPanel':'&#127919; All Picks by Game','nba-hotcold-section':'&#128293; Hot / Cold Players','nba-mybets-card':'&#128176; My Bets','nba-track-section':'&#128202; Track Record','nba-overflow-track-section':'&#11088; Overflow Record','nba-hotcold-track-section':'&#128293; Hot / Cold Record','nba-funnel-section':'&#127919; Funnel Plays','nba-funnel-track-section':'&#127919; Funnel Record','nba-signals-track-section':'&#128293; Streaks &amp; &#11088; MPA Specials Record','nba-dow-section':'&#128197; Day of Week Trends','nbaCoachTrackPanel':'&#129504; Coach Track Record','nbaGpRecordPanel':'&#128302; Game Predictor Record','nbaSimRecordPanel':'&#127922; Sim Record','nba-historical-track':'&#128218; Historical Track Record','nbaGpSection':'&#128302; Game Predictor','nbaSimSection':'&#127922; 10K Game Simulator','parlayCard':'&#127920; Auto Parlay Builder'};
+var _NBA_OV_TITLES={'nbaStreaksPanel':'&#128293; All Streaks','nbaMpaPanel':'&#11088; All MPA Specials','nbaAllPicksPanel':'&#127919; All Picks by Game','nba-hotcold-section':'&#128293; Hot / Cold Players','nba-mybets-card':'&#128176; My Bets','nba-track-section':'&#128202; Track Record','nba-overflow-track-section':'&#11088; Overflow Record','nba-hotcold-track-section':'&#128293; Hot / Cold Record','nba-funnel-section':'&#127919; Funnel Plays','nba-funnel-track-section':'&#127919; Funnel Record','nba-locks-section':'&#128274; 80-100% Locks','nba-locks-track-section':'&#128274; 80-100% Locks Record','nba-signals-track-section':'&#128293; Streaks &amp; &#11088; MPA Specials Record','nba-dow-section':'&#128197; Day of Week Trends','nbaCoachTrackPanel':'&#129504; Coach Track Record','nbaGpRecordPanel':'&#128302; Game Predictor Record','nbaSimRecordPanel':'&#127922; Sim Record','nba-historical-track':'&#128218; Historical Track Record','nbaGpSection':'&#128302; Game Predictor','nbaSimSection':'&#127922; 10K Game Simulator','parlayCard':'&#127920; Auto Parlay Builder'};
 var _nbaRecHome={},_nbaRecPrev={};
 function _nbaRecHost(){
   var ov=document.getElementById('nbaRecOv');
@@ -5413,6 +5635,15 @@ function _nbaOvClose(){
   <div id="nbaFnControls"></div>
   <div id="nbaFnBoard"></div>
 </div>
+<div id="nba-locks-section" style="display:none;max-width:1400px;margin:28px auto 0;padding:0 24px 10px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <div><div style="font-size:.78rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:.15em">&#128274; 80-100% Locks &middot; Over Top 10 &amp; Under Top 10</div>
+    <div style="font-size:.7rem;color:#94a3b8;margin-top:4px;max-width:900px;line-height:1.5">Every standard-line play with a True Prob of 80% or higher at the board&#39;s side and line (same side verdict, season check and under-12-MPG rule as the normal boards), highest True Prob first, one play per player, market and side. Ranks 11-20 per side are Locks Overflow. Saved pre-tip and tracked in its own 80-100% Locks record.</div></div>
+    <button type="button" class="nba-hc-btn" onclick="openNbaLocksRecord()">&#128202; 80-100% Locks Record</button>
+  </div>
+  <div id="nbaLkControls"></div>
+  <div id="nbaLkBoard"></div>
+</div>
 <div id="props-section" style="display:none;max-width:1400px;margin:28px auto 0;padding:0 24px 40px">
   <div class="props-historical-label"></div>
   <div style="font-size:.78rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:.15em;margin:0 0 14px;display:flex;align-items:center;gap:10px">&#9889; Player Props vs Opponent History</div>
@@ -5604,6 +5835,26 @@ function _nbaOvClose(){
     <div id="nbaSgBody"></div>
   </div>
 </div>
+<div id="nba-locks-track-section" style="display:none;max-width:1040px;margin:24px auto 0;padding:0 16px 40px">
+  <div class="card nba-trk-shell" style="padding:14px">
+    <div class="nba-record-hero">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
+        <div><div class="nba-record-kicker" style="color:#f59e0b">NBA Performance Center &middot; 80-100% Locks</div><h2 class="nba-record-title">&#128274; 80-100% Locks Track Record</h2><div class="nba-record-sub">Every play on the 80-100% Locks board (True Prob 80%+ at the standard line): Over Top 10 and Under Top 10, plus ranks 11-20 per side as Locks Overflow, saved pre-tip exactly as shown. Kept separate from the Main, Overflow, Hot / Cold, Funnel, Streak / MPA and Coach totals. Hit rate counts every decided play; P/L counts only plays with a genuine saved price.</div></div>
+        <button class="nba-view-btn" onclick="_nbaOvClose()">Close</button>
+      </div>
+      <div class="nba-record-tools">
+        <label><span class="nba-record-label">Slate date</span><select id="nbaLkDateSelect" class="nba-record-control" onchange="renderNbaTrackDay('locks')"><option value="">No saved dates</option></select></label><label><span class="nba-record-label">Period</span><select id="nbaLkPeriod" class="nba-record-control" onchange="renderNbaTrackDay('locks')"><option value="day">Day</option><option value="week">Week &middot; last 7 days</option><option value="month">Month</option><option value="all">All Time</option></select></label>
+        <label><span class="nba-record-label">Board</span><select id="nbaLkBook" class="nba-record-control" onchange="renderNbaTrackDay('locks')"><option value="main">Top 10</option><option value="overflow">Overflow &middot; ranks 11-20</option><option value="all">Top 10 + Overflow</option></select></label>
+        <label><span class="nba-record-label">Side</span><select id="nbaLkSide" class="nba-record-control" onchange="renderNbaTrackDay('locks')"><option value="ALL">All</option><option value="OVER">Overs</option><option value="UNDER">Unders</option></select></label>
+        <label><span class="nba-record-label">Flat bet amount</span><input type="number" id="nbaLkBetSize" class="nba-record-control" value="100.00" min="1" step="5" style="width:110px" oninput="renderNbaTrackDay('locks')"></label>
+        <button onclick="loadNbaTrackRecord('locks')" class="nba-view-btn">&#8635; Refresh results</button>
+        <div class="nba-view-tabs"><button id="nbaLkCatBtn" class="nba-view-btn active" onclick="setNbaTrkView('category','locks')">By Category</button><button id="nbaLkFullBtn" class="nba-view-btn" onclick="setNbaTrkView('full','locks')">Full List</button></div>
+      </div>
+    </div>
+    <div id="nbaLkTopPct" style="display:none"></div><div id="nbaLkTopStats" style="display:none"></div>
+    <div id="nbaLkBody"></div>
+  </div>
+</div>
 <style>
  .nba-dow-wrap{overflow-x:auto;border:1px solid #1e293b;border-radius:12px;margin-top:10px}
  .nba-dow-table{width:100%;border-collapse:collapse;font-size:.72rem;min-width:860px}
@@ -5628,7 +5879,7 @@ function _nbaOvClose(){
         <button class="nba-view-btn" onclick="_nbaOvClose()">Close</button>
       </div>
       <div class="nba-record-tools">
-        <div class="nba-view-tabs" style="margin-left:0;flex-wrap:wrap"><button id="nbaDowLaneEvery" class="nba-view-btn active" onclick="_nbaDowSetLane('everything')">Everything</button><button id="nbaDowLaneAll" class="nba-view-btn" onclick="_nbaDowSetLane('all')">Main + Overflow</button><button id="nbaDowLaneMain" class="nba-view-btn" onclick="_nbaDowSetLane('main')">Main</button><button id="nbaDowLaneOvf" class="nba-view-btn" onclick="_nbaDowSetLane('overflow')">Overflow</button><button id="nbaDowLaneHc" class="nba-view-btn" onclick="_nbaDowSetLane('hotcold')">Hot / Cold</button><button id="nbaDowLaneFn" class="nba-view-btn" onclick="_nbaDowSetLane('funnel')">Funnel</button><button id="nbaDowLaneStreak" class="nba-view-btn" onclick="_nbaDowSetLane('streak')">Streaks</button><button id="nbaDowLaneMpa" class="nba-view-btn" onclick="_nbaDowSetLane('mpa')">MPA Specials</button><button id="nbaDowLaneCoach" class="nba-view-btn" onclick="_nbaDowSetLane('coach')">Edge Coach</button><button id="nbaDowLaneGp" class="nba-view-btn" onclick="_nbaDowSetLane('gp')">Game Predictor</button><button id="nbaDowLaneSim" class="nba-view-btn" onclick="_nbaDowSetLane('sim')">Sim</button></div>
+        <div class="nba-view-tabs" style="margin-left:0;flex-wrap:wrap"><button id="nbaDowLaneEvery" class="nba-view-btn active" onclick="_nbaDowSetLane('everything')">Everything</button><button id="nbaDowLaneAll" class="nba-view-btn" onclick="_nbaDowSetLane('all')">Main + Overflow</button><button id="nbaDowLaneMain" class="nba-view-btn" onclick="_nbaDowSetLane('main')">Main</button><button id="nbaDowLaneOvf" class="nba-view-btn" onclick="_nbaDowSetLane('overflow')">Overflow</button><button id="nbaDowLaneHc" class="nba-view-btn" onclick="_nbaDowSetLane('hotcold')">Hot / Cold</button><button id="nbaDowLaneFn" class="nba-view-btn" onclick="_nbaDowSetLane('funnel')">Funnel</button><button id="nbaDowLaneStreak" class="nba-view-btn" onclick="_nbaDowSetLane('streak')">Streaks</button><button id="nbaDowLaneMpa" class="nba-view-btn" onclick="_nbaDowSetLane('mpa')">MPA Specials</button><button id="nbaDowLaneLk" class="nba-view-btn" onclick="_nbaDowSetLane('locks')">80-100% Locks</button><button id="nbaDowLaneCoach" class="nba-view-btn" onclick="_nbaDowSetLane('coach')">Edge Coach</button><button id="nbaDowLaneGp" class="nba-view-btn" onclick="_nbaDowSetLane('gp')">Game Predictor</button><button id="nbaDowLaneSim" class="nba-view-btn" onclick="_nbaDowSetLane('sim')">Sim</button></div>
         <label><span class="nba-record-label">Weekday</span><select id="nbaDowDay" class="nba-record-control" onchange="_nbaDowRender()"><option value="">All days</option><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></label>
         <label><span class="nba-record-label">Record</span><select id="nbaDowRec" class="nba-record-control" onchange="_nbaDowRender()"><option value="">All records</option></select></label>
         <label><span class="nba-record-label">Category</span><select id="nbaDowCat" class="nba-record-control" onchange="_nbaDowRender()"><option value="">All categories</option></select></label>
@@ -5646,7 +5897,7 @@ function _nbaOvClose(){
 <script>
 (function(){
 var S={lane:'everything',data:{},req:0};
-var LANES={everything:['nbaDowLaneEvery','Everything'],all:['nbaDowLaneAll','Main + Overflow'],main:['nbaDowLaneMain','Main'],overflow:['nbaDowLaneOvf','Overflow'],hotcold:['nbaDowLaneHc','Hot / Cold'],funnel:['nbaDowLaneFn','Funnel'],streak:['nbaDowLaneStreak','Streaks'],mpa:['nbaDowLaneMpa','MPA Specials'],coach:['nbaDowLaneCoach','Edge Coach'],gp:['nbaDowLaneGp','Game Predictor'],sim:['nbaDowLaneSim','Sim']};
+var LANES={everything:['nbaDowLaneEvery','Everything'],all:['nbaDowLaneAll','Main + Overflow'],main:['nbaDowLaneMain','Main'],overflow:['nbaDowLaneOvf','Overflow'],hotcold:['nbaDowLaneHc','Hot / Cold'],funnel:['nbaDowLaneFn','Funnel'],streak:['nbaDowLaneStreak','Streaks'],mpa:['nbaDowLaneMpa','MPA Specials'],locks:['nbaDowLaneLk','80-100% Locks'],coach:['nbaDowLaneCoach','Edge Coach'],gp:['nbaDowLaneGp','Game Predictor'],sim:['nbaDowLaneSim','Sim']};
 var REC_ORDER=['Main','Overflow','Hot / Cold','Hot / Cold Overflow','Funnel','Funnel Overflow','Streaks','MPA Specials','Edge Coach','Game Predictor','Sim'];
 function recOf(r){
   if(r.record)return r.record;
@@ -6930,7 +7181,78 @@ function openNbaFunnelBoard(){
   if(!_nbaOvOpen('nba-funnel-section'))return;
   try{renderNbaFunnelSection();}catch(e){console.error('Funnel render failed',e);}
 }
+// ─── 80-100% Locks board: Over Top 10 + Under Top 10 (own record) ───
+var _nbaLk={side:'OVER',book:'main'};
+function _nbaLkLine(p){
+  var side=p.normal_side,dk=p.dk_line!=null&&p.dk_line!=='',fd=p.fd_line!=null&&p.fd_line!=='';
+  if(dk)return {line:p.dk_line,odds:side==='OVER'?p.dk_over_odds:p.dk_under_odds,book:p.dk_book||''};
+  if(fd)return {line:p.fd_line,odds:side==='OVER'?p.fd_over_odds:p.fd_under_odds,book:p.fd_book||''};
+  return {line:null,odds:null,book:''};
+}
+function _nbaLocksBuild(rows){
+  var pool=[],seen={},out={OVER:[],UNDER:[]};
+  (rows||[]).forEach(function(p){
+    if(!p||p.historical_replay||p.season_ok===false||!p.stat)return;
+    var side=p.normal_side;if(side!=='OVER'&&side!=='UNDER')return;
+    if(p.true_pct==null||p.true_pct==='')return;
+    var tp=Number(p.true_pct);if(!isFinite(tp)||tp<80)return;
+    if(_nbaLkLine(p).line==null)return;
+    if(side==='UNDER'&&p.mpg!=null&&Number(p.mpg)<12)return;
+    pool.push(p);
+  });
+  pool.sort(function(a,b){
+    var d=Number(b.true_pct)-Number(a.true_pct);if(d)return d;
+    d=(Number(b.mpg)||0)-(Number(a.mpg)||0);if(d)return d;
+    var x=String(a.player||''),y=String(b.player||'');return x<y?-1:(x>y?1:0);
+  });
+  pool.forEach(function(p){
+    var k=String(p.player||'').toLowerCase().trim()+'|'+p.stat+'|'+p.normal_side;
+    if(seen[k])return;seen[k]=1;
+    if(out[p.normal_side].length<20)out[p.normal_side].push(p);
+  });
+  return out;
+}
+function _nbaLkSet(k,v){_nbaLk[k]=v;renderNbaLocksSection();}
+function _nbaLkCard(p,rank){
+  var E=_nbaHcEsc,side=p.normal_side,sc=side==='OVER'?'#4ade80':'#f87171',lp=_nbaLkLine(p),key=ladReg(p);
+  var priced=_nbaTrkPriced(lp.odds),ov=String(lp.odds==null?'':lp.odds);
+  if(priced&&Number(ov)>0&&ov.charAt(0)!=='+')ov='+'+ov;
+  var tip='';try{if(p.tipoff)tip=new Date(p.tipoff).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}catch(e){}
+  var head=p.player_id?'<img class="nba-hc-head" loading="lazy" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/'+encodeURIComponent(p.player_id)+'.png" onerror="this.style.visibility=&#39;hidden&#39;">':'<div class="nba-hc-head"></div>';
+  var odds=priced?'<b>'+E(ov)+'</b> <span class="nba-hc-muted">'+E(lp.book||'Book unavailable')+'</span>':'<span class="nba-hc-muted">No genuine price &middot; tracked W/L only</span>';
+  var away=String(p.location||'').toLowerCase()==='away';
+  return '<div class="nba-hc-card" style="--fc:#f59e0b">'+
+    '<div class="nba-hc-top" style="cursor:pointer" title="Open game log" onclick="openLadder(&#39;'+key+'&#39;)">'+
+      '<span class="nba-hc-rank">#'+rank+'</span>'+head+
+      '<span class="nba-hc-who"><b>'+E(p.player)+'</b><small>'+E(p.team)+' '+(away?'@':'vs')+' '+E(p.opp)+(tip?' &middot; '+E(tip):'')+(p.mpg!=null?' &middot; '+E(p.mpg)+' MPG':'')+'</small></span>'+
+    '</div>'+
+    '<div class="nba-hc-play"><span style="color:'+sc+';font-weight:900">'+side+' '+E(lp.line)+'</span> '+E(p.emoji||'')+' '+E(p.stat_label||p.stat)+'</div>'+
+    '<div class="nba-hc-line">True Prob <b style="color:#f59e0b">'+E(p.true_pct)+'%</b> <span class="nba-hc-muted">&middot; season '+(p.season_pct!=null?E(p.season_pct)+'%':'&mdash;')+' &middot; vs '+E(p.opp)+' '+(p.opp_pct!=null?E(p.opp_pct)+'%':'&mdash;')+'</span></div>'+
+    '<div class="nba-hc-line">'+odds+'</div>'+
+  '</div>';
+}
+function renderNbaLocksSection(){
+  var body=document.getElementById('nbaLkBoard'),ctl=document.getElementById('nbaLkControls');if(!body||!ctl)return;
+  if(window.__NBA_HISTORICAL_REPLAY__){ctl.innerHTML='';body.innerHTML='<div class="nba-hc-empty">80-100% Locks are built from live runs only.</div>';return;}
+  var b=_nbaLocksBuild(allPicksData);
+  function btn(k,v,l,n){return '<button type="button" class="nba-hc-btn'+(_nbaLk[k]===v?' active':'')+'" onclick="_nbaLkSet(&#39;'+k+'&#39;,&#39;'+v+'&#39;)">'+l+(n!=null?' <span class="nba-hc-n">'+n+'</span>':'')+'</button>';}
+  var all=b[_nbaLk.side];
+  ctl.innerHTML='<div class="nba-hc-row"><span class="nba-hc-lbl">Side</span>'+
+    btn('side','OVER','&#11014;&#65039; Top 10 Over',Math.min(10,b.OVER.length))+
+    btn('side','UNDER','&#11015;&#65039; Top 10 Under',Math.min(10,b.UNDER.length))+
+    '<span class="nba-hc-lbl" style="margin-left:12px">List</span>'+btn('book','main','Top 10')+btn('book','overflow','Overflow 11-20',Math.max(0,all.length-10))+'</div>';
+  var ovf=_nbaLk.book==='overflow',list=ovf?all.slice(10,20):all.slice(0,10),start=ovf?10:0,nm=_nbaLk.side==='OVER'?'Over':'Under';
+  if(!list.length){body.innerHTML='<div class="nba-hc-empty">No '+nm+' plays at 80%+ True Prob '+(ovf?'past the Top 10 ':'')+'on the loaded slate.</div>';return;}
+  body.innerHTML='<div class="nba-hc-group"><div class="nba-hc-gh">80-100% Locks &middot; Top 10 '+nm+' <span class="nba-hc-muted">&middot; '+(ovf?'ranks 11-20':'ranks 1-10')+' &middot; '+list.length+' play'+(list.length===1?'':'s')+'</span></div><div class="nba-hc-grid">'+list.map(function(p,i){return _nbaLkCard(p,start+i+1);}).join('')+'</div></div>';
+}
+function openNbaLocksBoard(){
+  var loaded=typeof allPicksData!=='undefined'&&allPicksData&&allPicksData.length;
+  if(!loaded){alert('Load or run picks first - 80-100% Locks are built from each live run.');return;}
+  if(!_nbaOvOpen('nba-locks-section'))return;
+  try{renderNbaLocksSection();}catch(e){console.error('Locks render failed',e);}
+}
 function renderPropsSection(picks, nopick) {
+  try{renderNbaLocksSection();}catch(e){console.error('Locks render failed',e);}
   try{renderNbaHotColdSection();}catch(e){console.error('Hot/Cold render failed',e);}
   try{renderNbaFunnelSection();}catch(e){console.error('Funnel render failed',e);}
   var sec = document.getElementById('props-section');
@@ -7331,11 +7653,17 @@ var _nbaFnData=null;
 var _nbaFnView='category';
 var _nbaSgData=null;
 var _nbaSgView='category';
-function _nbaRecPrefix(record){return record==='overflow'?'nbaOvf':(record==='hotcold'?'nbaHc':(record==='funnel'?'nbaFn':(record==='signals'?'nbaSg':'nbaTrk')));}
+var _nbaLkData=null;
+var _nbaLkView='category';
+function _nbaRecPrefix(record){return record==='overflow'?'nbaOvf':(record==='hotcold'?'nbaHc':(record==='funnel'?'nbaFn':(record==='signals'?'nbaSg':(record==='locks'?'nbaLk':'nbaTrk'))));}
 function openNbaSignalsRecord(type){
   var section=_nbaOvOpen('nba-signals-track-section');if(!section)return;
   var t=document.getElementById('nbaSgType');if(t&&type)t.value=type;
   if(_nbaSgData===null)loadNbaTrackRecord('signals');else renderNbaTrackDay('signals');
+}
+function openNbaLocksRecord(){
+  var section=_nbaOvOpen('nba-locks-track-section');if(!section)return;
+  if(_nbaLkData===null)loadNbaTrackRecord('locks');else renderNbaTrackDay('locks');
 }
 function openNbaFunnelRecord(){
   var section=_nbaOvOpen('nba-funnel-track-section');if(!section)return;
@@ -7357,7 +7685,7 @@ function openNbaOverflowRecord(){
 function setNbaTrkView(view,record){
   var prefix=_nbaRecPrefix(record);
   view=view==='full'?'full':'category';
-  if(record==='overflow')_nbaOvfView=view;else if(record==='hotcold')_nbaHcView=view;else if(record==='funnel')_nbaFnView=view;else if(record==='signals')_nbaSgView=view;else _nbaTrkView=view;
+  if(record==='overflow')_nbaOvfView=view;else if(record==='hotcold')_nbaHcView=view;else if(record==='funnel')_nbaFnView=view;else if(record==='signals')_nbaSgView=view;else if(record==='locks')_nbaLkView=view;else _nbaTrkView=view;
   var c=document.getElementById(prefix+'CatBtn'),f=document.getElementById(prefix+'FullBtn');
   if(c)c.classList.toggle('active',view==='category');
   if(f)f.classList.toggle('active',view==='full');
@@ -7382,7 +7710,7 @@ function _nbaRecordFullList(rows,stake,historical){
     var res=String(b.result||'PENDING').toUpperCase(),rc=res==='WIN'?'#4ade80':res==='LOSS'?'#f87171':'#fbbf24';
     var priced=_nbaTrkPriced(b.odds);
     var pl=priced&&(res==='WIN'||res==='LOSS'||res==='PUSH')?nbaProfit(b.odds,stake,res):null,pc=(pl||0)>=0?'#4ade80':'#f87171';
-    var name=b.name||b.player,cat=b.category||b.stat_label||b.stat||b.stat_key;
+    var name=b.name||b.player,cat=(b.category==='80-100% Locks'&&b.market)?b.market+' (Lock)':(b.category||b.stat_label||b.stat||b.stat_key);
     return '<tr><td>'+(b.rank!=null?'#'+nbaTrkEsc(b.rank):(i+1))+(b._pdate?'<br><small style="color:#64748b">'+nbaTrkEsc(b._pdate)+'</small>':'')+'</td><td><b>'+nbaTrkEsc(name)+'</b><br><small style="color:#64748b">'+nbaTrkEsc(b.team||'')+(b.opp?' vs '+nbaTrkEsc(b.opp):'')+'</small></td>'+
       '<td>'+nbaTrkEsc(cat)+'</td><td><b style="color:'+(String(b.side).toUpperCase()==='OVER'?'#4ade80':'#fbbf24')+'">'+nbaTrkEsc(b.side)+' '+nbaTrkEsc(b.line)+'</b></td>'+
       '<td>'+nbaTrkEsc(b.odds)+'<br><small style="color:#64748b">'+nbaTrkEsc(b.book||'')+'</small></td><td>'+(priced?'$'+stake.toFixed(2):'—')+'</td><td>'+nbaTrkEsc(b.actual)+'</td>'+
@@ -7414,15 +7742,15 @@ function _nbaTrkPriced(odds){
   return Number.isFinite(o)&&(o>0||(o>=-1000&&o<=-100));
 }
 async function loadNbaTrackRecord(record){
-  var ovf=record==='overflow',hc=record==='hotcold',fn=record==='funnel',sg=record==='signals',prefix=_nbaRecPrefix(record);
+  var ovf=record==='overflow',hc=record==='hotcold',fn=record==='funnel',sg=record==='signals',lk=record==='locks',prefix=_nbaRecPrefix(record);
   var body=document.getElementById(prefix+'Body');
     if(body) body.innerHTML=_nbaRecordEmpty('Loading official results','Fetching the latest graded pre-game snapshots.');
   try{
-    var r=await fetch(sg?'/api/signals-track-record':fn?'/api/funnel-track-record':(hc?'/api/hot-cold-track-record':(ovf?'/api/overflow-track-record':'/api/track-record')));
+    var r=await fetch(lk?'/api/locks-track-record':sg?'/api/signals-track-record':fn?'/api/funnel-track-record':(hc?'/api/hot-cold-track-record':(ovf?'/api/overflow-track-record':'/api/track-record')));
     if(!r.ok) throw new Error(await r.text());
     var d=await r.json();
     var data=d.dates||[];
-    if(ovf)_nbaOvfData=data;else if(hc)_nbaHcData=data;else if(fn)_nbaFnData=data;else if(sg)_nbaSgData=data;else _nbaTrkData=data;
+    if(ovf)_nbaOvfData=data;else if(hc)_nbaHcData=data;else if(fn)_nbaFnData=data;else if(sg)_nbaSgData=data;else if(lk)_nbaLkData=data;else _nbaTrkData=data;
     
     var ds = document.getElementById(prefix+'DateSelect');
     if(ds){
@@ -7459,8 +7787,8 @@ function _nbaPeriodLabel(period,bounds,picked){
 function toggleTrkAcc(el) { el.parentElement.classList.toggle('open'); }
 function nbaTrkCatClass(cat) { return 'cat-' + String(cat||'').replace(/[^a-zA-Z0-9]/g, ''); }
 function renderNbaTrackDay(record){
-  var ovf=record==='overflow',hc=record==='hotcold',fn=record==='funnel',sg=record==='signals',prefix=_nbaRecPrefix(record);
-  var data=ovf?_nbaOvfData:(hc?_nbaHcData:(fn?_nbaFnData:(sg?_nbaSgData:_nbaTrkData))),view=ovf?_nbaOvfView:(hc?_nbaHcView:(fn?_nbaFnView:(sg?_nbaSgView:_nbaTrkView)));
+  var ovf=record==='overflow',hc=record==='hotcold',fn=record==='funnel',sg=record==='signals',lk=record==='locks',prefix=_nbaRecPrefix(record);
+  var data=ovf?_nbaOvfData:(hc?_nbaHcData:(fn?_nbaFnData:(sg?_nbaSgData:(lk?_nbaLkData:_nbaTrkData)))),view=ovf?_nbaOvfView:(hc?_nbaHcView:(fn?_nbaFnView:(sg?_nbaSgView:(lk?_nbaLkView:_nbaTrkView))));
   var sel = document.getElementById(prefix+'DateSelect').value;
   var out = document.getElementById(prefix+'Body');
   var topPct = document.getElementById(prefix+'TopPct');
@@ -7480,6 +7808,16 @@ function renderNbaTrackDay(record){
     var sgTypeEl=document.getElementById('nbaSgType'),sgType=sgTypeEl?sgTypeEl.value:'all';
     var sgSideEl=document.getElementById('nbaSgSide'),sgSide=sgSideEl?sgSideEl.value:'ALL';
     data=data.map(function(d){return Object.assign({},d,{detail:(d.detail||[]).filter(function(x){return (sgType==='all'||x.signal===sgType)&&(sgSide==='ALL'||String(x.side||'').toUpperCase()===sgSide);})});});
+  }
+  if(lk&&data&&data.length){
+    var lkBookEl=document.getElementById('nbaLkBook'),lkBook=lkBookEl?lkBookEl.value:'main';
+    var lkSideEl=document.getElementById('nbaLkSide'),lkSide=lkSideEl?lkSideEl.value:'ALL';
+    data=data.map(function(d){return Object.assign({},d,{detail:(d.detail||[]).filter(function(x){return (lkBook==='all'||(lkBook==='overflow'?!!x.is_overflow:!x.is_overflow))&&(lkSide==='ALL'||String(x.side||'').toUpperCase()===lkSide);})});});
+  }
+  if(lk&&(!data||!data.length)){
+    if(out) out.innerHTML=_nbaRecordEmpty('No saved 80-100% Locks results yet','Each live pre-tip run saves the Over Top 10 and Under Top 10 Locks (and ranks 11-20 per side). Results appear here once games finish.');
+    if(topPct) topPct.innerHTML=''; if(topStats) topStats.innerHTML='';
+    return;
   }
   if(sg&&(!data||!data.length)){
     if(out) out.innerHTML=_nbaRecordEmpty('No saved Streak / MPA results yet','Each live pre-tip run saves every All Streaks and All MPA Specials play per market and side. Results appear here once games finish.');
@@ -7512,6 +7850,7 @@ function renderNbaTrackDay(record){
   var cats = ["Points","Rebounds","Assists","3-Pointers","Pts+Reb+Ast","Pts+Reb","Pts+Ast","Reb+Ast","Blocks","Steals"];
   if(hc){var hcCats=[];['Hot','Double Hot','Cold','Double Cold'].forEach(function(f){cats.forEach(function(c){hcCats.push(f+' '+c);});});cats=hcCats;}
   if(sg){var sgCats=[];['Streak','MPA Special'].forEach(function(f){cats.forEach(function(c){sgCats.push(f+' '+c);});});cats=sgCats;}
+  if(lk){cats=['80-100% Locks'];}
   if(fn){var fnCats=[];['Position Funnel','Team Funnel'].forEach(function(f){['Points','Rebounds','Assists','3-Pointers'].forEach(function(c){fnCats.push(f+' '+c);});});cats=fnCats;}
   var groups = {};
   var dw=0, dl=0, dp=0, dpend=0, dnet=0, dstaked=0;
@@ -7585,7 +7924,7 @@ function renderNbaTrackDay(record){
         var pc=(b.clientProfit||0)>=0?'#4ade80':'#f87171';
         return '<tr>'+
           '<td>#'+b.rank+(b._pdate?'<br><small style="color:#64748b">'+nbaTrkEsc(b._pdate)+'</small>':'')+'</td><td>'+nbaTrkEsc(b.name)+'<br><small style="color:#94a3b8">'+nbaTrkEsc(b.team)+'</small></td>'+
-          '<td>'+nbaTrkEsc(b.category)+'</td>'+
+          '<td>'+nbaTrkEsc(lk&&b.market?b.market:b.category)+'</td>'+
           '<td><span style="font-weight:700">'+nbaTrkEsc(b.side)+'</span> '+nbaTrkEsc(b.line)+'</td>'+
           '<td style="color:#94a3b8">'+nbaTrkEsc(b.odds)+'<br><small>'+nbaTrkEsc(b.book||'')+'</small></td><td>'+(_nbaTrkPriced(b.odds)?'$'+stake.toFixed(2):'—')+'</td><td>'+nbaTrkEsc(b.actual)+'</td>'+
           '<td style="color:'+rc+';font-weight:700">'+nbaTrkEsc(b.result||'PENDING')+'</td>'+
@@ -13049,6 +13388,21 @@ async def nba_signals_track_record():
         return _JR({"detail":"Saved Streak / MPA record is unavailable. Please retry."}, status_code=503)
 
 
+@app.get("/api/locks-track-record")
+async def nba_locks_track_record():
+    """80-100% Locks record (Over/Under Top 10 + ranks 11-20 per side).
+    Kept out of every other NBA total."""
+    from fastapi.responses import JSONResponse as _JR
+    try:
+        await asyncio.wait_for(asyncio.to_thread(_nba_update_lk_ledger), timeout=40)
+    except Exception as exc:
+        print(f"[nba_lk_track] grading still running/failed on open: {exc!r}")
+    try:
+        return _JR(await asyncio.to_thread(_nba_lk_record_response))
+    except RuntimeError:
+        return _JR({"detail":"Saved 80-100% Locks record is unavailable. Please retry."}, status_code=503)
+
+
 @app.get("/api/overflow-track-record")
 async def nba_overflow_track_record():
     """Read saved overflow grades with original markets; no grading on open."""
@@ -13064,7 +13418,7 @@ async def nba_overflow_track_record():
 # the 10K Sim. Each row carries its record name so the same play saved by two
 # records counts once per record. Reads saved rows only; never grades.
 _NBA_DOW_LANES = ("everything", "all", "main", "overflow", "coach", "hotcold",
-                  "funnel", "signals", "streak", "mpa", "gp", "sim")
+                  "funnel", "signals", "streak", "mpa", "locks", "gp", "sim")
 _NBA_DOW_LOGIN_LANES = ("coach", "gp", "sim")
 
 
@@ -13191,6 +13545,9 @@ def _nba_dow_lane_dates(lane):
     if lane == "funnel":
         return _nba_dow_tag(_nba_fn_record_response().get("dates"),
                             lambda r: "Funnel Overflow" if r.get("is_overflow") else "Funnel")
+    if lane == "locks":
+        return _nba_dow_tag(_nba_lk_record_response().get("dates"),
+                            lambda r: "Locks Overflow" if r.get("is_overflow") else "80-100% Locks")
     if lane in ("signals", "streak", "mpa"):
         dates = _nba_dow_tag(_nba_sg_record_response().get("dates"),
                              lambda r: "MPA Specials" if r.get("signal") == "mpa" else "Streaks")
@@ -13252,7 +13609,7 @@ async def nba_day_of_week_record(request: Request, lane: str = "everything"):
     # Everything: every record, read in parallel. A record that cannot be read
     # is named in `missing` instead of silently shrinking the report.
     names = {"main": "Main", "overflow": "Overflow", "hotcold": "Hot / Cold", "funnel": "Funnel",
-             "signals": "Streaks + MPA Specials", "coach": "Edge Coach",
+             "signals": "Streaks + MPA Specials", "locks": "80-100% Locks", "coach": "Edge Coach",
              "gp": "Game Predictor", "sim": "Sim"}
     wanted = [k for k in names if signed_in or k not in _NBA_DOW_LOGIN_LANES]
     results = await asyncio.gather(*[asyncio.to_thread(_nba_dow_lane_dates, k) for k in wanted],
@@ -13923,6 +14280,7 @@ def _t3_get_results(full: bool = False) -> dict:
             ("Hot/Cold", _nba_update_hc_ledger),
             ("Funnels", _nba_update_fn_ledger),
             ("Streaks and MPA", _nba_update_sg_ledger),
+            ("80-100% Locks", _nba_update_lk_ledger),
             ("Coach", _nba_coach_update_track_ledger),
         ]
         for label, work in jobs:
@@ -14188,7 +14546,7 @@ function catName(p,n){var t=esc(p.board)+' <small>'+esc(p.section)+' &middot; '+
 function legsTable(legs,graded){
   return '<table class="t3-legs">'+legs.map(function(l){
     var res=graded?'<td class="r"><span class="t3-res t3-'+esc(l.result)+'">'+esc(l.result)+'</span>'+(l.actual!=null?'<div class="sub">actual '+esc(l.actual)+'</div>':'')+'</td>':'';
-    return '<tr><td><div class="nm">'+esc(l.name)+(l.started&&!graded?'<span class="t3-started">STARTED</span>':'')+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+(l.start&&!graded?' &middot; '+esc(when(l.start)):'')+'</div></td>'+
+    return '<tr><td><div class="nm">'+mpaPlBtn(l)+(l.started&&!graded?'<span class="t3-started">STARTED</span>':'')+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+(l.start&&!graded?' &middot; '+esc(when(l.start)):'')+'</div></td>'+
       '<td>'+esc(l.market)+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line)+'</b></td>'+
       '<td class="r">'+esc(odds(l.odds))+'<div class="sub bk">'+esc(l.book||'')+'</div></td>'+res+'</tr>';
   }).join('')+'</table>';
@@ -15480,7 +15838,7 @@ function posText(t,s){
 function dayStats(tks){var a={w:0,l:0,p:0,pe:0,net:0};tks.forEach(function(t){if(t.result==='WIN')a.w++;else if(t.result==='LOSS')a.l++;else if(t.result==='PUSH')a.p++;else a.pe++;var v=net(t);if(v!=null)a.net+=v;});return a;}
 function legsTable(legs){
   return '<table class="rc-legs">'+(legs||[]).map(function(l){
-    return '<tr><td><div class="nm">'+(l.rank!=null?'#'+esc(l.rank)+' ':'')+esc(l.name)+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+'</div></td>'+
+    return '<tr><td><div class="nm">'+(l.rank!=null?'#'+esc(l.rank)+' ':'')+mpaPlBtn(l)+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+'</div></td>'+
       '<td>'+esc(l.market)+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line)+'</b></td>'+
       '<td class="r">'+esc(odds(l.odds))+'<div class="sub bk">'+esc(l.book||'')+'</div></td>'+
       '<td class="r"><span class="rc-res rc-'+esc(l.result||'PENDING')+'">'+esc(l.result||'PENDING')+'</span>'+(l.actual!=null&&l.actual!==''?'<div class="sub">actual '+esc(l.actual)+'</div>':'')+'</td></tr>';
@@ -15658,6 +16016,70 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el('r30Ov')
 MAIN_HTML = MAIN_HTML.replace('<button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981"', '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#38bdf8" onclick="_nbaNavGo(function(){_nbaOvClose();openRoi30();})">Top 30 ROI Categories</button>' + '\n' + '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981"', 1)
 MAIN_HTML = MAIN_HTML.replace("</body>", _R30_UI + "</body>", 1)
 MAIN_HTML = MAIN_HTML.replace("</body>", _RC_UI + "</body>", 1)
+_PLC_UI = r"""
+<style>
+.mpa-pl-btn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;text-align:left;text-decoration:underline dotted rgba(148,163,184,.7);text-underline-offset:3px}
+.mpa-pl-btn:hover{color:#38bdf8}
+#ladderOverlay,#nhlLadOv,#nflLadOv{z-index:10200!important}
+#mpaPlOv{position:fixed;inset:0;z-index:10210;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+#mpaPlOv .box{background:#0b1220;border:1px solid #334155;border-radius:14px;max-width:400px;width:100%;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#mpaPlOv .hd{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #1f2a44}
+#mpaPlOv .hd b{font-size:1.02rem;color:#fff}#mpaPlOv .hd small{display:block;color:#94a3b8;font-size:.76rem;margin-top:3px}
+#mpaPlOv .x{background:none;border:0;color:#94a3b8;font-size:1.4rem;cursor:pointer;line-height:1}
+#mpaPlOv .bd{padding:12px 16px 16px;font-size:.84rem}
+#mpaPlOv .rw{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1f2a44}
+#mpaPlOv .rw span{color:#94a3b8}#mpaPlOv .nt{color:#94a3b8;font-size:.74rem;margin-top:10px;line-height:1.45}
+</style>
+<script>
+(function(){
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function norm(s){
+  s=String(s||'');try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(x){}
+  return s.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\b(jr|sr|ii|iii|iv|v)\b/g,' ').replace(/\s+/g,' ').trim();
+}
+window.mpaPlNorm=norm;
+window.mpaPlBtn=function(l){
+  var info={n:l.name,t:l.team||'',o:l.opp||'',m:l.market||'',s:l.side||'',l:l.line,od:l.odds,b:l.book||'',r:l.result||'',a:l.actual};
+  return '<button type="button" class="mpa-pl-btn" title="Open player card" data-mpapl="'+e(JSON.stringify(info))+'">'+e(l.name)+'</button>';
+};
+function closeFb(){var o=document.getElementById('mpaPlOv');if(o)o.remove();}
+window.mpaPlClose=closeFb;
+function fallback(i){
+  closeFb();
+  var od=i.od==null||i.od===''?'':(Number(i.od)>0?'+'+Number(i.od):String(i.od));
+  var rows=[['Market',i.m],['Play',(i.s?String(i.s).toUpperCase()+' ':'')+(i.l==null?'':i.l)],['Odds',od?(od+(i.b?' · '+i.b:'')):'No saved price']];
+  if(i.r&&i.r!=='PENDING')rows.push(['Result',i.r+(i.a!=null?' (actual '+i.a+')':'')]);
+  var ov=document.createElement('div');ov.id='mpaPlOv';
+  ov.onclick=function(ev){if(ev.target===ov)closeFb();};
+  ov.innerHTML='<div class="box"><div class="hd"><div><b>'+e(i.n)+'</b><small>'+e(i.t)+(i.o?' vs '+e(i.o):'')+'</small></div><button type="button" class="x" onclick="mpaPlClose()">&times;</button></div>'
+    +'<div class="bd">'+rows.map(function(r){return '<div class="rw"><span>'+e(r[0])+'</span><b>'+e(r[1])+'</b></div>';}).join('')
+    +'<div class="nt">This player is not on the slate currently loaded in the app. Load or run that date to open the full player card.</div></div></div>';
+  document.body.appendChild(ov);
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('.mpa-pl-btn'):null;if(!b)return;
+  ev.preventDefault();ev.stopPropagation();
+  var i;try{i=JSON.parse(b.getAttribute('data-mpapl')||'{}');}catch(x){return;}
+  var ok=false;try{ok=window.mpaPlOpen(i);}catch(x){console.error('player card failed',x);ok=false;}
+  if(!ok)fallback(i);
+},true);
+})();
+</script>
+<script>
+window.mpaPlOpen=function(i){
+  var rows=(typeof allPicksData!=='undefined'&&allPicksData)?allPicksData:[];
+  var want=mpaPlNorm(i.n),m=String(i.m||'').toLowerCase(),best=null,any=null;
+  rows.forEach(function(p){
+    if(!p||mpaPlNorm(p.player)!==want)return;
+    if(!any)any=p;
+    if(!best&&m&&(String(p.stat_label||'').toLowerCase()===m||String(p.stat||'').toLowerCase()===m))best=p;
+  });
+  var p=best||any;if(!p||typeof openLadder!=='function'||typeof ladReg!=='function')return false;
+  openLadder(ladReg(p));return true;
+};
+</script>
+"""
+MAIN_HTML = MAIN_HTML.replace("</body>", _PLC_UI + "</body>", 1)
 
 
 # ─── Consensus Plays (own record) ───────────────────────────────────────────
