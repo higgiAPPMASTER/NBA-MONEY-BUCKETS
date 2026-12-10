@@ -8789,7 +8789,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
       var fromTxt=x.base_line!=null?'<br><span style="color:#64748b;font-size:.62rem">'+(moved?'from book '+_nbaEsc(String(x.base_line))+' · ':'book line · ')+_nbaEsc(String(x.base_hits))+'/'+_nbaEsc(String(x.games))+'</span>':'';
       return '<tr tabindex="0" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();nbaCoachDetail('+i+')}">'+
        '<td>'+(i+1)+'</td><td><b style="color:#fff;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px">'+_nbaEsc(x.player)+'</b><br><span style="color:#64748b">'+_nbaEsc(x.team||'NBA')+(x.alternate?' · ALTERNATE':'')+'</span>'+(_nbaSoBadge(x)?'<br>'+_nbaSoBadge(x):'')+'</td>'+
-       '<td>'+_nbaEsc(x.category)+'<br><b style="color:'+(x.side==='OVER'?'#4ade80':'#f87171')+'">'+(x.stat==='DD'?'YES':_nbaEsc(x.side)+' '+_nbaEsc(String(x.line)))+'</b>'+fromTxt+formTxt+(x.stat==='DD'?'<br><span style="color:#facc15;font-size:.6rem;font-weight:900">'+_nbaEsc(x.venue==='HOME'?'HOME':'AWAY')+' '+_nbaEsc(String(x.dd_venue_hits))+'/'+_nbaEsc(String(x.dd_venue_total))+' · VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' '+_nbaEsc(String(x.dd_opp_hits))+'/'+_nbaEsc(String(x.dd_opp_total))+'</span>':'')+(x.star_player?'<br><span style="color:#fbbf24;font-size:.6rem;font-weight:900">STAR #'+_nbaEsc(String(x.star_rank))+' · '+_nbaEsc(String(x.star_ppg))+' PPG</span>':'')+(x.true_prob_fav?'<br><span style="color:#2dd4bf;font-size:.6rem;font-weight:900">SEASON '+_nbaEsc(String(Math.round(Number(x.season_rate)*100)))+'% · VS '+_nbaEsc(String(x.opp||'OPP').toUpperCase())+' '+_nbaEsc(String(Math.round(Number(x.matchup_rate)*100)))+'%'+(x.def_rank!=null?' · DEF #'+_nbaEsc(String(x.def_rank))+'/'+_nbaEsc(String(x.def_teams)):'')+'</span>':'')+'</td>'+
+       '<td>'+_nbaEsc(x.category)+'<br><b style="color:'+(x.side==='OVER'?'#4ade80':'#f87171')+'">'+(x.stat==='DD'?'YES':_nbaEsc(x.side)+' '+_nbaEsc(String(x.line)))+'</b>'+fromTxt+formTxt+(x.stat==='DD'?'<br><span style="color:#facc15;font-size:.6rem;font-weight:900">'+_nbaEsc(x.venue==='HOME'?'HOME':'AWAY')+' '+_nbaEsc(String(x.dd_venue_hits))+'/'+_nbaEsc(String(x.dd_venue_total))+' · VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' '+_nbaEsc(String(x.dd_opp_hits))+'/'+_nbaEsc(String(x.dd_opp_total))+'</span>':'')+(x.star_player?'<br><span style="color:#fbbf24;font-size:.6rem;font-weight:900">STAR #'+_nbaEsc(String(x.star_rank))+(x.star_scorer_ppg!=null?' · '+_nbaEsc(String(x.star_scorer_ppg))+' PPG':'')+'</span>':'')+(x.true_prob_fav?'<br><span style="color:#2dd4bf;font-size:.6rem;font-weight:900">SEASON '+_nbaEsc(String(Math.round(Number(x.season_rate)*100)))+'% · VS '+_nbaEsc(String(x.opp||'OPP').toUpperCase())+' '+_nbaEsc(String(Math.round(Number(x.matchup_rate)*100)))+'%'+(x.def_rank!=null?' · DEF #'+_nbaEsc(String(x.def_rank))+'/'+_nbaEsc(String(x.def_teams)):'')+'</span>':'')+'</td>'+
        '<td>'+_nbaEsc((Number(x.odds)>0?'+':'')+String(x.odds))+'<br><span style="color:#64748b;font-size:.6rem">'+_nbaEsc(x.source||'Sportsbook')+'</span></td>'+
        '<td'+(isSafe&&x.exact_app?' style="color:#fbbf24!important;font-weight:900"':'')+'>'+(x.model_probability==null?'—':Number(x.model_probability*100).toFixed(1)+'%')+(isSafe&&x.games?'<br><span style="color:#64748b;font-size:.6rem">'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+' at line</span>':'')+(x.true_pct!=null?'<br><span style="color:#64748b;font-size:.58rem">'+_nbaEsc(_nbaTpBreak(x))+'</span>':'')+'</td><td>'+Number(x.implied_probability*100).toFixed(1)+'%</td>'+
        '<td style="color:'+(noEdge?'#64748b':(e>=0?'#4ade80':'#f87171'))+'!important;font-weight:700">'+(noEdge?'—':(e>=0?'+':'')+e.toFixed(2)+' pts')+'</td></tr>';
@@ -10417,6 +10417,7 @@ def _nba_coach_star_rows(standard, stars, count=10, no_under_names=None):
                 "opp_venue": str(r.get("side") or r.get("location") or "").upper(),
                 "opp": opp, "opponent_history": r.get("history") or "—",
                 **_nba_tp_fields(tp),
+                "star_scorer_ppg": star.get("ppg"),
                 "selection_reason": (
                     f"#{star.get('rank')} scorer this season ({star.get('ppg')} PPG). His best play tonight by "
                     f"True Prob: {side} {fline:g} {STAT_CONFIG[stat]['label']} at {odds}. True Prob "
@@ -16900,7 +16901,16 @@ function tick(){
 }
 function schedule(){if(!timer)timer=setTimeout(tick,250);}
 var BOOKS=['Sports Interaction','Hard Rock Bet','Hard Rock','BET99','BetMGM','DraftKings','FanDuel','Caesars','BetRivers','theScore Bet','theScore','ESPN BET','bet365','Bet365','Bally Bet','Fanatics','PointsBet','Pinnacle','Betway','Fliff','BetOnline','Bovada','PROLINE+','Proline','Betano','LeoVegas','888sport','Unibet','BetVictor','NorthStar Bets','Mise-o-jeu','Casumo','Betsson','TonyBet','Book unavailable'];
-function tx(el){return String(el&&el.textContent||'').replace(/\s+/g,' ').trim();}
+function tx(el){
+  if(!el)return '';
+  if(el.nodeType===3)return String(el.nodeValue||'').replace(/\s+/g,' ').trim();
+  var out=[],w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null),t;
+  while((t=w.nextNode())){var pn=t.parentNode;if(pn&&pn.closest&&pn.closest('script,style'))continue;out.push(t.nodeValue);}
+  return out.join(' ').replace(/\s+/g,' ').trim();
+}
+function cleanCat(s){
+  return String(s||'').replace(/\s+/g,' ').replace(/^\s*#?\d{1,3}[.)]?\s+/,'').replace(/^[\s\u00b7|,:\-]+|[\s\u00b7|,:\-]+$/g,'').trim().slice(0,70);
+}
 function headText(h){
   var c=h.cloneNode(true);
   Array.prototype.forEach.call(c.querySelectorAll('small,sup,.sub,.note,.muted,button.bp-btn,select,input'),function(x){x.remove();});
@@ -16922,7 +16932,7 @@ function heading(b){
 }
 function parseRow(txt){
   var out={odds:'',book:'',line:null,side:'',cat:''};
-  var om=/(^|[\s(·|])([+\-\u2212]\d{3,4})(?=$|[\s)·|,])/.exec(txt);
+  var om=/(^|[\s(·|])([+\-\u2212]\d{3,4})(?![\d.,%])/.exec(txt);
   if(om){var v=Number(om[2].replace('\u2212','-'));if(Math.abs(v)>=100){out.odds=v>0?'+'+v:String(v);}}
   var lm=/(?:^|[^A-Za-z])(O|U|Over|Under|OVER|UNDER)\s*(\d+(?:\.\d+)?)/.exec(txt);
   if(lm){out.line=Number(lm[2]);out.side=/^u/i.test(lm[1])?'UNDER':'OVER';}
@@ -16933,15 +16943,20 @@ function parseRow(txt){
     var at=after.indexOf(BOOKS[i]);
     if(at>=0){var bm=/^\s*\([^)]{1,20}\)/.exec(after.slice(at+BOOKS[i].length));out.book=BOOKS[i]+(bm?' '+bm[0].trim():'');break;}
   }
-  var cut=om?om.index:txt.length;
-  out.cat=txt.slice(0,cut).replace(/\s+/g,' ').trim().slice(0,70);
+  var oc=om?om.index:txt.length,si=lm?txt.indexOf(lm[1],lm.index):-1;
+  var cut=(si>=0&&si<oc)?si:oc;
+  out.cat=cleanCat(txt.slice(0,cut));
+  if(!/[A-Za-z]{2}/.test(out.cat)&&lm){
+    var le=lm.index+lm[0].length;
+    out.cat=cleanCat(txt.slice(le,oc>le?oc:txt.length));
+  }
   return out;
 }
 window.mpaPlCtx=function(b,i){
   var row=b.closest('tr,li'),txt='';
   if(row&&row.tagName==='TR'){
     var parts=[];
-    Array.prototype.forEach.call(row.children,function(td){if(!td.contains(b))parts.push(tx(td));});
+    Array.prototype.forEach.call(row.children,function(td){if(td.contains(b))return;var s=tx(td);if(!/^#?\d{1,3}$/.test(s))parts.push(s);});
     txt=parts.filter(Boolean).join(' ');
   }else{
     var el=b.parentElement,full='';
