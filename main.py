@@ -4561,8 +4561,9 @@ _NBA_AUTO_GAMES_TASKS: Dict[str, Any] = {}
 
 
 def _schedule_nba_auto_games(ds: str) -> None:
-    if ds < _nba_today().isoformat() or ds in _NBA_AUTO_GAMES_DONE:
+    if ds < _nba_today().isoformat():
         return
+    _NBA_AUTO_GAMES_DONE.discard(ds)
     task = _NBA_AUTO_GAMES_TASKS.get(ds)
     if task is not None and not task.done():
         return
@@ -14772,21 +14773,22 @@ def _t3_capture_bg():
         try:
             while _t3_time.time() - _T3_CAPTURE["last"] < 60:
                 _t3_time.sleep(10)
-            _t3_build(capture=True)
+            for _lbl, _kw in (
+                ("Top 3 ROI #1", {"capture": True}),
+                ("Top 3 ROI Full", {"capture": True, "full": True}),
+                ("Top 3 ROI #2", {"capture": True, "start_rank": 2}),
+                ("Top 3 ROI Mix", {"capture": True, "mix": True}),
+                ("Top 3 Win % #1", {"capture": True, "win": True}),
+                ("Top 3 Win % Full", {"capture": True, "full": True, "win": True}),
+                ("Top 3 Win % #2", {"capture": True, "win": True, "start_rank": 2}),
+                ("Top 3 Win % Mix", {"capture": True, "win": True, "mix": True}),
+            ):
+                try:
+                    _t3_build(**_kw)
+                except Exception as exc:
+                    print(f"[t3] {_lbl} capture after run failed: {exc!r}")
         except Exception as exc:
             print(f"[t3] capture after run failed: {exc!r}")
-        try:
-            _t3_build(capture=True, full=True)
-        except Exception as exc:
-            print(f"[t3] Full Category Tickets capture after run failed: {exc!r}")
-        try:
-            _t3_build(capture=True, win=True)
-        except Exception as exc:
-            print(f"[t3] Top 3 by Win % capture after run failed: {exc!r}")
-        try:
-            _t3_build(capture=True, full=True, win=True)
-        except Exception as exc:
-            print(f"[t3] Win % Full Category capture after run failed: {exc!r}")
         finally:
             _T3_CAPTURE["running"] = False
             try:
@@ -15758,7 +15760,11 @@ def _bp_capture_bg():
                 _t3_time.sleep(10)
             with _BP_LOCK:
                 _BP_CACHE.clear()
-            _bp_build(capture=True)
+            for _md in ("top", "top2", "mix"):
+                try:
+                    _bp_build(capture=True, mode=_md)
+                except Exception as exc:
+                    print(f"[bank-protocol] {_md} capture after run failed: {exc!r}")
         except Exception as exc:
             print(f"[bank-protocol] capture after run failed: {exc!r}")
         finally:
@@ -18612,17 +18618,15 @@ def _dw_capture_bg():
                 _t3_time.sleep(10)
             with _DW_LOCK:
                 _DW_CACHE.clear()
-            _dw_build(capture=True)
+            for _md in ("top", "top2", "mix"):
+                for _label, _job in (("dow-win-bank", _dw_build), ("dow-singles-bank", _dws_build),
+                                     ("top-picks-parlays", _tpp_build)):
+                    try:
+                        _job(capture=True, mode=_md)
+                    except Exception as exc:
+                        print(f"[{_label}] {_md} capture after run failed: {exc!r}")
         except Exception as exc:
             print(f"[dow-win-bank] capture after run failed: {exc!r}")
-        try:
-            _dws_build(capture=True)
-        except Exception as exc:
-            print(f"[dow-singles-bank] capture after run failed: {exc!r}")
-        try:
-            _tpp_build(capture=True)
-        except Exception as exc:
-            print(f"[top-picks-parlays] capture after run failed: {exc!r}")
         finally:
             _DW_CAP["running"] = False
     _t3_th.Thread(target=_go, daemon=True).start()
