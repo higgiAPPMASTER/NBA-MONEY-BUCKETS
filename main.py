@@ -14253,23 +14253,80 @@ def _roi_slate_label(slate=""):
     return dict((k, v) for k, v in _roi_slate_options()).get(slate or "", "")
 
 
+_ROI_NBA_TEAM_ABBR = {
+    "atlanta hawks": "ATL", "hawks": "ATL",
+    "boston celtics": "BOS", "celtics": "BOS",
+    "brooklyn nets": "BKN", "nets": "BKN",
+    "charlotte hornets": "CHA", "hornets": "CHA",
+    "chicago bulls": "CHI", "bulls": "CHI",
+    "cleveland cavaliers": "CLE", "cavaliers": "CLE", "cavs": "CLE",
+    "dallas mavericks": "DAL", "mavericks": "DAL", "mavs": "DAL",
+    "denver nuggets": "DEN", "nuggets": "DEN",
+    "detroit pistons": "DET", "pistons": "DET",
+    "golden state warriors": "GSW", "warriors": "GSW",
+    "houston rockets": "HOU", "rockets": "HOU",
+    "indiana pacers": "IND", "pacers": "IND",
+    "la clippers": "LAC", "los angeles clippers": "LAC", "clippers": "LAC",
+    "la lakers": "LAL", "los angeles lakers": "LAL", "lakers": "LAL",
+    "memphis grizzlies": "MEM", "grizzlies": "MEM",
+    "miami heat": "MIA", "heat": "MIA",
+    "milwaukee bucks": "MIL", "bucks": "MIL",
+    "minnesota timberwolves": "MIN", "timberwolves": "MIN", "wolves": "MIN",
+    "new orleans pelicans": "NOP", "pelicans": "NOP",
+    "new york knicks": "NYK", "knicks": "NYK",
+    "oklahoma city thunder": "OKC", "thunder": "OKC",
+    "orlando magic": "ORL", "magic": "ORL",
+    "philadelphia 76ers": "PHI", "76ers": "PHI", "sixers": "PHI",
+    "phoenix suns": "PHX", "suns": "PHX",
+    "portland trail blazers": "POR", "trail blazers": "POR", "blazers": "POR",
+    "sacramento kings": "SAC", "kings": "SAC",
+    "san antonio spurs": "SAS", "spurs": "SAS",
+    "toronto raptors": "TOR", "raptors": "TOR",
+    "utah jazz": "UTA", "jazz": "UTA",
+    "washington wizards": "WAS", "wizards": "WAS",
+}
+
+
+def _roi_norm_team(v) -> str:
+    s = _t3_re.sub(r"^(@\s*|(vs\.?|at)\s+)", "", str(v or "").strip()).strip()
+    if not s:
+        return ""
+    low = s.lower()
+    if low in _ROI_NBA_TEAM_ABBR:
+        return _ROI_NBA_TEAM_ABBR[low]
+    return _norm_abbr(s.upper())
+
+
 def _roi_slate_counts(boards):
-    """Games on each saved date = the most distinct matchups any one section
-    saved that date (from the saved results; no extra odds calls)."""
+    """Games on each saved date = distinct normalized matchups across saved
+    results (falling back to ceil(distinct_teams/2) on early dates lacking opp)."""
     per = {}
+    per_teams = {}
     for key, days in (boards or {}).items():
         try:
             sec = _t3_key_parts(key)["section"]
         except ValueError:
             continue
         for d, rows in days.items():
-            seen = per.setdefault(str(d)[:10], {}).setdefault(sec, set())
+            dk = str(d)[:10]
+            seen = per.setdefault(dk, {}).setdefault(sec, set())
+            tseen = per_teams.setdefault(dk, set())
             for p in rows or []:
-                t = _t3_re.sub(r"^(@\s*|(vs\.?|at)\s+)", "", str(p.get("team") or "").strip().lower())
-                o = _t3_re.sub(r"^(@\s*|(vs\.?|at)\s+)", "", str(p.get("opp") or "").strip().lower())
+                t = _roi_norm_team(p.get("team"))
+                o = _roi_norm_team(p.get("opp"))
+                if t:
+                    tseen.add(t)
+                if o:
+                    tseen.add(o)
                 if t and o and t != o:
                     seen.add(frozenset((t, o)))
-    return {d: max((len(v) for v in secs.values()), default=0) for d, secs in per.items()}
+    out = {}
+    for d in set(per.keys()) | set(per_teams.keys()):
+        m = max((len(v) for v in per.get(d, {}).values()), default=0)
+        if m == 0 and per_teams.get(d):
+            m = (len(per_teams[d]) + 1) // 2
+        out[d] = m
+    return out
 
 
 def _roi_known_slate_counts():
@@ -14413,6 +14470,9 @@ def _t3_hist_saved_get(today: str):
     re-reading every saved record). Any other day's copy is ignored."""
     saved = _r30_saved_get("t3_history")
     if not saved or saved.get("as_of") != today:
+        return None
+    sc = saved.get("slate_counts") or {}
+    if any((v or 0) > 15 or (v or 0) <= 0 for v in sc.values()):
         return None
     return _t3_hist_restore(saved)
 
