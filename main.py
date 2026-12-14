@@ -2863,9 +2863,14 @@ def _nba_lk_record_response() -> dict:
         print(f"[nba_lk_track] pending snapshot read failed: {exc}")
     out = []
     for d in sorted(detail_by_date, reverse=True):
-        det = []
+        det, seen_lk = [], set()
         for saved in detail_by_date[d]:
             row = dict(saved)
+            lk_k = (str(row.get("side") or "").upper(), str(row.get("stat_key") or row.get("market") or "").lower().strip(), str(row.get("name") or "").lower().strip())
+            if lk_k[2] and lk_k in seen_lk:
+                continue
+            if lk_k[2]:
+                seen_lk.add(lk_k)
             row["is_overflow"] = bool(row.get("is_overflow"))
             if not _nba_trk_priced(row.get("odds")):
                 row["odds"] = None
