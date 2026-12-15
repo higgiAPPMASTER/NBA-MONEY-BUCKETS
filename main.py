@@ -17696,7 +17696,6 @@ function mpaPlPick(rows,nameOf,labelsOf,i){
     if(side&&ps&&ps.indexOf(side)>=0)sc+=50;
     var pl=p.line!=null?p.line:(p.dispLine!=null?p.dispLine:p.realLine);
     if(ln!=null&&pl!=null&&Number(pl)===ln)sc+=20;
-    if((Array.isArray(p.ladder)&&p.ladder.length)||p.dk_line!=null||p.fd_line!=null)sc+=30;
     if(sc>bs){bs=sc;best=p;}
   });
   return best;
@@ -17740,6 +17739,15 @@ function _nbaFindAndOpen(i,b){
   var p=mpaPlPick(rows,function(r){return r.player||r.name;},function(r){return [r.stat_label,r.stat,r.market,r.category];},i);
   if(!p)return false;
   var target=p;
+  var _wantN=mpaPlNorm(i.n);
+  var _same=rows.filter(function(r){return r&&mpaPlNorm(r.player||r.name)===_wantN;});
+  var _ctx={};
+  ['opp','location','team','player_id','game_id','headshot'].forEach(function(k){
+    if(target[k]==null||target[k]===''){
+      for(var q=0;q<_same.length;q++){var v=_same[q][k];if(v!=null&&v!==''){_ctx[k]=v;break;}}
+    }
+  });
+  if(Object.keys(_ctx).length)target=Object.assign({},target,_ctx);
   var wantStat=_nbaStatFromText(i.m);
   if(wantStat&&String(p.stat||'').toUpperCase()!==wantStat.stat){
     var ln=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
@@ -17750,8 +17758,17 @@ function _nbaFindAndOpen(i,b){
     });
   }else if(target.dk_line==null&&target.fd_line==null&&!(Array.isArray(target.ladder)&&target.ladder.length)){
     var ln2=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
-    var own=(target.line!=null&&target.line!==''&&isFinite(Number(target.line)))?Number(target.line):ln2;
-    if(own!=null)target=Object.assign({},target,{line:own});
+    var _st=String(target.stat||'').toUpperCase(),_lr=null;
+    for(var q2=0;q2<_same.length;q2++){var r2=_same[q2];
+      if(String(r2.stat||'').toUpperCase()===_st&&((Array.isArray(r2.ladder)&&r2.ladder.length)||r2.dk_line!=null||r2.fd_line!=null)){_lr=r2;break;}}
+    if(_lr){
+      target=Object.assign({},target,{ladder:_lr.ladder||[],dk_line:_lr.dk_line,fd_line:_lr.fd_line});
+      if(!(target.glog||[]).length&&(_lr.glog||[]).length)target.glog=_lr.glog;
+      if(!(target.recent_glog||[]).length&&(_lr.recent_glog||[]).length)target.recent_glog=_lr.recent_glog;
+    }else{
+      var own=(target.line!=null&&target.line!==''&&isFinite(Number(target.line)))?Number(target.line):ln2;
+      if(own!=null)target=Object.assign({},target,{line:own});
+    }
   }
   window.__mpaPlLastMatch=target;
   openLadder(ladReg(target));
