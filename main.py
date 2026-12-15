@@ -7090,11 +7090,12 @@ async function openLadder(key){
       const v=Number(g&&g.v);
       return !Number.isInteger(v)||v<0||v>20;
     });
-  if(p.player_id&&(!(p.glog||[]).length||!(p.recent_glog||[]).length||invalidThreeLog)){
+  if(p.player_id&&p.location&&(!(p.glog||[]).length||!(p.recent_glog||[]).length||!Array.isArray(p.recent_ha)||invalidThreeLog)){
     try{
       const dp=document.getElementById('datePicker');
       const tok=localStorage.getItem('__mpa_token')||'';
-      const q=new URLSearchParams({date:(dp&&dp.value)||'',player_id:String(p.player_id),
+      const _dt=(dp&&dp.value)||new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+      const q=new URLSearchParams({date:_dt,player_id:String(p.player_id),
         stat:String(p.stat||''),team:String(p.team||''),opp:String(p.opp||''),
         location:String(p.location||''),_tok:tok});
       const response=await fetch('/api/nba/player-pre-game-log?'+q.toString(),{cache:'no-store'});
@@ -7102,12 +7103,15 @@ async function openLadder(key){
         const data=await response.json();
         if(Array.isArray(data.matchup))p.glog=data.matchup;
         if(Array.isArray(data.recent))p.recent_glog=data.recent;
+        if(Array.isArray(data.recent_ha))p.recent_ha=data.recent_ha;
       }
     }catch(e){}
   }
   // Game log vs this opponent at this location
   const glog=p.glog||[];
-  const recent=p.recent_glog||[];
+  const _locName=loc==='home'?'Home':(loc==='away'?'Away':'');
+  const recent=!_locName?(p.recent_glog||[]):(Array.isArray(p.recent_ha)?p.recent_ha
+    :(p.recent_glog||[]).filter(g=>g&&String(g.loc||'').toLowerCase()===loc));
   let logHTML;
   if(glog.length){
     logHTML=glog.map(g=>`<div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #1a1a1a;font-size:.82rem">
@@ -7120,7 +7124,7 @@ async function openLadder(key){
     ? recent.map(g=>`<div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #1a1a1a;font-size:.82rem">
         <span style="color:#999">${fmtD(g.d)}</span>
         <span style="color:#fff;font-weight:800">${esc(g.v)}</span></div>`).join('')
-    : '<div style="padding:14px;color:#666;text-align:center;font-size:.8rem">No current-season games before this date</div>';
+    : '<div style="padding:14px;color:#666;text-align:center;font-size:.8rem">No current-season '+(_locName?_locName.toLowerCase()+' ':'')+'games before this date</div>';
   // Ladder: book line ±3, over/under counts at each (auto-built from game log if not precomputed)
   let lad=p.ladder||[];
   if(!lad.length&&anchor!=null&&isFinite(Number(anchor))){
@@ -7161,14 +7165,14 @@ async function openLadder(key){
     <div style="background:linear-gradient(135deg,#1e3a5f,#0a1a2e);padding:14px 16px;border-bottom:2px solid #FDB827;display:flex;justify-content:space-between;align-items:flex-start">
       <div>
         <div style="color:#fff;font-weight:900;font-size:1.02rem">${esc(p.emoji)} ${esc(p.player)}</div>
-        <div style="color:#FDB827;font-size:.76rem;font-weight:700;margin-top:2px">${esc(p.stat_label)} · ${recent.length} most recent before game${anchor!=null?' · line '+anchor:''}</div>
+        <div style="color:#FDB827;font-size:.76rem;font-weight:700;margin-top:2px">${esc(p.stat_label)} · ${recent.length} most recent ${_locName?_locName.toLowerCase()+' ':''}before game${anchor!=null?' · line '+anchor:''}</div>
       </div>
       <span onclick="closeLadder()" style="color:#888;font-size:1.4rem;line-height:1;cursor:pointer;padding:0 4px">×</span>
     </div>
     <div style="padding:12px 14px">
       <div style="color:#888;font-size:.7rem;font-weight:800;letter-spacing:.08em;margin-bottom:5px">ALT LINE HIT RATES (book ±3)</div>
       <div style="background:#0a0a0a;border:1px solid #1f1f1f;border-radius:9px;overflow:hidden;margin-bottom:14px">${ladHTML}</div>
-      <div style="color:#888;font-size:.7rem;font-weight:800;letter-spacing:.08em;margin-bottom:5px">LAST ${recent.length||10} ${esc(p.stat_label)} RESULTS · THIS SEASON</div>
+      <div style="color:#888;font-size:.7rem;font-weight:800;letter-spacing:.08em;margin-bottom:5px">LAST ${recent.length||10} ${_locName?_locName.toUpperCase()+' ':''}${esc(p.stat_label)} RESULTS · THIS SEASON</div>
       <div style="background:#0a0a0a;border:1px solid #1f1f1f;border-radius:9px;overflow:hidden;margin-bottom:14px">${recentHTML}</div>
       <div style="color:#888;font-size:.7rem;font-weight:800;letter-spacing:.08em;margin-bottom:5px">GAME LOG vs ${esc(p.opp)} (${loc})</div>
       <div style="background:#0a0a0a;border:1px solid #1f1f1f;border-radius:9px;overflow:hidden">${logHTML}</div>
@@ -13466,6 +13470,9 @@ async def nba_player_pre_game_log(request: Request, date: str = "",
     recent = [{"d": g["d"], "v": g["v"]} for g in _nba_season_last10(logs, stat, date)]
     team_abbr, opp_abbr = _norm_abbr(team), _norm_abbr(opp)
     loc = "Home" if str(location).lower() == "home" else "Away"
+    recent_ha = [{"d": g["d"], "v": g["v"]}
+                 for g in _nba_season_last10(logs, stat, date, limit=200)
+                 if g.get("loc") == loc][:10]
     matchup = [{"d": game.get("date"), "v": game.get(stat)}
                for game in logs
                if game.get("opp") == opp_abbr
@@ -13473,7 +13480,8 @@ async def nba_player_pre_game_log(request: Request, date: str = "",
                and game.get("location") == loc
                and game.get(stat) is not None][:10]
     return {"date": date, "player_id": player_id, "stat": stat,
-            "recent": recent, "matchup": matchup}
+            "recent": recent, "recent_ha": recent_ha, "location": loc,
+            "matchup": matchup}
 
 @app.get("/api/whoami")
 async def whoami_nba(request: Request, token: str = "", admin: str = ""):
