@@ -387,6 +387,83 @@ def _nba_read_live_board(date_str: str):
     return board
 
 
+def _nba_save_live_alternates(date_str: str, doc: dict) -> None:
+    """Durable copy of today's alternate prop ladder so Render restarts/spin-downs
+    never wipe Edge Coach alternate lines. Compressed; kept out of every record."""
+    if not isinstance(doc, dict) or not doc.get("props"):
+        return
+    try:
+        import base64, gzip
+        raw = json.dumps(doc, ensure_ascii=False, default=str,
+                         separators=(",", ":")).encode("utf-8")
+        packed = base64.b64encode(gzip.compress(raw, 6)).decode("ascii")
+        ok = _nba_sb_upsert([{
+            "app": _NBA_LIVE_BOARD_APP, "date": date_str, "category": "__alternates__",
+            "side": "ALL", "wins": 0, "losses": 0, "locked": False,
+            "detail": {"version": 1, "date": date_str, "alt_gz": packed,
+                       "saved_at": datetime.utcnow().isoformat() + "Z"},
+        }], "app,date,category,side")
+        print(f"[nba_alt] {'saved' if ok else 'NOT saved'} live alternates {date_str} "
+              f"({len(packed) // 1024} KB compressed)")
+    except Exception as exc:
+        print(f"[nba_alt] live alternates NOT saved for {date_str}: {exc}")
+
+
+def _nba_save_live_alternates_bg(date_str: str, doc: dict) -> None:
+    _nba_th.Thread(target=_nba_save_live_alternates, args=(date_str, doc),
+                   daemon=True).start()
+
+
+def _nba_read_live_alternates(date_str: str):
+    """Read durable live alternates from Supabase; None when absent or unreadable."""
+    rows = _nba_sb_get({"app": f"eq.{_NBA_LIVE_BOARD_APP}", "date": f"eq.{date_str}",
+                        "category": "eq.__alternates__", "select": "detail", "limit": "1"})
+    detail = (rows[0].get("detail") if rows else None) or {}
+    packed = detail.get("alt_gz") if isinstance(detail, dict) else None
+    if not packed:
+        return None
+    try:
+        import base64, gzip
+        doc = json.loads(gzip.decompress(base64.b64decode(packed)).decode("utf-8"))
+    except Exception as exc:
+        print(f"[nba_alt] saved alternates unreadable for {date_str}: {exc}")
+        return None
+    if not isinstance(doc, dict) or doc.get("date") != date_str or not doc.get("props"):
+        return None
+    _cache_set("nba_alternates", date_str, doc)
+    return doc
+
+
+def _nba_load_live_alternates(date_str: str):
+    """Sync helper: local cache first, then durable Supabase copy."""
+    doc = _cache_get("nba_alternates", date_str, ignore_ttl=True)
+    if isinstance(doc, dict) and doc.get("props"):
+        return doc
+    return _nba_read_live_alternates(date_str)
+
+
+async def _nba_ensure_live_alternates(date_str: str):
+    """Ensure today's alternate lines are available: local cache -> Supabase -> on-demand Odds API fetch."""
+    doc = _cache_get("nba_alternates", date_str, ignore_ttl=True)
+    if isinstance(doc, dict) and doc.get("props"):
+        return doc
+    doc = await asyncio.to_thread(_nba_read_live_alternates, date_str)
+    if isinstance(doc, dict) and doc.get("props"):
+        return doc
+    if date_str < _nba_today().isoformat():
+        return {}
+    task = _NBA_ALT_WARM_INFLIGHT.get(date_str)
+    if task is None or task.done():
+        _schedule_nba_alternates_warm(date_str)
+        task = _NBA_ALT_WARM_INFLIGHT.get(date_str)
+    if task is not None:
+        try:
+            await task
+        except Exception as exc:
+            print(f"[nba_alt] on-demand alternate fetch failed for {date_str}: {exc}")
+    return _cache_get("nba_alternates", date_str, ignore_ttl=True) or {}
+
+
 def _nba_main_board_ok(date_str: str, result: dict) -> bool:
     """A complete live board (the per-game tipoff check happens per row)."""
     if not isinstance(result, dict) or result.get("date") != date_str:
@@ -3685,8 +3762,9 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
     # Alternate rows are retained independently for a future alternate consumer.
     # They are deliberately not returned to the existing standard-board inputs.
     if alternate_props:
-        _cache_set('nba_alternates', today_str, {'date': today_str,
-                   'props': alternate_props})
+        _alt_doc = {'date': today_str, 'props': alternate_props}
+        _cache_set('nba_alternates', today_str, _alt_doc)
+        _nba_save_live_alternates_bg(today_str, _alt_doc)
     if dd_quotes:
         _cache_set('nba_double_double', today_str, {'date': today_str, 'quotes': dd_quotes})
     print(f'[OddsAPI] {len(props)} NBA prop lines fetched; {len(alternate_props)} alternates warmed')
@@ -10733,7 +10811,10 @@ async def nba_coach_edge(request: Request):
         if not board:
             from fastapi import HTTPException
             raise HTTPException(status_code=404, detail="No saved NBA run for this date yet. Run picks once for this date; after that Coach reads the saved run.")
-        alt_doc = _cache_get("nba_alternates", ds, ignore_ttl=True)
+        if ds >= _nba_today().isoformat():
+            alt_doc = await _nba_ensure_live_alternates(ds)
+        else:
+            alt_doc = _cache_get("nba_alternates", ds, ignore_ttl=True)
         alt_rows = (alt_doc.get("props") if isinstance(alt_doc, dict) else None) or []
         std_rows = (board.get("props_picks") or []) + (board.get("props_nopick") or [])
         rows = _nba_coach_true_prob_rows(std_rows, alt_rows, board.get("funnel_dvp"),
@@ -10804,6 +10885,9 @@ async def nba_coach_edge(request: Request):
     existing_alternate = _cache_get("nba_alternates", ds, ignore_ttl=True)
     alternate_result = None
     is_alt_mode = mode in ("alternate", "alternate_minus", "alternate_plus")
+    if ds >= _nba_today().isoformat() and (is_alt_mode or mode in ("safest", "all")):
+        if not (isinstance(existing_alternate, dict) and existing_alternate.get("props")):
+            existing_alternate = await _nba_ensure_live_alternates(ds)
     if is_alt_mode and ds < _nba_today().isoformat():
         saved_alt = _nba_hist_sb_get({
             "app": f"eq.{_NBA_HIST_APP}",
@@ -11049,7 +11133,7 @@ def _nba_coach_capture_pregame(date_str: str, result: dict):
         old = _nba_coach_snapshot_row(date_str)
         if isinstance(old, dict) and old.get("frozen"):
             return False
-        alt_doc = _cache_get("nba_alternates", date_str) or {}
+        alt_doc = _nba_load_live_alternates(date_str) or {}
         alternate = alt_doc.get("props") if isinstance(alt_doc, dict) else []
         fresh = _nba_coach_build_presets(date_str, result, alternate or [])
         old_presets = (old.get("presets") or {}) if isinstance(old, dict) else {}
