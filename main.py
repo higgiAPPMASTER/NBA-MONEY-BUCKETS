@@ -1,4 +1,4 @@
-
+ 
 # NBA Stats API blocks server IPs. ESPN gives schedule + rosters + player game logs free.
 
 import asyncio, pathlib, time, random
@@ -7162,6 +7162,7 @@ async function runPicks(force=false){
     }
     top10=data.normal_top||data.picks||[];
     allPicksData=data.all_picks||[];
+    window.__NBA_RAW__=data;
     nbaPropsData=(data.props_picks||[]).concat(data.props_nopick||[]);
     nbaHotColdData=Array.isArray(data.hot_cold)?data.hot_cold:null;
     nbaFunnelData=Array.isArray(data.funnels)?data.funnels:null;nbaFunnelDvp=data.funnel_dvp||null;
@@ -7229,6 +7230,7 @@ async function getPicks(){
     }
     top10=data.normal_top||data.picks||[];
     allPicksData=data.all_picks||[];
+    window.__NBA_RAW__=data;
     nbaPropsData=(data.props_picks||[]).concat(data.props_nopick||[]);
     nbaHotColdData=Array.isArray(data.hot_cold)?data.hot_cold:null;
     nbaFunnelData=Array.isArray(data.funnels)?data.funnels:null;nbaFunnelDvp=data.funnel_dvp||null;
@@ -7665,6 +7667,7 @@ document.addEventListener('DOMContentLoaded', function(){
     if (data.games) renderGames(data.games);
     top10        = data.normal_top || data.picks || [];
     allPicksData = data.all_picks || [];
+    window.__NBA_RAW__=data;
     nbaPropsData = (data.props_picks || []).concat(data.props_nopick || []);
     nbaHotColdData = Array.isArray(data.hot_cold) ? data.hot_cold : null;
     nbaFunnelData = Array.isArray(data.funnels) ? data.funnels : null; nbaFunnelDvp = data.funnel_dvp || null;
@@ -17601,11 +17604,88 @@ function mpaPlPick(rows,nameOf,labelsOf,i){
   return best;
 }
 
+function _nbaCollectAllPools(){
+  var out=[];
+  function add(arr){if(Array.isArray(arr)){for(var k=0;k<arr.length;k++){if(arr[k]&&typeof arr[k]==='object'&&(arr[k].player||arr[k].name))out.push(arr[k]);}}}
+  try{if(typeof allPicksData!=='undefined')add(allPicksData);}catch(x){}
+  try{if(typeof nbaPropsData!=='undefined')add(nbaPropsData);}catch(x){}
+  try{if(typeof top10!=='undefined')add(top10);}catch(x){}
+  try{if(typeof nbaHotColdData!=='undefined')add(nbaHotColdData);}catch(x){}
+  try{if(typeof nbaFunnelData!=='undefined')add(nbaFunnelData);}catch(x){}
+  try{
+    var raw=window.__NBA_RAW__;
+    if(raw&&typeof raw==='object'){
+      ['all_picks','props_picks','props_nopick','picks','normal_top','hot_cold','funnels','streaks','mpa_specials','star_players','double_doubles','best_player_probs'].forEach(function(k){add(raw[k]);});
+    }
+  }catch(x){}
+  try{if(window.__LAD__&&typeof window.__LAD__==='object'){Object.keys(window.__LAD__).forEach(function(k){var v=window.__LAD__[k];if(v&&v.player)out.push(v);});}}catch(x){}
+  return out;
+}
+function _nbaStatFromText(m){
+  var t=String(m||'').toLowerCase();
+  if(/p\s*\+\s*r\s*\+\s*a|pra|pts\+reb\+ast/.test(t))return {stat:'PRA',label:'Pts+Reb+Ast',emoji:'🔥'};
+  if(/p\s*\+\s*r|pr|pts\+reb/.test(t))return {stat:'PR',label:'Pts+Reb',emoji:'🔥'};
+  if(/p\s*\+\s*a|pa|pts\+ast/.test(t))return {stat:'PA',label:'Pts+Ast',emoji:'🔥'};
+  if(/r\s*\+\s*a|ra|reb\+ast/.test(t))return {stat:'RA',label:'Reb+Ast',emoji:'🔥'};
+  if(/double/.test(t))return {stat:'DD',label:'Double Double',emoji:'🏆'};
+  if(/3pm|3-pt|3pt|three/.test(t))return {stat:'FG3M',label:'3PM',emoji:'🎯'};
+  if(/reb/.test(t))return {stat:'REB',label:'Rebounds',emoji:'🤝'};
+  if(/ast|assist/.test(t))return {stat:'AST',label:'Assists',emoji:'🎯'};
+  if(/stl|steal/.test(t))return {stat:'STL',label:'Steals',emoji:'🤚'};
+  if(/blk|block/.test(t))return {stat:'BLK',label:'Blocks',emoji:'🚫'};
+  if(/pts|point/.test(t))return {stat:'PTS',label:'Points',emoji:'🏀'};
+  return null;
+}
+function _nbaFindAndOpen(i,b){
+  if(typeof openLadder!=='function'||typeof ladReg!=='function')return false;
+  var rows=_nbaCollectAllPools();
+  var p=mpaPlPick(rows,function(r){return r.player||r.name;},function(r){return [r.stat_label,r.stat,r.market,r.category];},i);
+  if(!p)return false;
+  var target=p;
+  var wantStat=_nbaStatFromText(i.m);
+  if(wantStat&&String(p.stat||'').toUpperCase()!==wantStat.stat){
+    var ln=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
+    target=Object.assign({},p,{
+      stat:wantStat.stat,stat_label:wantStat.label,emoji:wantStat.emoji,
+      dk_line:ln!=null?ln:null,fd_line:ln!=null?ln:null,line:ln!=null?ln:null,
+      glog:[],recent_glog:[],ladder:[]
+    });
+  }
+  window.__mpaPlLastMatch=target;
+  openLadder(ladReg(target));
+  try{if(window.mpaPlFocus)window.mpaPlFocus(i,true,b||null);}catch(x){}
+  return true;
+}
 window.mpaPlOpen=function(i){
-  var rows=(typeof allPicksData!=='undefined'&&allPicksData)?allPicksData:[];
-  var p=mpaPlPick(rows,function(r){return r.player;},function(r){return [r.stat_label,r.stat];},i);
-  if(!p||typeof openLadder!=='function'||typeof ladReg!=='function')return false;
-  window.__mpaPlLastMatch=p;openLadder(ladReg(p));return true;
+  if(_nbaFindAndOpen(i))return true;
+  if(typeof openLadder!=='function'||typeof ladReg!=='function')return false;
+  // Board not loaded yet or player only in saved board: fetch /api/cached seamlessly and open full card!
+  if(window.__nbaPlFetching)return true;
+  window.__nbaPlFetching=true;
+  var dp=document.getElementById('datePicker');
+  var dt=(dp&&dp.value)||'';
+  var tok=(typeof localStorage!=='undefined'&&localStorage.getItem('__mpa_token'))||'';
+  var qs=dt?('?date='+encodeURIComponent(dt)+(tok?'&_tok='+encodeURIComponent(tok):'')):(tok?'?_tok='+encodeURIComponent(tok):'');
+  fetch('/api/cached'+qs,{credentials:'include',cache:'no-store'})
+    .then(function(r){return r.ok?r.json():null;})
+    .then(function(data){
+      window.__nbaPlFetching=false;
+      if(data&&typeof data==='object'){
+        window.__NBA_RAW__=data;
+        if(!allPicksData||!allPicksData.length)allPicksData=data.all_picks||[];
+        if(!nbaPropsData||!nbaPropsData.length)nbaPropsData=(data.props_picks||[]).concat(data.props_nopick||[]);
+        try{window.mpaPlHarvestGlobals&&window.mpaPlHarvestGlobals();}catch(x){}
+      }
+      if(!_nbaFindAndOpen(i)){
+        // Still not in today's saved board — show clean fallback notice
+        var ov=document.createElement('div');ov.id='mpaPlOv';
+        ov.onclick=function(e){if(e.target===ov)ov.remove();};
+        ov.innerHTML='<div class="box"><div class="hd"><div><b>'+String(i.n||'').replace(/[<>&"]/g,'')+'</b></div><button type="button" class="x" onclick="var e=document.getElementById(&quot;mpaPlOv&quot;);if(e)e.remove();">&times;</button></div><div class="bd"><div class="nt">No saved game-day profile found for this player on the selected date. Load that date to view the full player card.</div></div></div>';
+        document.body.appendChild(ov);
+      }
+    })
+    .catch(function(){window.__nbaPlFetching=false;});
+  return true;
 };
 </script>
 <style>
@@ -17844,6 +17924,9 @@ window.mpaPlWalk=function(o){try{walk(o);}catch(x){}};
 window.mpaPlHarvestGlobals=function(){
   var c=[window.__NHL_RAW__,window.__NFL_PLAYS__,window.__NFL_RAW__,window.__NBA_RAW__,window.__FRANK_LAST_ROWS__];
   try{if(typeof allPicksData!=='undefined')c.push(allPicksData);}catch(x){}
+  try{if(typeof nbaPropsData!=='undefined')c.push(nbaPropsData);}catch(x){}
+  try{if(typeof nbaHotColdData!=='undefined')c.push(nbaHotColdData);}catch(x){}
+  try{if(typeof nbaFunnelData!=='undefined')c.push(nbaFunnelData);}catch(x){}
   try{if(typeof _lastResult!=='undefined')c.push(_lastResult);}catch(x){}
   c.forEach(function(o){
     if(!o||typeof o!=='object')return;
