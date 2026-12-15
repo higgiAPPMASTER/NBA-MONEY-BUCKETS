@@ -1,4 +1,4 @@
- 
+
 # NBA Stats API blocks server IPs. ESPN gives schedule + rosters + player game logs free.
 
 import asyncio, pathlib, time, random
@@ -7043,8 +7043,21 @@ async function openLadder(key){
         <span style="color:#999">${fmtD(g.d)}</span>
         <span style="color:#fff;font-weight:800">${esc(g.v)}</span></div>`).join('')
     : '<div style="padding:14px;color:#666;text-align:center;font-size:.8rem">No current-season games before this date</div>';
-  // Ladder: book line ±3, over/under counts at each
-  const lad=p.ladder||[];
+  // Ladder: book line ±3, over/under counts at each (auto-built from game log if not precomputed)
+  let lad=p.ladder||[];
+  if(!lad.length&&anchor!=null&&isFinite(Number(anchor))){
+    const _base=glog.length>=3?glog:recent;
+    if(_base.length){
+      const _a=Number(anchor), _rows=[];
+      for(let _d=-3;_d<=3;_d++){
+        const _t=Math.round((_a+_d)*10)/10;
+        if(_t<0.5)continue;
+        const _hits=_base.filter(g=>Number(g&&g.v)>_t).length;
+        _rows.push({t:_t,hits:_hits,games:_base.length,pct:Math.round(_hits/_base.length*100)});
+      }
+      lad=_rows;
+    }
+  }
   let ladHTML;
   if(lad.length){
     ladHTML=`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;font-size:.7rem;color:#777;font-weight:800;padding:6px 10px;border-bottom:1px solid #2a2a2a">
@@ -17624,11 +17637,11 @@ function _nbaCollectAllPools(){
 function _nbaStatFromText(m){
   var t=String(m||'').toLowerCase();
   if(/p\s*\+\s*r\s*\+\s*a|pra|pts\+reb\+ast/.test(t))return {stat:'PRA',label:'Pts+Reb+Ast',emoji:'🔥'};
-  if(/p\s*\+\s*r|pr|pts\+reb/.test(t))return {stat:'PR',label:'Pts+Reb',emoji:'🔥'};
-  if(/p\s*\+\s*a|pa|pts\+ast/.test(t))return {stat:'PA',label:'Pts+Ast',emoji:'🔥'};
-  if(/r\s*\+\s*a|ra|reb\+ast/.test(t))return {stat:'RA',label:'Reb+Ast',emoji:'🔥'};
+  if(/p\s*\+\s*r|pr|pts\+reb/.test(t))return {stat:'PTS_REB',label:'Pts+Reb',emoji:'💪'};
+  if(/p\s*\+\s*a|pa|pts\+ast/.test(t))return {stat:'PTS_AST',label:'Pts+Ast',emoji:'⚡'};
+  if(/r\s*\+\s*a|ra|reb\+ast/.test(t))return {stat:'REB_AST',label:'Reb+Ast',emoji:'🔗'};
   if(/double/.test(t))return {stat:'DD',label:'Double Double',emoji:'🏆'};
-  if(/3pm|3-pt|3pt|three/.test(t))return {stat:'FG3M',label:'3PM',emoji:'🎯'};
+  if(/3[\s\-]*pointer|3pm|3[\s\-]*pt|three|fg3m/.test(t))return {stat:'FG3M',label:'3-Pointers',emoji:'🎯'};
   if(/reb/.test(t))return {stat:'REB',label:'Rebounds',emoji:'🤝'};
   if(/ast|assist/.test(t))return {stat:'AST',label:'Assists',emoji:'🎯'};
   if(/stl|steal/.test(t))return {stat:'STL',label:'Steals',emoji:'🤚'};
