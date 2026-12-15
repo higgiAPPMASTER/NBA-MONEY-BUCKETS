@@ -7084,7 +7084,7 @@ async function openLadder(key){
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const loc=(p.location||'').toLowerCase();
   const fmtD=s=>{try{const d=new Date(s);return (d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2);}catch(e){return s||'';}};
-  const anchor=(p.dk_line!=null?p.dk_line:p.fd_line);
+  const anchor=(p.dk_line!=null?p.dk_line:(p.fd_line!=null?p.fd_line:(p.line!=null&&p.line!==''&&isFinite(Number(p.line))?Number(p.line):null)));
   const invalidThreeLog=String(p.stat||'').toUpperCase()==='FG3M'&&
     (p.glog||[]).concat(p.recent_glog||[]).some(g=>{
       const v=Number(g&&g.v);
@@ -17696,6 +17696,7 @@ function mpaPlPick(rows,nameOf,labelsOf,i){
     if(side&&ps&&ps.indexOf(side)>=0)sc+=50;
     var pl=p.line!=null?p.line:(p.dispLine!=null?p.dispLine:p.realLine);
     if(ln!=null&&pl!=null&&Number(pl)===ln)sc+=20;
+    if((Array.isArray(p.ladder)&&p.ladder.length)||p.dk_line!=null||p.fd_line!=null)sc+=30;
     if(sc>bs){bs=sc;best=p;}
   });
   return best;
@@ -17747,6 +17748,10 @@ function _nbaFindAndOpen(i,b){
       dk_line:ln!=null?ln:null,fd_line:ln!=null?ln:null,line:ln!=null?ln:null,
       glog:[],recent_glog:[],ladder:[]
     });
+  }else if(target.dk_line==null&&target.fd_line==null&&!(Array.isArray(target.ladder)&&target.ladder.length)){
+    var ln2=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
+    var own=(target.line!=null&&target.line!==''&&isFinite(Number(target.line)))?Number(target.line):ln2;
+    if(own!=null)target=Object.assign({},target,{line:own});
   }
   window.__mpaPlLastMatch=target;
   openLadder(ladReg(target));
