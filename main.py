@@ -8725,9 +8725,9 @@ NBA_COACH_HTML = r"""
 .ncx-trk:hover{background:rgba(56,189,248,.12)}
 .ncx-parlay{background:linear-gradient(135deg,#0369a1,#7c3aed);color:#fff;border:1px solid rgba(125,211,252,.5);border-radius:10px;padding:9px 14px;font-size:.74rem;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px rgba(124,58,237,.25)}
 .ncx-parlay:hover{filter:brightness(1.12)}
-.ncx-tabs{display:flex;gap:4px;margin:18px 0 0;padding:4px;background:#0a101c;border:1px solid #1e293b;border-radius:12px}
-.ncx-tab{flex:1;background:transparent;border:0;border-radius:9px;color:#94a3b8;font-size:.74rem;font-weight:900;padding:9px 8px;cursor:pointer;white-space:nowrap}
-.ncx-tab span{display:inline-block;margin-left:4px;background:#1e293b;color:#cbd5e1;border-radius:999px;padding:1px 7px;font-size:.6rem}
+.ncx-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:18px 0 0;padding:4px;background:#0a101c;border:1px solid #1e293b;border-radius:12px}
+.ncx-tab{flex:1 1 auto;min-width:0;background:transparent;border:0;border-radius:9px;color:#94a3b8;font-size:.7rem;font-weight:900;padding:8px 6px;cursor:pointer;white-space:nowrap;text-align:center}
+.ncx-tab span{display:inline-block;margin-left:3px;background:#1e293b;color:#cbd5e1;border-radius:999px;padding:1px 6px;font-size:.58rem}
 .ncx-tab:hover{color:#e2e8f0}
 .ncx-tab.active{background:linear-gradient(135deg,rgba(56,189,248,.2),rgba(124,58,237,.18));color:#fff;box-shadow:inset 0 0 0 1px rgba(125,211,252,.35)}
 .ncx-tab.active span{background:#38bdf8;color:#0b1220}
@@ -8745,6 +8745,17 @@ NBA_COACH_HTML = r"""
 .ncx-mk-t{color:#f8fafc;font-size:.76rem;font-weight:900;margin-bottom:7px}
 .ncx-mk-b{display:flex;gap:6px}
 .ncx-mk-b .nba-coach-preset{flex:1;text-align:center;border-radius:8px;background:#0a101c;padding:6px 4px;font-size:.64rem;white-space:nowrap}
+.ncx-hc-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.ncx-hc-grid .ncx-mk{padding:11px 13px 11px 16px}
+.ncx-hc-grid .ncx-mk:before{background:linear-gradient(#f97316,#ef4444 45%,#38bdf8 55%,#818cf8)}
+.ncx-hc-grid .ncx-mk-t{display:flex;align-items:center;justify-content:space-between;font-size:.8rem;margin-bottom:8px;letter-spacing:.01em}
+.ncx-hc-grid .ncx-mk-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ncx-hc-grid .ncx-mk-b .nba-coach-preset{min-width:0;padding:7px 4px;font-size:.66rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;transition:transform .12s ease,background .12s ease,border-color .12s ease}
+.ncx-hc-grid .ncx-mk-b .nba-coach-preset:hover{transform:translateY(-1px);background:rgba(255,255,255,.05)}
+.ncx-hc-grid .ncx-mk-b .nba-coach-preset:nth-child(1){color:#fdba74;border-color:rgba(249,115,22,.4)}
+.ncx-hc-grid .ncx-mk-b .nba-coach-preset:nth-child(2){color:#fca5a5;border-color:rgba(239,68,68,.42)}
+.ncx-hc-grid .ncx-mk-b .nba-coach-preset:nth-child(3){color:#7dd3fc;border-color:rgba(56,189,248,.4)}
+.ncx-hc-grid .ncx-mk-b .nba-coach-preset:nth-child(4){color:#c7d2fe;border-color:rgba(129,140,248,.45)}
 .nba-coach-preset.ncx-ov{color:#86efac;border-color:rgba(74,222,128,.35)}
 .nba-coach-preset.ncx-un{color:#fca5a5;border-color:rgba(248,113,113,.35)}
 .ncx .nba-coach-preset.ncx-ov.is-on,.ncx .nba-coach-preset.ncx-un.is-on{background:rgba(56,189,248,.16);border-color:#38bdf8;color:#fff;box-shadow:none}
@@ -8757,7 +8768,8 @@ NBA_COACH_HTML = r"""
 .ncx-how>summary{cursor:pointer;color:#7c8aa0;font-weight:800;list-style:none;display:inline-block}
 .ncx-how>summary::-webkit-details-marker{display:none}
 .ncx-how>div{margin-top:6px}
-@media(max-width:620px){.ncx-head{grid-template-columns:auto minmax(0,1fr)}.ncx-side{grid-column:1/-1;min-width:0}.ncx-noinv{align-self:flex-start}.nba-coach-row.ncx-ask{flex-direction:row;flex-wrap:wrap}.ncx-ask .nba-coach-send{width:100%}.ncx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ncx-mk-grid{grid-template-columns:1fr}}
+@media(max-width:860px){.ncx-hc-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.ncx-head{grid-template-columns:auto minmax(0,1fr)}.ncx-side{grid-column:1/-1;min-width:0}.ncx-noinv{align-self:flex-start}.nba-coach-row.ncx-ask{flex-direction:row;flex-wrap:wrap}.ncx-ask .nba-coach-send{width:100%}.ncx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ncx-mk-grid{grid-template-columns:1fr}.ncx-hc-grid .ncx-mk-b{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.ncx-grid{grid-template-columns:1fr}}
 </style>
 <section id="nba-coach" class="card nba-coach-shell ncx" style="max-width:960px;margin:0 auto 20px;padding:20px 22px">
@@ -8812,7 +8824,7 @@ NBA_COACH_HTML = r"""
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#38bdf8" onclick="nbaCoachPreset('cold')"><b class="ncx-t">&#129482; Cold · Top 10</b><small>UNDER in 80%+ of last 5 · avg under the line</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#818cf8" onclick="nbaCoachPreset('double_cold')"><b class="ncx-t">&#10052;&#65039; Double Cold · Top 10</b><small>Cold + 70%+ Under in 3+ meetings vs opponent</small></button>
     </div>
-    <div class="ncx-grid ncx-mk-grid" data-ncx-panel="form" hidden>
+    <div class="ncx-grid ncx-mk-grid ncx-hc-grid" data-ncx-panel="form" hidden>
         <div class="ncx-mk"><div class="ncx-mk-t">Points</div><div class="ncx-mk-b"><button type="button" class="nba-coach-preset ncx-ov" onclick="nbaCoachPreset('hot|PTS')">&#128293; Hot</button><button type="button" class="nba-coach-preset ncx-ov" onclick="nbaCoachPreset('double_hot|PTS')">&#128293;&#128293; Double Hot</button><button type="button" class="nba-coach-preset ncx-un" onclick="nbaCoachPreset('cold|PTS')">&#129482; Cold</button><button type="button" class="nba-coach-preset ncx-un" onclick="nbaCoachPreset('double_cold|PTS')">&#10052;&#65039; Double Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">Rebounds</div><div class="ncx-mk-b"><button type="button" class="nba-coach-preset ncx-ov" onclick="nbaCoachPreset('hot|REB')">&#128293; Hot</button><button type="button" class="nba-coach-preset ncx-ov" onclick="nbaCoachPreset('double_hot|REB')">&#128293;&#128293; Double Hot</button><button type="button" class="nba-coach-preset ncx-un" onclick="nbaCoachPreset('cold|REB')">&#129482; Cold</button><button type="button" class="nba-coach-preset ncx-un" onclick="nbaCoachPreset('double_cold|REB')">&#10052;&#65039; Double Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">Assists</div><div class="ncx-mk-b"><button type="button" class="nba-coach-preset ncx-ov" onclick="nbaCoachPreset('hot|AST')">&#128293; Hot</button><button type="button" class="nba-coach-preset ncx-ov" onclick="nbaCoachPreset('double_hot|AST')">&#128293;&#128293; Double Hot</button><button type="button" class="nba-coach-preset ncx-un" onclick="nbaCoachPreset('cold|AST')">&#129482; Cold</button><button type="button" class="nba-coach-preset ncx-un" onclick="nbaCoachPreset('double_cold|AST')">&#10052;&#65039; Double Cold</button></div></div>
