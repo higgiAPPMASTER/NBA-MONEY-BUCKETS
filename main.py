@@ -8788,7 +8788,7 @@ NBA_COACH_HTML = r"""
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#38bdf8" onclick="nbaCoachPreset('safest')"><b class="ncx-t">Safest Bets</b><small>80%+ vs opponent H/A, moved to a safer line</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#a78bfa" onclick="nbaCoachPreset('positive edge')"><b class="ncx-t">Coach Edge</b><small>Biggest app-vs-book probability gap</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('starter_out_over')"><b class="ncx-t">Starter Out Backups · Top 10 Over</b><small>Starter is out, his backup plays · Top 10 Overs, any market or odds</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('starter_out_under')"><b class="ncx-t">Starter Out Backups · Top 10 Under</b><small>Starter is out, his backup plays · Top 10 Unders, any market or odds</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('starter_out_under')"><b class="ncx-t">Starter Out Backups · Top 10 Under</b><small>Starter is out, his backup plays · Top 10 Unders, no Blocks or Steals</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('alternate_minus')"><b class="ncx-t">Best &#8722; Alternate Plays · Top 10</b><small>Safer alternate lines, minus odds</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#4ade80" onclick="nbaCoachPreset('alternate_plus')"><b class="ncx-t">Best + Alternate Plays · Top 10</b><small>Plus-money alternate lines with edge</small></button>
     </div>
@@ -9349,7 +9349,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
     }).join('');
     var summary='<div style="margin-top:11px;color:#e5e7eb;font-size:.76rem;line-height:1.5">'+_nbaEsc(d.message||(isSafe
       ?('I found '+__nbaCoachRows.length+' players who hit the book line 80%+ against today’s opponent at this venue, then moved each to the safer line with the best hit rate. Ranked by True Prob.')
-      :(isSo?('I found '+__nbaCoachRows.length+' backups whose regular starter (24+ MPG) is Out or Doubtful today ('+(mode==='starter_out_over'?'Top 10 Over':mode==='starter_out_under'?'Top 10 Under':'Top 10')+'). Each shows his best '+(mode==='starter_out_over'?'OVER':mode==='starter_out_under'?'UNDER':'side')+' at the book line, any market or odds, ranked by True Prob, with no edge filter.')
+      :(isSo?('I found '+__nbaCoachRows.length+' backups whose regular starter (24+ MPG) is Out or Doubtful today ('+(mode==='starter_out_over'?'Top 10 Over':mode==='starter_out_under'?'Top 10 Under':'Top 10')+'). Each shows his best '+(mode==='starter_out_over'?'OVER':mode==='starter_out_under'?'UNDER':'side')+' at the book line, '+(mode==='starter_out_under'?'no Blocks or Steals, any odds':'any market or odds')+', ranked by True Prob, with no edge filter.')
       :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+(isBo?'':isDd?' DD Prob = (double-double rate in his last 5 home/away games + rate in his last 5 vs today’s opponent) ÷ 2.':' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2; under 4 meetings the season rate counts more, no meetings = season rate only.')+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
     box.innerHTML=questionHtml+summary+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>'+(isBo?'Blowout Prob':(isDd?'DD Prob':'True Prob'))+'</th><th>Implied</th><th>'+(isTpf?'Gap':(isSafe||isSo||isDd||isBo?'Edge':'Coach Edge'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     box.style.display='block';
@@ -10588,6 +10588,8 @@ def _nba_coach_starter_out_rows(standard, count=10, no_under_names=None, side_fi
         stat = r.get("stat") or r.get("stat_key")
         name = r.get("player") or r.get("name") or ""
         if stat not in STAT_CONFIG or not name:
+            continue
+        if side_filter == "UNDER" and stat in ("BLK", "STL"):
             continue
         line = r.get("dk_line") if r.get("dk_line") is not None else r.get("line")
         try:
