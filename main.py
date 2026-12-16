@@ -1737,9 +1737,9 @@ def _nba_double_double_rows(today_str, games, rosters, logs_by_player, dd_quotes
 # games at today's venue (home/away) OR the weak team lost by 15+ in 3+ of its
 # last 5 at its venue. In those games only:
 #   Blowout Unders - starters (24+ MPG) on either team whose minutes DROP in
-#                    their blowout games (2+ minutes, 2+ blowout games).
-#   Blowout Overs  - backups (under 24 MPG) on the team that usually gets blown
-#                    out whose minutes RISE in their blowout games.
+#                    their blowout games (any drop, 1+ blowout game).
+#   Blowout Overs  - backups (under 24 MPG) whose minutes RISE in blowouts; the team
+#                    that usually gets blown out ranks first, favourite backups fill.
 # Blowout Prob = P(blowout) x his hit rate in blowout games
 #              + (1 - P(blowout)) x his hit rate in his other games,
 # P(blowout) = blowout games in both teams' last 5 at today's venue / games.
@@ -1749,9 +1749,8 @@ _NBA_BO_MARGIN = 15          # final margin that counts as a blowout
 _NBA_BO_WINDOW = 5           # last 5 games at today's venue
 _NBA_BO_TRIGGER = 3          # 3+ blowouts in those 5
 _NBA_BO_MIN_GAP = 0.150      # strong team's win % must beat the weak team's by .150+
-_NBA_BO_MIN_SWING = 2.0      # minutes lost (starters) / gained (backups) in blowouts
-_NBA_BO_MIN_BLOWOUTS = 2     # his own blowout games needed to measure the swing
-_NBA_BO_MIN_RATE = 0.6       # side hit in 60%+ of his blowout games
+_NBA_BO_MIN_SWING = 0.0      # any minutes lost (starters) / gained (backups) in blowouts
+_NBA_BO_MIN_BLOWOUTS = 1     # his own blowout games needed to measure the swing
 _NBA_BO_TOP = 10
 _NBA_BO_LIMIT = 20
 
@@ -1927,8 +1926,8 @@ def _nba_bo_rows(today_str, games, rosters, logs_by_player, dk_lookup, tdata, co
                 if mpg is None:
                     continue
                 starter = mpg >= _NBA_STARTER_MPG
-                if not starter and not is_weak:
-                    continue        # Overs only for the team that usually gets blown out
+                # Overs: backups on the team that usually gets blown out rank first;
+                # the favourite's backups (garbage time) fill any open spots.
                 side = "UNDER" if starter else "OVER"
                 if side == "UNDER" and _nba_under_blocked(mpg):
                     continue
@@ -1940,7 +1939,7 @@ def _nba_bo_rows(today_str, games, rosters, logs_by_player, dk_lookup, tdata, co
                 min_b = sum(e[2] for e in bo) / len(bo)
                 min_o = sum(e[2] for e in other) / len(other)
                 swing = min_b - min_o
-                if (swing > -_NBA_BO_MIN_SWING) if starter else (swing < _NBA_BO_MIN_SWING):
+                if (swing >= -_NBA_BO_MIN_SWING) if starter else (swing <= _NBA_BO_MIN_SWING):
                     continue
                 pb = ctx["blowout_prob"]
                 exp_min = pb * min_b + (1 - pb) * min_o
@@ -1966,8 +1965,6 @@ def _nba_bo_rows(today_str, games, rosters, logs_by_player, dk_lookup, tdata, co
                     hit = (lambda v: v > line) if side == "OVER" else (lambda v: v < line)
                     b_hits = sum(hit(v) for _, v in b_vals)
                     b_rate = b_hits / len(b_vals)
-                    if b_rate < _NBA_BO_MIN_RATE:
-                        continue
                     o_hits = sum(hit(v) for _, v in o_vals)
                     o_rate = (o_hits / len(o_vals)) if o_vals else b_rate
                     # Per-minute production x expected minutes tonight.
@@ -1981,8 +1978,7 @@ def _nba_bo_rows(today_str, games, rosters, logs_by_player, dk_lookup, tdata, co
                     if tot_m <= 0:
                         continue
                     proj = tot_v / tot_m * exp_min
-                    if not (proj > line if side == "OVER" else proj < line):
-                        continue
+                    proj_ok = bool(proj > line if side == "OVER" else proj < line)
                     prob = pb * b_rate + (1 - pb) * o_rate
                     out.append({
                         "player": pname, "player_id": pid, "team": team or "", "opp": opp or "",
@@ -2000,7 +1996,11 @@ def _nba_bo_rows(today_str, games, rosters, logs_by_player, dk_lookup, tdata, co
                         "other_hits": o_hits, "other_total": len(o_vals),
                         "bo_avg": round(sum(v for _, v in b_vals) / len(b_vals), 1),
                         "other_avg": round(sum(v for _, v in o_vals) / len(o_vals), 1) if o_vals else None,
-                        "proj": round(proj, 1),
+                        "proj": round(proj, 1), "proj_ok": proj_ok,
+                        "bo_trigger": (f"{ctx['strong']} won by 15+ in {ctx.get('strong_blowouts')}/{ctx.get('strong_total')} "
+                                       f"of its last {ctx.get('strong_total')} {str(ctx.get('strong_venue') or '').lower()} games; "
+                                       f"{ctx['weak']} lost by 15+ in {ctx.get('weak_blowouts')}/{ctx.get('weak_total')} "
+                                       f"of its last {ctx.get('weak_total')} {str(ctx.get('weak_venue') or '').lower()} games"),
                         "bo_history": [{"d": e[0], "opp": e[4], "m": int(e[3]), "min": round(e[2]),
                                         "v": v} for e, v in b_vals[:8]],
                         "blowout_prob": round(pb * 100, 1), "game_score": ctx["score"],
@@ -2013,7 +2013,8 @@ def _nba_bo_rows(today_str, games, rosters, logs_by_player, dk_lookup, tdata, co
     ranked = []
     for side in ("OVER", "UNDER"):
         pool = [r for r in out if r["pick"] == side]
-        pool.sort(key=lambda r: (-r["app_probability"], -(r["game_score"] or 0), -r["edge"],
+        pool.sort(key=lambda r: (side == "OVER" and r["team_role"] != "UNDERDOG",
+                                 -r["app_probability"], not r.get("proj_ok"), -(r["game_score"] or 0), -r["edge"],
                                  -abs(r["min_swing"]), r["player"].casefold(), str(r["player_id"])))
         seen = set()
         for r in pool:
@@ -8802,8 +8803,8 @@ NBA_COACH_HTML = r"""
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#eab308" onclick="nbaCoachPreset('double_double')"><b class="ncx-t">&#9996;&#65039; Double Double · Top 10</b><small>DD in 60%+ of last 5 home/away AND last 5 vs today&#39;s opponent</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="bo" hidden>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('blowout_over')"><b class="ncx-t">&#128165; Blowout Overs · Top 10</b><small>Backups on the team that usually gets blown out · minutes rise in blowouts · Over hit 60%+ in his blowout games</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#ef4444" onclick="nbaCoachPreset('blowout_under')"><b class="ncx-t">&#128165; Blowout Unders · Top 10</b><small>Starters (24+ MPG) on both teams · sit early in blowouts · Under hit 60%+ in his blowout games</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('blowout_over')"><b class="ncx-t">&#128165; Blowout Overs · Top 10</b><small>Backups whose minutes rise in blowouts · team that gets blown out first · ranked by Blowout Prob</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#ef4444" onclick="nbaCoachPreset('blowout_under')"><b class="ncx-t">&#128165; Blowout Unders · Top 10</b><small>Starters (24+ MPG) on both teams · minutes drop in blowouts · ranked by Blowout Prob</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="form" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f97316" onclick="nbaCoachPreset('hot')"><b class="ncx-t">&#128293; Hot · Top 10</b><small>OVER in 80%+ of last 5 · avg over the line</small></button>
@@ -8917,10 +8918,8 @@ function _nbaBoParlayRows(forms,side){
 }
 function _nbaBoBadge(x){
  if(!x||!x.blowout)return '';
- var sw=Number(x.bo_min_swing||0),c=sw<0?'#f87171':'#4ade80';
- return '<br><span style="color:#fb923c;font-size:.6rem;font-weight:900">&#128165; '+_nbaEsc(String(x.bo_role||''))+' · SCORE '+_nbaEsc(String(x.bo_game_score==null?'—':x.bo_game_score))+'</span>'+
-  '<br><span style="color:'+c+';font-size:.6rem;font-weight:900">MIN '+(sw>0?'+':'')+_nbaEsc(sw.toFixed(1))+' ('+_nbaEsc(String(x.bo_min_other))+' &#8594; '+_nbaEsc(String(x.bo_min_blowout))+')</span>'+
-  '<br><span style="color:#94a3b8;font-size:.6rem;font-weight:800">BLOWOUTS '+_nbaEsc(String(x.bo_hits))+'/'+_nbaEsc(String(x.bo_total))+' · OTHER '+_nbaEsc(String(x.bo_other_hits))+'/'+_nbaEsc(String(x.bo_other_total))+'</span>';
+ var sw=Number(x.bo_min_swing||0);
+ return '<br><span style="color:#fb923c;font-size:.6rem;font-weight:900">'+_nbaEsc(String(x.bo_role||''))+' · MIN '+_nbaEsc(String(x.bo_min_other))+' &#8594; '+_nbaEsc(String(x.bo_min_blowout))+' · BLOWOUTS '+_nbaEsc(String(x.bo_hits))+'/'+_nbaEsc(String(x.bo_total))+'</span>';
 }
 function _nbaBoGamesHtml(list){
  if(!Array.isArray(list)||!list.length)return '';
@@ -9333,7 +9332,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
     __nbaCoachRows=(d.results||[]).slice(0,10); msg.textContent='';
     var questionHtml='<div class="nba-coach-question">'+_nbaEsc(question)+'</div>';
     if(!__nbaCoachRows.length){
-      box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.')+'</div>'+((mode==='blowout_over'||mode==='blowout_under')?_nbaBoGamesHtml(d.blowout_games):'');
+      box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.')+'</div>'+'';
       box.style.display='block';return;
     }
     var isSafe=mode==='safest', isSo=mode==='starter_out'||mode==='starter_out_over'||mode==='starter_out_under', isDd=mode==='double_double', isTpf=mode==='true_prob'||mode==='true_prob_value', isBo=mode==='blowout_over'||mode==='blowout_under';
@@ -9352,7 +9351,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
       ?('I found '+__nbaCoachRows.length+' players who hit the book line 80%+ against today’s opponent at this venue, then moved each to the safer line with the best hit rate. Ranked by True Prob.')
       :(isSo?('I found '+__nbaCoachRows.length+' backups whose regular starter (24+ MPG) is Out or Doubtful today ('+(mode==='starter_out_over'?'Top 10 Over':mode==='starter_out_under'?'Top 10 Under':'Top 10')+'). Each shows his best '+(mode==='starter_out_over'?'OVER':mode==='starter_out_under'?'UNDER':'side')+' at the book line, any market or odds, ranked by True Prob, with no edge filter.')
       :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+(isBo?'':isDd?' DD Prob = (double-double rate in his last 5 home/away games + rate in his last 5 vs today’s opponent) ÷ 2.':' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2; under 4 meetings the season rate counts more, no meetings = season rate only.')+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
-    box.innerHTML=questionHtml+summary+(isBo?_nbaBoGamesHtml(d.blowout_games):'')+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>'+(isBo?'Blowout Prob':(isDd?'DD Prob':'True Prob'))+'</th><th>Implied</th><th>'+(isTpf?'Gap':(isSafe||isSo||isDd||isBo?'Edge':'Coach Edge'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    box.innerHTML=questionHtml+summary+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>'+(isBo?'Blowout Prob':(isDd?'DD Prob':'True Prob'))+'</th><th>Implied</th><th>'+(isTpf?'Gap':(isSafe||isSo||isDd||isBo?'Edge':'Coach Edge'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     box.style.display='block';
    }catch(e){
      var text=e&&e.name==='AbortError'?'Coach Edge timed out while warming archived data.':(e.message||'Coach Edge unavailable.');
@@ -11267,12 +11266,13 @@ def _nba_coach_bo_rows(bo_rows, side, count=10):
             "bo_avg": r.get("bo_avg"), "bo_other_avg": r.get("other_avg"), "bo_proj": r.get("proj"),
             "bo_history": r.get("bo_history") or [], "bo_prob": r.get("blowout_prob"),
             "bo_game_score": r.get("game_score"), "bo_strong": r.get("strong"), "bo_weak": r.get("weak"),
-            "bo_strong_spread": r.get("strong_spread"),
+            "bo_strong_spread": r.get("strong_spread"), "bo_trigger": r.get("bo_trigger") or "",
             "game_log": [h.get("v") for h in (r.get("bo_history") or [])],
             "opponent_history": "—",
             "selection_reason": (
                 f"Blowout spot: {r.get('strong')} vs {r.get('weak')} (Blowout Score {r.get('game_score')}, "
-                f"{pb:.0f}% blowout chance from both teams' last 5 at today's venue). As a {role} his minutes "
+                f"{pb:.0f}% blowout chance). {r.get('bo_trigger') or ''}. As a {role} on the "
+                f"{'team that usually gets blown out' if r.get('team_role') == 'UNDERDOG' else 'favourite'} his minutes "
                 f"{'drop' if swing < 0 else 'rise'} {abs(swing):.1f} in blowouts ({r.get('min_blowout')} vs "
                 f"{r.get('min_other')} in other games). {side.title()} {r.get('line')} hit in "
                 f"{r.get('bo_hits')}/{r.get('bo_total')} of his blowout games and "
@@ -11291,13 +11291,13 @@ def _nba_coach_bo_message(rows, side, games):
                 "today's venue include 3+ wins by 15+, or a weak team whose last 5 at its venue include 3+ losses by 15+.")
     if not rows:
         return (f"{n_games} blowout-spot game(s) found, but no "
-                + ("backup on the team that usually gets blown out gains 2+ minutes in blowouts and clears his Over"
-                   if side == "OVER" else "starter loses 2+ minutes in blowouts and stays under his line")
-                + " in 60%+ of his blowout games with a genuine book price.")
-    who = ("backups on the team that usually gets blown out (minutes rise in blowouts)" if side == "OVER"
+                + ("backup gains minutes in his blowout games"
+                   if side == "OVER" else "starter loses minutes in his blowout games")
+                + " and has a genuine book line and price for that side (-1000 or longer).")
+    who = ("backups whose minutes rise in blowouts (team that usually gets blown out first)" if side == "OVER"
            else "starters on either team (minutes drop in blowouts)")
     return (f"Blowout {'Overs' if side == 'OVER' else 'Unders'} Top {len(rows)} from {n_games} blowout-spot game(s): "
-            f"{who}, side hit in 60%+ of their own blowout games, projection on the right side of the line, "
+            f"{who}, best market per player, "
             f"genuine standard line and price, one play per player. Blowout Prob = P(blowout) x blowout-game hit rate "
             f"+ (1 - P(blowout)) x other-game hit rate. No edge filter.")
 
