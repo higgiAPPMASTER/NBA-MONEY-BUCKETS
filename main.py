@@ -1731,6 +1731,338 @@ def _nba_double_double_rows(today_str, games, rosters, logs_by_player, dd_quotes
     return ranked[:20]
 
 
+# ─── Edge Coach: Blowout spots ───────────────────────────────────────────────
+# Blowout game: a strong team (higher win % this season, at least .150 better)
+# plays a weak team, and EITHER the strong team won by 15+ in 3+ of its last 5
+# games at today's venue (home/away) OR the weak team lost by 15+ in 3+ of its
+# last 5 at its venue. In those games only:
+#   Blowout Unders - starters (24+ MPG) on either team whose minutes DROP in
+#                    their blowout games (2+ minutes, 2+ blowout games).
+#   Blowout Overs  - backups (under 24 MPG) on the team that usually gets blown
+#                    out whose minutes RISE in their blowout games.
+# Blowout Prob = P(blowout) x his hit rate in blowout games
+#              + (1 - P(blowout)) x his hit rate in his other games,
+# P(blowout) = blowout games in both teams' last 5 at today's venue / games.
+# Genuine standard lines and side prices only (-1000 or longer). Edge Coach
+# only: own presets and Coach record; never changes any other board or record.
+_NBA_BO_MARGIN = 15          # final margin that counts as a blowout
+_NBA_BO_WINDOW = 5           # last 5 games at today's venue
+_NBA_BO_TRIGGER = 3          # 3+ blowouts in those 5
+_NBA_BO_MIN_GAP = 0.150      # strong team's win % must beat the weak team's by .150+
+_NBA_BO_MIN_SWING = 2.0      # minutes lost (starters) / gained (backups) in blowouts
+_NBA_BO_MIN_BLOWOUTS = 2     # his own blowout games needed to measure the swing
+_NBA_BO_MIN_RATE = 0.6       # side hit in 60%+ of his blowout games
+_NBA_BO_TOP = 10
+_NBA_BO_LIMIT = 20
+
+
+def _nba_bo_wpct(rows):
+    n = len(rows or [])
+    return (sum(g["pf"] > g["pa"] for g in rows) / n) if n else None
+
+
+def _nba_bo_venue_games(td, home):
+    """Last 5 games at this venue: this season first, last season fills in."""
+    def pick(rows):
+        return [g for g in sorted(rows or [], key=lambda g: g.get("tip") or "", reverse=True)
+                if bool(g.get("home")) == home and not g.get("neutral")]
+    rows = pick(td.get("cur"))
+    if len(rows) < _NBA_BO_WINDOW:
+        rows += pick(td.get("prev"))
+    return rows[:_NBA_BO_WINDOW]
+
+
+def _nba_bo_compact_game(g):
+    return {"d": g.get("date", ""), "opp": g.get("opp", ""), "pf": int(g["pf"]),
+            "pa": int(g["pa"]), "m": int(g["pf"] - g["pa"]), "s": g.get("season")}
+
+
+async def _nba_bo_team_data(games, today_str):
+    """This and last regular season's completed games for every slate team."""
+    season = _nba_current_espn_season(date.fromisoformat(today_str))
+    tids = sorted({str(g.get(k)) for g in games or [] for k in ("home_id", "away_id") if g.get(k)})
+    sem = asyncio.Semaphore(6)
+    out = {}
+    async with httpx.AsyncClient(timeout=12, follow_redirects=True) as client:
+        async def one(tid):
+            cur = await _nba_gp_team_games(client, tid, season, 2, sem, check=False)
+            try:
+                prev = await _nba_gp_team_games(client, tid, season - 1, 2, sem, check=False)
+            except Exception:
+                prev = []
+            return tid, cur, prev
+        res = await asyncio.gather(*[one(t) for t in tids], return_exceptions=True)
+        for r in res:
+            if isinstance(r, tuple):
+                tid, cur, prev = r
+                out[tid] = {"cur": [g for g in cur if g.get("date", "") < today_str],
+                            "prev": [g for g in prev if g.get("date", "") < today_str]}
+    return out
+
+
+def _nba_bo_spreads(games):
+    """Book spread per game, read only from the ESPN summary already cached by
+    this run's injury reads (no extra calls)."""
+    out = {}
+    for g in games or []:
+        bits = _nba_gp_mem_get(f"sumbits:{g.get('event_id')}", 12 * 3600)
+        if bits is not None:
+            out[g.get("event_id")] = (bits[1] or {}).get("home_spread")
+    return out
+
+
+def _nba_bo_game(g, tdata):
+    """Blowout context for one game, or None when it is not a blowout spot."""
+    h, a = tdata.get(str(g.get("home_id"))), tdata.get(str(g.get("away_id")))
+    if not h or not a:
+        return None
+    hw = _nba_bo_wpct(h["cur"]) if h["cur"] else _nba_bo_wpct(h["prev"])
+    aw = _nba_bo_wpct(a["cur"]) if a["cur"] else _nba_bo_wpct(a["prev"])
+    if hw is None or aw is None or abs(hw - aw) < _NBA_BO_MIN_GAP:
+        return None
+    strong_home = hw > aw
+    s_td, w_td = (h, a) if strong_home else (a, h)
+    s_games = _nba_bo_venue_games(s_td, strong_home)
+    w_games = _nba_bo_venue_games(w_td, not strong_home)
+    if not s_games or not w_games:
+        return None
+    s_bo = sum(x["pf"] - x["pa"] >= _NBA_BO_MARGIN for x in s_games)
+    w_bo = sum(x["pa"] - x["pf"] >= _NBA_BO_MARGIN for x in w_games)
+    if s_bo < _NBA_BO_TRIGGER and w_bo < _NBA_BO_TRIGGER:
+        return None
+    side = lambda home: ("home", "away")[0 if home else 1]
+    s_key, w_key = side(strong_home), side(not strong_home)
+    s_rows = s_td["cur"] or s_td["prev"]
+    w_rows = w_td["cur"] or w_td["prev"]
+    pb = (s_bo + w_bo) / (len(s_games) + len(w_games))
+    gap = abs(hw - aw)
+    return {
+        "event_id": g.get("event_id", ""), "tipoff": g.get("tipoff", ""),
+        "matchup": f"{g.get('away_name','')} @ {g.get('home_name','')}",
+        "strong": g.get(s_key), "strong_id": str(g.get(f"{s_key}_id")), "strong_name": g.get(f"{s_key}_name", ""),
+        "weak": g.get(w_key), "weak_id": str(g.get(f"{w_key}_id")), "weak_name": g.get(f"{w_key}_name", ""),
+        "strong_venue": "HOME" if strong_home else "AWAY", "weak_venue": "AWAY" if strong_home else "HOME",
+        "strong_wpct": round(max(hw, aw), 3), "weak_wpct": round(min(hw, aw), 3),
+        "strong_rec": f"{sum(x['pf'] > x['pa'] for x in s_rows)}-{sum(x['pf'] < x['pa'] for x in s_rows)}",
+        "weak_rec": f"{sum(x['pf'] > x['pa'] for x in w_rows)}-{sum(x['pf'] < x['pa'] for x in w_rows)}",
+        "strong_blowouts": s_bo, "strong_total": len(s_games),
+        "weak_blowouts": w_bo, "weak_total": len(w_games),
+        "strong_avg_margin": round(sum(x["pf"] - x["pa"] for x in s_games) / len(s_games), 1),
+        "weak_avg_margin": round(sum(x["pf"] - x["pa"] for x in w_games) / len(w_games), 1),
+        "strong_games": [_nba_bo_compact_game(x) for x in s_games],
+        "weak_games": [_nba_bo_compact_game(x) for x in w_games],
+        "blowout_prob": round(pb, 4), "wpct_gap": round(gap, 3),
+        "strong_spread": None, "score": None,
+    }
+
+
+def _nba_bo_score(ctx):
+    """Blowout Score 0-100: P(blowout), win % gap and (when posted) the spread."""
+    gapn = min(1.0, ctx["wpct_gap"] / 0.4)
+    sp = ctx.get("strong_spread")
+    if sp is None:
+        return int(round(100 * (0.8 * ctx["blowout_prob"] + 0.2 * gapn)))
+    spn = min(1.0, max(0.0, -float(sp)) / 15.0)
+    return int(round(100 * (0.7 * ctx["blowout_prob"] + 0.15 * gapn + 0.15 * spn)))
+
+
+def _nba_bo_player_games(pid, logs, team_abbr, td):
+    """His games with his current team: [(date, log or None, minutes, margin, opp)],
+    this season; last season added when this season has under 3 blowouts."""
+    minutes = {}
+    for raw_date, mins in (_NBA_MIN_LOG.get(str(pid)) or {}).values():
+        d = _nba_et_date(raw_date)
+        if d and mins and mins > 0:
+            minutes[d] = float(mins)
+    by_date = {}
+    for g in logs or []:
+        if team_abbr and g.get("player_team") and g.get("player_team") != team_abbr:
+            continue
+        d = _nba_et_date(g.get("date"))
+        if d and d not in by_date:
+            by_date[d] = g
+            if d not in minutes:
+                try:
+                    minutes[d] = float(g.get("MIN") or 0)
+                except (TypeError, ValueError):
+                    pass
+
+    def collect(rows):
+        out = []
+        for tg in rows or []:
+            d = tg.get("date")
+            mins = minutes.get(d)
+            if not d or not mins:
+                continue
+            out.append((d, by_date.get(d), mins, tg["pf"] - tg["pa"], tg.get("opp", "")))
+        out.sort(key=lambda x: x[0], reverse=True)
+        return out
+    cur = collect(td.get("cur"))
+    seasons = "this season"
+    if sum(abs(x[3]) >= _NBA_BO_MARGIN for x in cur) < 3:
+        prev = collect(td.get("prev"))
+        if prev:
+            cur = cur + prev
+            seasons = "this + last season"
+    return cur, seasons
+
+
+def _nba_bo_rows(today_str, games, rosters, logs_by_player, dk_lookup, tdata, contexts):
+    """Blowout Overs / Unders candidates for every blowout-spot game."""
+    out = []
+    for g in games or []:
+        ctx = contexts.get(g.get("event_id"))
+        if not ctx:
+            continue
+        for tid, team, opp, opp_name, venue in (
+                (g.get("home_id"), g.get("home"), g.get("away"), g.get("away_name"), "HOME"),
+                (g.get("away_id"), g.get("away"), g.get("home"), g.get("home_name"), "AWAY")):
+            td = tdata.get(str(tid)) or {}
+            is_weak = str(tid) == ctx["weak_id"]
+            for player in (rosters or {}).get(tid, []) or []:
+                pid, pname = player.get("id"), player.get("name") or ""
+                if not pname or not any((_nn(pname), s) in dk_lookup for s in STAT_CONFIG):
+                    continue
+                mpg = _nba_honest_mpg(pid, logs_by_player.get(pid, []), today_str)
+                if mpg is None:
+                    continue
+                starter = mpg >= _NBA_STARTER_MPG
+                if not starter and not is_weak:
+                    continue        # Overs only for the team that usually gets blown out
+                side = "UNDER" if starter else "OVER"
+                if side == "UNDER" and _nba_under_blocked(mpg):
+                    continue
+                entries, seasons = _nba_bo_player_games(pid, logs_by_player.get(pid, []), team, td)
+                bo = [e for e in entries if abs(e[3]) >= _NBA_BO_MARGIN]
+                other = [e for e in entries if abs(e[3]) < _NBA_BO_MARGIN]
+                if len(bo) < _NBA_BO_MIN_BLOWOUTS or not other:
+                    continue
+                min_b = sum(e[2] for e in bo) / len(bo)
+                min_o = sum(e[2] for e in other) / len(other)
+                swing = min_b - min_o
+                if (swing > -_NBA_BO_MIN_SWING) if starter else (swing < _NBA_BO_MIN_SWING):
+                    continue
+                pb = ctx["blowout_prob"]
+                exp_min = pb * min_b + (1 - pb) * min_o
+                for sk, sc in STAT_CONFIG.items():
+                    quote = dk_lookup.get((_nn(pname), sk)) or {}
+                    try:
+                        line = float(quote.get("line"))
+                    except (TypeError, ValueError):
+                        continue
+                    if not math.isfinite(line):
+                        continue
+                    odds = _nba_hc_price(quote.get("over_odds" if side == "OVER" else "under_odds"))
+                    implied = _nba_coach_implied(odds) if odds is not None else None
+                    if implied is None:
+                        continue
+                    try:
+                        b_vals = [(e, float(e[1][sk])) for e in bo if e[1]]
+                        o_vals = [(e, float(e[1][sk])) for e in other if e[1]]
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                    if len(b_vals) < _NBA_BO_MIN_BLOWOUTS:
+                        continue
+                    hit = (lambda v: v > line) if side == "OVER" else (lambda v: v < line)
+                    b_hits = sum(hit(v) for _, v in b_vals)
+                    b_rate = b_hits / len(b_vals)
+                    if b_rate < _NBA_BO_MIN_RATE:
+                        continue
+                    o_hits = sum(hit(v) for _, v in o_vals)
+                    o_rate = (o_hits / len(o_vals)) if o_vals else b_rate
+                    # Per-minute production x expected minutes tonight.
+                    tot_v = sum(v for _, v in b_vals + o_vals)
+                    tot_m = 0.0
+                    for e, _ in b_vals + o_vals:
+                        try:
+                            tot_m += float(e[1].get("MIN") or e[2])
+                        except (TypeError, ValueError):
+                            tot_m += e[2]
+                    if tot_m <= 0:
+                        continue
+                    proj = tot_v / tot_m * exp_min
+                    if not (proj > line if side == "OVER" else proj < line):
+                        continue
+                    prob = pb * b_rate + (1 - pb) * o_rate
+                    out.append({
+                        "player": pname, "player_id": pid, "team": team or "", "opp": opp or "",
+                        "opp_name": opp_name or "", "venue": venue, "matchup": ctx["matchup"],
+                        "tipoff": g.get("tipoff", ""), "event_id": g.get("event_id", ""),
+                        "stat": sk, "stat_label": sc["label"], "emoji": sc["emoji"],
+                        "pick": side, "line": line, "odds": odds,
+                        "book": quote.get("bookmaker_label") or quote.get("bookmaker") or "",
+                        "role": "STARTER" if starter else "BACKUP",
+                        "team_role": "UNDERDOG" if is_weak else "FAVOURITE",
+                        "mpg": mpg, "min_blowout": round(min_b, 1), "min_other": round(min_o, 1),
+                        "min_swing": round(swing, 1), "exp_min": round(exp_min, 1),
+                        "bo_games": len(bo), "other_games": len(other), "seasons": seasons,
+                        "bo_hits": b_hits, "bo_total": len(b_vals),
+                        "other_hits": o_hits, "other_total": len(o_vals),
+                        "bo_avg": round(sum(v for _, v in b_vals) / len(b_vals), 1),
+                        "other_avg": round(sum(v for _, v in o_vals) / len(o_vals), 1) if o_vals else None,
+                        "proj": round(proj, 1),
+                        "bo_history": [{"d": e[0], "opp": e[4], "m": int(e[3]), "min": round(e[2]),
+                                        "v": v} for e, v in b_vals[:8]],
+                        "blowout_prob": round(pb * 100, 1), "game_score": ctx["score"],
+                        "strong": ctx["strong"], "weak": ctx["weak"],
+                        "strong_spread": ctx.get("strong_spread"),
+                        "app_probability": round(prob * 100, 1),
+                        "implied_probability": round(implied * 100, 1),
+                        "edge": round((prob - implied) * 100, 2),
+                    })
+    ranked = []
+    for side in ("OVER", "UNDER"):
+        pool = [r for r in out if r["pick"] == side]
+        pool.sort(key=lambda r: (-r["app_probability"], -(r["game_score"] or 0), -r["edge"],
+                                 -abs(r["min_swing"]), r["player"].casefold(), str(r["player_id"])))
+        seen = set()
+        for r in pool:
+            key = (r["player"].casefold(), r["team"])
+            if key in seen:
+                continue        # one play per player: his strongest market
+            seen.add(key)
+            r["rank"] = sum(1 for x in ranked if x["pick"] == side) + 1
+            if r["rank"] > _NBA_BO_LIMIT:
+                break
+            r["is_overflow"] = r["rank"] > _NBA_BO_TOP
+            r["category"] = "Blowout Overs" if side == "OVER" else "Blowout Unders"
+            ranked.append(r)
+    return ranked
+
+
+async def _nba_bo_build(today_str, games, rosters, logs_by_player, dk_lookup, log):
+    """Blowout section: (player rows, blowout-spot games). Never alters picks."""
+    tdata = await asyncio.wait_for(_nba_bo_team_data(games, today_str), timeout=60)
+    contexts = {}
+    for g in games or []:
+        ctx = _nba_bo_game(g, tdata)
+        if ctx:
+            contexts[g.get("event_id")] = ctx
+    if contexts:
+        try:
+            spreads = _nba_bo_spreads([g for g in games if g.get("event_id") in contexts])
+        except Exception:
+            spreads = {}
+        for g in games:
+            ctx = contexts.get(g.get("event_id"))
+            if not ctx:
+                continue
+            hs = spreads.get(g.get("event_id"))
+            if hs is not None:
+                ctx["strong_spread"] = hs if ctx["strong_venue"] == "HOME" else -hs
+            ctx["score"] = _nba_bo_score(ctx)
+    rows = _nba_bo_rows(today_str, games, rosters, logs_by_player, dk_lookup, tdata, contexts)
+    ctx_list = sorted(contexts.values(), key=lambda c: -(c["score"] or 0))
+    for c in ctx_list:
+        c["overs"] = sum(1 for r in rows if r["event_id"] == c["event_id"] and r["pick"] == "OVER")
+        c["unders"] = sum(1 for r in rows if r["event_id"] == c["event_id"] and r["pick"] == "UNDER")
+    missing = len({str(g.get(k)) for g in games for k in ("home_id", "away_id")} - set(tdata))
+    log.append(f"Blowout: {len(ctx_list)} blowout-spot game(s), "
+               f"{sum(r['pick'] == 'OVER' for r in rows)} Overs / {sum(r['pick'] == 'UNDER' for r in rows)} Unders"
+               + (f" ({missing} team schedule(s) unavailable)" if missing else ""))
+    return rows, ctx_list
+
+
 def _nba_hot_cold_rows(today_str, games, rosters, logs_by_player, dk_lookup, props_rows,
                        star_map=None):
     """Hot (OVER) / Double Hot (OVER) / Cold (UNDER) / Double Cold form plays for every market with a
@@ -5302,6 +5634,15 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
         except Exception as _dde:
             print(f"[nba_dd] build failed: {_dde}")
             log.append("Double Double board unavailable for this run")
+    # Edge Coach Blowout section (own Coach presets; never alters picks).
+    blowout, blowout_games = None, None
+    if not historical_replay:
+        try:
+            blowout, blowout_games = await _nba_bo_build(today_str, games, rosters, logs_by_player,
+                                                         dk_lookup, log)
+        except Exception as _boe:
+            print(f"[nba_bo] build failed: {_boe!r}")
+            log.append("Blowout board unavailable for this run")
     # Funnel Plays: defense vs position / vs team spotlight boards (own record).
     funnels, funnel_dvp = None, None
     if not historical_replay:
@@ -5311,7 +5652,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
         except Exception as _fne:
             print(f"[nba_fn] build failed: {_fne}")
             log.append("Funnel Plays board unavailable for this run")
-    result = {'date':today_str,'picks':top_picks,'all_picks':picks,'games':games,'log':log,'total':len(picks),'odds_loaded':odds_loaded,'historical_replay':historical_replay,'props_picks':props_picks,'props_nopick':props_nopick,'hot_cold':hot_cold,'double_double':double_double,'funnels':funnels,'funnel_dvp':funnel_dvp,'season_log_version':_NBA_SEASON_LOG_VERSION}
+    result = {'date':today_str,'picks':top_picks,'all_picks':picks,'games':games,'log':log,'total':len(picks),'odds_loaded':odds_loaded,'historical_replay':historical_replay,'props_picks':props_picks,'props_nopick':props_nopick,'hot_cold':hot_cold,'double_double':double_double,'blowout':blowout,'blowout_games':blowout_games,'funnels':funnels,'funnel_dvp':funnel_dvp,'season_log_version':_NBA_SEASON_LOG_VERSION}
     result = _nba_apply_season_scope(_nba_annotate_normal(result))
     _cache.update(result)
     # Only cache if we actually got prop lines from the Odds API.
@@ -8437,6 +8778,7 @@ NBA_COACH_HTML = r"""
     <button type="button" class="ncx-tab" data-ncx-tab="props" onclick="_ncxTab('props')">&#127936; Player Props <span>10</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="form" onclick="_ncxTab('form')">&#128293; Hot / Cold <span>33</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="dd" onclick="_ncxTab('dd')">&#9996;&#65039; Double Double <span>1</span></button>
+    <button type="button" class="ncx-tab" data-ncx-tab="bo" onclick="_ncxTab('bo')">&#128165; Blowout <span>2</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="tp" onclick="_ncxTab('tp')">&#127919; True Prob <span>2</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="star" onclick="_ncxTab('star')">&#11088; Star Players <span>1</span></button>
   </div>
@@ -8458,6 +8800,10 @@ NBA_COACH_HTML = r"""
     </div>
     <div class="ncx-grid" data-ncx-panel="dd" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#eab308" onclick="nbaCoachPreset('double_double')"><b class="ncx-t">&#9996;&#65039; Double Double · Top 10</b><small>DD in 60%+ of last 5 home/away AND last 5 vs today&#39;s opponent</small></button>
+    </div>
+    <div class="ncx-grid" data-ncx-panel="bo" hidden>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('blowout_over')"><b class="ncx-t">&#128165; Blowout Overs · Top 10</b><small>Backups on the team that usually gets blown out · minutes rise in blowouts · Over hit 60%+ in his blowout games</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#ef4444" onclick="nbaCoachPreset('blowout_under')"><b class="ncx-t">&#128165; Blowout Unders · Top 10</b><small>Starters (24+ MPG) on both teams · sit early in blowouts · Under hit 60%+ in his blowout games</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="form" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f97316" onclick="nbaCoachPreset('hot')"><b class="ncx-t">&#128293; Hot · Top 10</b><small>OVER in 80%+ of last 5 · avg over the line</small></button>
@@ -8529,11 +8875,12 @@ NBA_COACH_HTML = r"""
  ];
  var __nbaPerfectParlayFormCats=[
   {key:'HC_HOT',form:'hot',label:'&#128293; Hot'},{key:'HC_DOUBLE_HOT',form:'double_hot',label:'&#128293;&#128293; Double Hot'},{key:'HC_COLD',form:'cold',label:'&#129482; Cold'},
-  {key:'HC_DOUBLE_COLD',form:'double_cold',label:'&#10052;&#65039; Double Cold'}
+  {key:'HC_DOUBLE_COLD',form:'double_cold',label:'&#10052;&#65039; Double Cold'},
+  {key:'BO_OVER',form:'bo_over',label:'&#128165; Blowout Overs'},{key:'BO_UNDER',form:'bo_under',label:'&#128165; Blowout Unders'}
  ];
 function _nbaHcParlayRows(selected,side){
  var forms={};(__nbaPerfectParlayFormCats||[]).forEach(function(c){if((selected||[]).indexOf(c.key)>=0)forms[c.form]=c;});
- var src=(typeof nbaHotColdData!=='undefined'&&nbaHotColdData)||[],out=[];
+ var src=(typeof nbaHotColdData!=='undefined'&&nbaHotColdData)||[],out=_nbaBoParlayRows(forms,side);
  src.forEach(function(r){
   if(!r||!forms[r.form_key])return;
   if(side&&side!=='ALL'&&r.pick!==side)return;
@@ -8549,6 +8896,67 @@ function _nbaHcParlayRows(selected,side){
    selection_reason:String(r.form||'')+' form ('+r.recent_hits+'/'+r.recent_total+' L5) plus positive Coach Edge at the exact standard line.'});
  });
  return out;
+}
+function _nbaBoParlayRows(forms,side){
+ var raw=window.__NBA_RAW__,src=(raw&&Array.isArray(raw.blowout))?raw.blowout:[],out=[];
+ src.forEach(function(r){
+  if(!r||r.is_overflow)return;
+  var fk=r.pick==='OVER'?'bo_over':'bo_under';
+  if(!forms[fk])return;
+  if(side&&side!=='ALL'&&r.pick!==side)return;
+  if(r.odds==null||r.app_probability==null||r.line==null)return;
+  var american=Number(r.odds),implied=_nbaPerfectParlayImplied(american),model=Number(r.app_probability)/100;
+  if(!isFinite(american)||implied==null||!isFinite(model)||model<=0||model-implied<=0)return;
+  out.push({player:r.player,team:r.team,stat:r.stat,category:r.stat_label,side:r.pick,line:Number(r.line),odds:american,
+   model_probability:model,implied_probability:implied,edge:model-implied,coach_edge:(model-implied)*100,
+   source:r.book,book:r.book,_board_mpg:r.mpg,_board_pct:Number(r.app_probability),recent_average:r.bo_avg,
+   game_log:(r.bo_history||[]).map(function(g){return g.v;}),opponent_history:[],
+   selection_reason:(r.pick==='OVER'?'Blowout Over':'Blowout Under')+' ('+r.bo_hits+'/'+r.bo_total+' in his blowout games, minutes '+(r.min_swing>0?'+':'')+r.min_swing+') plus positive Coach Edge at the exact standard line.'});
+ });
+ return out;
+}
+function _nbaBoBadge(x){
+ if(!x||!x.blowout)return '';
+ var sw=Number(x.bo_min_swing||0),c=sw<0?'#f87171':'#4ade80';
+ return '<br><span style="color:#fb923c;font-size:.6rem;font-weight:900">&#128165; '+_nbaEsc(String(x.bo_role||''))+' · SCORE '+_nbaEsc(String(x.bo_game_score==null?'—':x.bo_game_score))+'</span>'+
+  '<br><span style="color:'+c+';font-size:.6rem;font-weight:900">MIN '+(sw>0?'+':'')+_nbaEsc(sw.toFixed(1))+' ('+_nbaEsc(String(x.bo_min_other))+' &#8594; '+_nbaEsc(String(x.bo_min_blowout))+')</span>'+
+  '<br><span style="color:#94a3b8;font-size:.6rem;font-weight:800">BLOWOUTS '+_nbaEsc(String(x.bo_hits))+'/'+_nbaEsc(String(x.bo_total))+' · OTHER '+_nbaEsc(String(x.bo_other_hits))+'/'+_nbaEsc(String(x.bo_other_total))+'</span>';
+}
+function _nbaBoGamesHtml(list){
+ if(!Array.isArray(list)||!list.length)return '';
+ var cards=list.map(function(g){
+  var sc=Number(g.score||0),col=sc>=70?'#ef4444':(sc>=50?'#f97316':'#eab308');
+  var sp=g.strong_spread!=null?(' · spread '+(Number(g.strong_spread)>0?'+':'')+g.strong_spread):'';
+  var chip=function(arr,strong){return (arr||[]).map(function(x){var bo=strong?x.m>=15:x.m<=-15,cc=bo?'#fb923c':'#475569';
+   return '<span title="'+_nbaEsc(String(x.d||''))+' vs '+_nbaEsc(String(x.opp||''))+' '+x.pf+'-'+x.pa+'" style="font-size:.6rem;font-weight:900;padding:2px 5px;border-radius:5px;color:'+(bo?'#fed7aa':'#94a3b8')+';border:1px solid '+cc+';background:'+(bo?'rgba(251,146,60,.14)':'transparent')+'">'+(x.m>0?'+':'')+x.m+'</span>';}).join(' ');};
+  return '<div style="flex:1 1 250px;min-width:230px;background:#0b1220;border:1px solid #1e293b;border-left:3px solid '+col+';border-radius:11px;padding:10px 12px">'+
+   '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="color:#fff;font-size:.8rem">'+_nbaEsc(String(g.strong||''))+' vs '+_nbaEsc(String(g.weak||''))+'</b>'+
+   '<span style="color:'+col+';font-weight:950;font-size:.78rem">SCORE '+_nbaEsc(String(g.score==null?'—':g.score))+'</span></div>'+
+   '<div style="color:#94a3b8;font-size:.64rem;margin-top:3px">'+_nbaEsc(String(g.strong||''))+' '+_nbaEsc(String(g.strong_rec||''))+' ('+_nbaEsc(String(g.strong_venue||'').toLowerCase())+') vs '+_nbaEsc(String(g.weak||''))+' '+_nbaEsc(String(g.weak_rec||''))+' · '+Math.round(Number(g.blowout_prob||0)*100)+'% blowout chance'+_nbaEsc(sp)+'</div>'+
+   '<div style="margin-top:6px;color:#cbd5e1;font-size:.64rem;font-weight:800">'+_nbaEsc(String(g.strong||''))+' won by 15+ in '+g.strong_blowouts+'/'+g.strong_total+' '+_nbaEsc(String(g.strong_venue||'').toLowerCase())+' · avg '+(g.strong_avg_margin>0?'+':'')+g.strong_avg_margin+'</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:3px">'+chip(g.strong_games,true)+'</div>'+
+   '<div style="margin-top:6px;color:#cbd5e1;font-size:.64rem;font-weight:800">'+_nbaEsc(String(g.weak||''))+' lost by 15+ in '+g.weak_blowouts+'/'+g.weak_total+' '+_nbaEsc(String(g.weak_venue||'').toLowerCase())+' · avg '+(g.weak_avg_margin>0?'+':'')+g.weak_avg_margin+'</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:3px">'+chip(g.weak_games,false)+'</div>'+
+   '<div style="margin-top:6px;color:#64748b;font-size:.6rem;font-weight:800">'+(g.overs||0)+' Over'+(g.overs===1?'':'s')+' · '+(g.unders||0)+' Under'+(g.unders===1?'':'s')+' qualified</div></div>';
+ }).join('');
+ return '<div style="margin-top:12px"><div style="color:#fb923c;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:6px">&#128165; TONIGHT&#39;S BLOWOUT SPOTS <span style="color:#64748b;font-weight:700;letter-spacing:0">(margins in each team&#39;s last 5 at today&#39;s venue · orange = 15+ blowout)</span></div><div style="display:flex;flex-wrap:wrap;gap:8px">'+cards+'</div></div>';
+}
+function _nbaBoDetailHtml(x,tileCss,kCss,secCss){
+ var tile=function(k,v,sub,col){return '<div style="'+tileCss+'"><div style="'+kCss+'">'+k+'</div><div style="color:'+(col||'#e2e8f0')+';font-weight:900;font-size:1.05rem;margin-top:3px">'+v+'</div>'+(sub?'<div style="color:#64748b;font-size:.62rem;margin-top:2px">'+sub+'</div>':'')+'</div>';};
+ var sw=Number(x.bo_min_swing||0),swc=sw<0?'#f87171':'#4ade80',ln=Number(x.line);
+ var hit=function(v){var n=Number(v);return x.side==='UNDER'?n<ln:n>ln;};
+ var hist=(x.bo_history||[]).map(function(g){var h=hit(g.v),c=h?'#4ade80':'#f87171';
+  return '<span title="'+_nbaEsc(String(g.d||''))+'" style="font-size:.7rem;font-weight:800;padding:4px 7px;border-radius:7px;color:'+c+';border:1px solid '+c+'55;background:'+c+'14">'+_nbaEsc(String(g.d||'').slice(5))+' vs '+_nbaEsc(String(g.opp||''))+' ('+(g.m>0?'+':'')+g.m+') · '+_nbaEsc(String(g.min))+' min · <b>'+_nbaEsc(String(g.v))+'</b></span>';}).join('');
+ var spread=x.bo_strong_spread!=null?(_nbaEsc(String(x.bo_strong))+' '+(Number(x.bo_strong_spread)>0?'+':'')+_nbaEsc(String(x.bo_strong_spread))):'not posted';
+ return '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">'+
+   tile('Blowout Score',_nbaEsc(String(x.bo_game_score==null?'—':x.bo_game_score)),_nbaEsc(String(x.bo_strong||''))+' vs '+_nbaEsc(String(x.bo_weak||'')),'#fb923c')+
+   tile('Blowout chance',_nbaEsc(String(x.bo_prob))+'%','spread '+spread)+
+   tile('Minutes swing',(sw>0?'+':'')+_nbaEsc(sw.toFixed(1)),_nbaEsc(String(x.bo_min_other))+' &#8594; '+_nbaEsc(String(x.bo_min_blowout))+' min',swc)+
+   tile('Tonight',_nbaEsc(String(x.bo_proj)),_nbaEsc(String(x.bo_exp_min))+' exp. min')+'</div>'+
+  '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">'+
+   tile('In blowouts',_nbaEsc(String(x.bo_hits))+'/'+_nbaEsc(String(x.bo_total)),'avg '+_nbaEsc(String(x.bo_avg)))+
+   tile('Other games',_nbaEsc(String(x.bo_other_hits))+'/'+_nbaEsc(String(x.bo_other_total)),'avg '+_nbaEsc(String(x.bo_other_avg==null?'—':x.bo_other_avg)))+
+   tile('Role',_nbaEsc(String(x.bo_role||'')),_nbaEsc(String(x.bo_mpg))+' MPG · '+_nbaEsc(String(x.bo_team_role||'').toLowerCase()))+'</div>'+
+  '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">HIS BLOWOUT GAMES (15+ MARGIN) · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#64748b;font-weight:700;letter-spacing:0">('+_nbaEsc(String(x.bo_seasons||'this season'))+', newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(hist||'<span style="color:#64748b;font-size:.78rem">No blowout games saved</span>')+'</div>'+
+  '<div style="color:#64748b;font-size:.64rem;margin-top:9px">(+/-) = his team&#39;s final margin · <span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>';
 }
 function _ncxTab(key){
   document.querySelectorAll('#nba-coach .ncx-tab').forEach(function(t){t.classList.toggle('active',t.getAttribute('data-ncx-tab')===key);});
@@ -8568,6 +8976,8 @@ function nbaCoachPreset(q){
   starter_out_over:'Which backups step in for an injured starter today? — Top 10 Over',
   starter_out_under:'Which backups step in for an injured starter today? — Top 10 Under',
   double_double:'Who gets a double-double today? — Top 10',
+  blowout_over:'Which backups get extra minutes in tonight’s blowout spots? — Blowout Overs Top 10',
+  blowout_under:'Which starters sit early in tonight’s blowout spots? — Blowout Unders Top 10',
   true_prob:'What are the Best Player Probs (True Prob)? — Top 10',
   true_prob_value:'What are the Best Player Probs from -200 to +200 (True Prob)? — Top 10',
   star_players:'What is each star player’s best play today? — Top 10',
@@ -8610,7 +9020,7 @@ function nbaCoachPreset(q){
  }
  var input=document.getElementById('nbaCoachQuery');
  if(input)input.value=labels[q]||q;
- nbaCoachSearch(formModes[q]?q:(q==='alternate_minus'?'alternate_minus':(q==='alternate_plus'?'alternate_plus':(q==='safest'?'safest':(q==='starter_out'||q==='starter_out_over'||q==='starter_out_under'?q:(q==='double_double'?'double_double':(q==='true_prob'?'true_prob':(q==='true_prob_value'?'true_prob_value':(q==='star_players'?'star_players':'all')))))))),labels[q]||q);
+ nbaCoachSearch(formModes[q]?q:(q==='alternate_minus'?'alternate_minus':(q==='alternate_plus'?'alternate_plus':(q==='safest'?'safest':(q==='starter_out'||q==='starter_out_over'||q==='starter_out_under'?q:(q==='double_double'?'double_double':(q==='true_prob'?'true_prob':(q==='true_prob_value'?'true_prob_value':(q==='star_players'?'star_players':(q==='blowout_over'||q==='blowout_under'?q:'all'))))))))),labels[q]||q);
 }
 function _nbaPerfectParlayCommit(html){
  var msg=document.getElementById('nbaCoachMsg'),box=document.getElementById('nbaCoachResults');
@@ -8923,17 +9333,17 @@ async function nbaCoachSearch(forceMode,presetQuery){
     __nbaCoachRows=(d.results||[]).slice(0,10); msg.textContent='';
     var questionHtml='<div class="nba-coach-question">'+_nbaEsc(question)+'</div>';
     if(!__nbaCoachRows.length){
-      box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.')+'</div>';
+      box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.')+'</div>'+((mode==='blowout_over'||mode==='blowout_under')?_nbaBoGamesHtml(d.blowout_games):'');
       box.style.display='block';return;
     }
-    var isSafe=mode==='safest', isSo=mode==='starter_out'||mode==='starter_out_over'||mode==='starter_out_under', isDd=mode==='double_double', isTpf=mode==='true_prob'||mode==='true_prob_value';
+    var isSafe=mode==='safest', isSo=mode==='starter_out'||mode==='starter_out_over'||mode==='starter_out_under', isDd=mode==='double_double', isTpf=mode==='true_prob'||mode==='true_prob_value', isBo=mode==='blowout_over'||mode==='blowout_under';
     var rows=__nbaCoachRows.map(function(x,i){
       var noEdge=x.edge==null,e=Number(x.edge*100),moved=x.base_line!=null&&Number(x.base_line)!==Number(x.line);
       var formTxt=x.form_category?'<br><span style="color:'+(x.form==='HOT'?'#fb923c':'#7dd3fc')+';font-size:.6rem;font-weight:900">'+_nbaEsc(x.form_category)+(x.double_cold?' · DOUBLE COLD':'')+(x.double_hot?' · DOUBLE HOT':'')+' · '+_nbaEsc(String(x.recent_hits))+'/'+_nbaEsc(String(x.recent_total))+' L5</span>':'';
       var fromTxt=x.base_line!=null?'<br><span style="color:#64748b;font-size:.62rem">'+(moved?'from book '+_nbaEsc(String(x.base_line))+' · ':'book line · ')+_nbaEsc(String(x.base_hits))+'/'+_nbaEsc(String(x.games))+'</span>':'';
       return '<tr tabindex="0" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();nbaCoachDetail('+i+')}">'+
        '<td>'+(i+1)+'</td><td><b style="color:#fff;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px">'+_nbaEsc(x.player)+'</b><br><span style="color:#64748b">'+_nbaEsc(x.team||'NBA')+(x.alternate?' · ALTERNATE':'')+'</span>'+(_nbaSoBadge(x)?'<br>'+_nbaSoBadge(x):'')+'</td>'+
-       '<td>'+_nbaEsc(x.category)+'<br><b style="color:'+(x.side==='OVER'?'#4ade80':'#f87171')+'">'+(x.stat==='DD'?'YES':_nbaEsc(x.side)+' '+_nbaEsc(String(x.line)))+'</b>'+fromTxt+formTxt+(x.stat==='DD'?'<br><span style="color:#facc15;font-size:.6rem;font-weight:900">'+_nbaEsc(x.venue==='HOME'?'HOME':'AWAY')+' '+_nbaEsc(String(x.dd_venue_hits))+'/'+_nbaEsc(String(x.dd_venue_total))+' · VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' '+_nbaEsc(String(x.dd_opp_hits))+'/'+_nbaEsc(String(x.dd_opp_total))+'</span>':'')+(x.star_player?'<br><span style="color:#fbbf24;font-size:.6rem;font-weight:900">STAR #'+_nbaEsc(String(x.star_rank))+(x.star_scorer_ppg!=null?' · '+_nbaEsc(String(x.star_scorer_ppg))+' PPG':'')+'</span>':'')+(x.true_prob_fav?'<br><span style="color:#2dd4bf;font-size:.6rem;font-weight:900">SEASON '+_nbaEsc(String(Math.round(Number(x.season_rate)*100)))+'% · VS '+_nbaEsc(String(x.opp||'OPP').toUpperCase())+' '+_nbaEsc(String(Math.round(Number(x.matchup_rate)*100)))+'%'+(x.def_rank!=null?' · DEF #'+_nbaEsc(String(x.def_rank))+'/'+_nbaEsc(String(x.def_teams)):'')+'</span>':'')+'</td>'+
+       '<td>'+_nbaEsc(x.category)+'<br><b style="color:'+(x.side==='OVER'?'#4ade80':'#f87171')+'">'+(x.stat==='DD'?'YES':_nbaEsc(x.side)+' '+_nbaEsc(String(x.line)))+'</b>'+fromTxt+formTxt+(x.stat==='DD'?'<br><span style="color:#facc15;font-size:.6rem;font-weight:900">'+_nbaEsc(x.venue==='HOME'?'HOME':'AWAY')+' '+_nbaEsc(String(x.dd_venue_hits))+'/'+_nbaEsc(String(x.dd_venue_total))+' · VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' '+_nbaEsc(String(x.dd_opp_hits))+'/'+_nbaEsc(String(x.dd_opp_total))+'</span>':'')+_nbaBoBadge(x)+(x.star_player?'<br><span style="color:#fbbf24;font-size:.6rem;font-weight:900">STAR #'+_nbaEsc(String(x.star_rank))+(x.star_scorer_ppg!=null?' · '+_nbaEsc(String(x.star_scorer_ppg))+' PPG':'')+'</span>':'')+(x.true_prob_fav?'<br><span style="color:#2dd4bf;font-size:.6rem;font-weight:900">SEASON '+_nbaEsc(String(Math.round(Number(x.season_rate)*100)))+'% · VS '+_nbaEsc(String(x.opp||'OPP').toUpperCase())+' '+_nbaEsc(String(Math.round(Number(x.matchup_rate)*100)))+'%'+(x.def_rank!=null?' · DEF #'+_nbaEsc(String(x.def_rank))+'/'+_nbaEsc(String(x.def_teams)):'')+'</span>':'')+'</td>'+
        '<td>'+_nbaEsc((Number(x.odds)>0?'+':'')+String(x.odds))+'<br><span style="color:#64748b;font-size:.6rem">'+_nbaEsc(x.source||'Sportsbook')+'</span></td>'+
        '<td'+(isSafe&&x.exact_app?' style="color:#fbbf24!important;font-weight:900"':'')+'>'+(x.model_probability==null?'—':Number(x.model_probability*100).toFixed(1)+'%')+(isSafe&&x.games?'<br><span style="color:#64748b;font-size:.6rem">'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+' at line</span>':'')+(x.true_pct!=null?'<br><span style="color:#64748b;font-size:.58rem">'+_nbaEsc(_nbaTpBreak(x))+'</span>':'')+'</td><td>'+Number(x.implied_probability*100).toFixed(1)+'%</td>'+
        '<td style="color:'+(noEdge?'#64748b':(e>=0?'#4ade80':'#f87171'))+'!important;font-weight:700">'+(noEdge?'—':(e>=0?'+':'')+e.toFixed(2)+' pts')+'</td></tr>';
@@ -8941,8 +9351,8 @@ async function nbaCoachSearch(forceMode,presetQuery){
     var summary='<div style="margin-top:11px;color:#e5e7eb;font-size:.76rem;line-height:1.5">'+_nbaEsc(d.message||(isSafe
       ?('I found '+__nbaCoachRows.length+' players who hit the book line 80%+ against today’s opponent at this venue, then moved each to the safer line with the best hit rate. Ranked by True Prob.')
       :(isSo?('I found '+__nbaCoachRows.length+' backups whose regular starter (24+ MPG) is Out or Doubtful today ('+(mode==='starter_out_over'?'Top 10 Over':mode==='starter_out_under'?'Top 10 Under':'Top 10')+'). Each shows his best '+(mode==='starter_out_over'?'OVER':mode==='starter_out_under'?'UNDER':'side')+' at the book line, any market or odds, ranked by True Prob, with no edge filter.')
-      :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+(isDd?' DD Prob = (double-double rate in his last 5 home/away games + rate in his last 5 vs today’s opponent) ÷ 2.':' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2; under 4 meetings the season rate counts more, no meetings = season rate only.')+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
-    box.innerHTML=questionHtml+summary+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>'+(isDd?'DD Prob':'True Prob')+'</th><th>Implied</th><th>'+(isTpf?'Gap':(isSafe||isSo||isDd?'Edge':'Coach Edge'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+      :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+(isBo?'':isDd?' DD Prob = (double-double rate in his last 5 home/away games + rate in his last 5 vs today’s opponent) ÷ 2.':' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2; under 4 meetings the season rate counts more, no meetings = season rate only.')+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
+    box.innerHTML=questionHtml+summary+(isBo?_nbaBoGamesHtml(d.blowout_games):'')+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>'+(isBo?'Blowout Prob':(isDd?'DD Prob':'True Prob'))+'</th><th>Implied</th><th>'+(isTpf?'Gap':(isSafe||isSo||isDd||isBo?'Edge':'Coach Edge'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
     box.style.display='block';
    }catch(e){
      var text=e&&e.name==='AbortError'?'Coach Edge timed out while warming archived data.':(e.message||'Coach Edge unavailable.');
@@ -8972,7 +9382,7 @@ function nbaCoachDetail(i){
  ov.style.cssText='position:fixed;inset:0;background:rgba(2,6,23,.84);z-index:10020;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px);animation:nbaCoachFadeIn .16s ease-out';
  ov.onclick=function(e){if(e.target===ov)_nbaCloseCoachDetail();};
  var sideColor=x.side==='OVER'?'#4ade80':'#f87171';
- var isDd=x.stat==='DD', playTxt=isDd?'DOUBLE DOUBLE · YES':(x.side+' '+x.line);
+ var isDd=x.stat==='DD', isBo=!!x.blowout, playTxt=isDd?'DOUBLE DOUBLE · YES':(x.side+' '+x.line);
  var lineNum=Number(x.line);
  var _isHit=function(v){var n=Number(v);if(!isFinite(n)||!isFinite(lineNum))return null;return x.side==='UNDER'?n<lineNum:n>lineNum;};
  var _chips=function(list){
@@ -8998,7 +9408,7 @@ function nbaCoachDetail(i){
  var tileCss='background:#0f172a;border:1px solid #1e293b;border-radius:11px;padding:10px;text-align:center';
  var kCss='color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase';
  var secCss='margin-top:12px;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:12px 14px';
- var ddHtml='';
+ var ddHtml='',boHtml=isBo?_nbaBoDetailHtml(x,tileCss,kCss,secCss):'';
  if(isDd){
   var _ddChips=function(list,withOpp){
    if(!list||!list.length)return '<span style="color:#64748b;font-size:.78rem">No games</span>';
@@ -9037,13 +9447,13 @@ function nbaCoachDetail(i){
   '<div style="flex:1;text-align:center"><div style="color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em">BOOK LINE</div><div style="color:#cbd5e1;font-weight:900;font-size:1.05rem;margin-top:2px">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.base_line))+'</div><div style="color:#94a3b8;font-size:.72rem">'+_nbaEsc(String(x.base_hits))+'/'+_nbaEsc(String(x.games))+' · '+Math.round(Number(x.base_hit_rate)*100)+'%</div></div>'+
   '<div style="color:'+sideColor+';font-size:1.3rem;font-weight:900">&#8594;</div>'+
   '<div style="flex:1;text-align:center"><div style="color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em">SAFER LINE</div><div style="color:'+sideColor+';font-weight:900;font-size:1.05rem;margin-top:2px">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+'</div><div style="color:'+(x.exact_app?'#fbbf24':'#94a3b8')+';font-size:.72rem;font-weight:800">'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+' · '+(Number(x.games)?Math.round(Number(x.hits)/Number(x.games)*100):0)+'%</div></div></div>':'')+
- '<div style="'+secCss+'"><div style="display:flex;justify-content:space-between;font-size:.7rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">'+(isDd?'DD PROB ':'TRUE PROB ')+(x.model_probability==null?'— (no same-line app estimate)':(model*100).toFixed(1)+'%')+'</span><span style="color:#94a3b8">BOOK IMPLIED '+(implied*100).toFixed(1)+'%</span></div>'+
+ '<div style="'+secCss+'"><div style="display:flex;justify-content:space-between;font-size:.7rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">'+(isBo?'BLOWOUT PROB ':(isDd?'DD PROB ':'TRUE PROB '))+(x.model_probability==null?'— (no same-line app estimate)':(model*100).toFixed(1)+'%')+'</span><span style="color:#94a3b8">BOOK IMPLIED '+(implied*100).toFixed(1)+'%</span></div>'+
   (x.true_pct!=null?'<div style="color:#94a3b8;font-size:.64rem;margin-bottom:7px">(season hit rate + hit rate vs opponent, home and away) ÷ 2 · '+_nbaEsc(_nbaTpBreak(x))+'</div>':'')+
   '<div style="position:relative;height:12px;background:#1e293b;border-radius:999px;overflow:visible">'+
    '<div style="position:absolute;left:0;top:0;bottom:0;width:'+(model*100).toFixed(1)+'%;background:linear-gradient(90deg,#4338ca,#818cf8);border-radius:999px"></div>'+
    '<div title="Book implied" style="position:absolute;top:-4px;bottom:-4px;left:calc('+(implied*100).toFixed(1)+'% - 1px);width:3px;background:#f8fafc;border-radius:2px;box-shadow:0 0 6px rgba(255,255,255,.6)"></div>'+
   '</div><div style="color:#64748b;font-size:.66rem;margin-top:7px">White marker = sportsbook break-even. Bar past the marker = edge.</div></div>'+
- (isDd?ddHtml:('<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">'+
+ (isDd?ddHtml:isBo?boHtml:('<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">'+
   '<div style="'+tileCss+'"><div style="'+kCss+'">'+(games.length?'L'+games.length+' avg (this season)':'Season avg')+'</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+_nbaEsc(String(x.recent_average==null?'—':x.recent_average))+'</div></div>'+
   '<div style="'+tileCss+'"><div style="'+kCss+'">'+(games.length?'L'+games.length+' vs line':'Last 10 vs line')+'</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+(games.length?gHits+'/'+games.length:'—')+'</div></div>'+
   '<div style="'+tileCss+'"><div style="'+kCss+'">Vs opponent</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+(oppList.length?oHits+'/'+oppList.length:'—')+'</div></div></div>'+
@@ -10821,6 +11231,76 @@ def _nba_coach_dd_rows(dd_rows, count=10):
         })
     return out[:max(1, min(int(count or 10), 10))]
 
+
+def _nba_coach_bo_rows(bo_rows, side, count=10):
+    """Blowout Coach preset (Overs or Unders): the section's Top 10 for that
+    side, genuine standard line and price (-1000 or longer), one per player."""
+    out = []
+    for r in bo_rows or []:
+        if r.get("pick") != side or r.get("is_overflow"):
+            continue
+        odds = _nba_hc_price(r.get("odds"))
+        implied = _nba_coach_implied(odds) if odds is not None else None
+        if implied is None or r.get("line") is None:
+            continue
+        model = float(r.get("app_probability") or 0) / 100.0
+        pb = float(r.get("blowout_prob") or 0)
+        role = "starter" if r.get("role") == "STARTER" else "backup"
+        swing = float(r.get("min_swing") or 0)
+        out.append({
+            "player": r.get("player", ""), "team": r.get("team", ""), "stat": r.get("stat"),
+            "category": r.get("stat_label") or _NBA_STAT_LABEL.get(r.get("stat"), r.get("stat")),
+            "bo_category": r.get("category") or ("Blowout Overs" if side == "OVER" else "Blowout Unders"),
+            "side": side, "line": r.get("line"), "odds": odds,
+            "model_probability": round(model, 5), "implied_probability": implied,
+            "edge": round(model - implied, 5), "coach_edge": round((model - implied) * 100, 2),
+            "book": r.get("book") or "", "source": r.get("book") or "", "alternate": False,
+            "blowout": True, "venue": r.get("venue"), "opp": r.get("opp") or "",
+            "opp_venue": r.get("venue") or "", "tipoff": r.get("tipoff") or "",
+            "event_id": r.get("event_id") or "", "matchup": r.get("matchup") or "",
+            "bo_role": r.get("role"), "bo_team_role": r.get("team_role"), "_board_mpg": r.get("mpg"),
+            "bo_mpg": r.get("mpg"), "bo_min_blowout": r.get("min_blowout"), "bo_min_other": r.get("min_other"),
+            "bo_min_swing": r.get("min_swing"), "bo_exp_min": r.get("exp_min"),
+            "bo_games": r.get("bo_games"), "bo_other_games": r.get("other_games"), "bo_seasons": r.get("seasons"),
+            "bo_hits": r.get("bo_hits"), "bo_total": r.get("bo_total"),
+            "bo_other_hits": r.get("other_hits"), "bo_other_total": r.get("other_total"),
+            "bo_avg": r.get("bo_avg"), "bo_other_avg": r.get("other_avg"), "bo_proj": r.get("proj"),
+            "bo_history": r.get("bo_history") or [], "bo_prob": r.get("blowout_prob"),
+            "bo_game_score": r.get("game_score"), "bo_strong": r.get("strong"), "bo_weak": r.get("weak"),
+            "bo_strong_spread": r.get("strong_spread"),
+            "game_log": [h.get("v") for h in (r.get("bo_history") or [])],
+            "opponent_history": "—",
+            "selection_reason": (
+                f"Blowout spot: {r.get('strong')} vs {r.get('weak')} (Blowout Score {r.get('game_score')}, "
+                f"{pb:.0f}% blowout chance from both teams' last 5 at today's venue). As a {role} his minutes "
+                f"{'drop' if swing < 0 else 'rise'} {abs(swing):.1f} in blowouts ({r.get('min_blowout')} vs "
+                f"{r.get('min_other')} in other games). {side.title()} {r.get('line')} hit in "
+                f"{r.get('bo_hits')}/{r.get('bo_total')} of his blowout games and "
+                f"{r.get('other_hits')}/{r.get('other_total')} of his other games. Projection "
+                f"{r.get('proj')} on {r.get('exp_min')} expected minutes. Blowout Prob = "
+                f"{pb:.0f}% x blowout hit rate + {100 - pb:.0f}% x other-game hit rate = {model*100:.0f}%. "
+                f"No edge filter."),
+        })
+    return out[:max(1, min(int(count or 10), 10))]
+
+
+def _nba_coach_bo_message(rows, side, games):
+    n_games = len(games or [])
+    if not n_games:
+        return ("No blowout spot on this slate: no game has a strong team (win % .150+ better) whose last 5 at "
+                "today's venue include 3+ wins by 15+, or a weak team whose last 5 at its venue include 3+ losses by 15+.")
+    if not rows:
+        return (f"{n_games} blowout-spot game(s) found, but no "
+                + ("backup on the team that usually gets blown out gains 2+ minutes in blowouts and clears his Over"
+                   if side == "OVER" else "starter loses 2+ minutes in blowouts and stays under his line")
+                + " in 60%+ of his blowout games with a genuine book price.")
+    who = ("backups on the team that usually gets blown out (minutes rise in blowouts)" if side == "OVER"
+           else "starters on either team (minutes drop in blowouts)")
+    return (f"Blowout {'Overs' if side == 'OVER' else 'Unders'} Top {len(rows)} from {n_games} blowout-spot game(s): "
+            f"{who}, side hit in 60%+ of their own blowout games, projection on the right side of the line, "
+            f"genuine standard line and price, one play per player. Blowout Prob = P(blowout) x blowout-game hit rate "
+            f"+ (1 - P(blowout)) x other-game hit rate. No edge filter.")
+
 @app.post("/api/nba/coach-edge")
 async def nba_coach_edge(request: Request):
     if not get_user(request):
@@ -10846,6 +11326,19 @@ async def nba_coach_edge(request: Request):
                 "message": (f"Double Double Top {len(rows)}: double-double in 60%+ of the last 5 games at "
                             f"today's venue (home/away) and 60%+ of the last 5 vs today's opponent (3+ games "
                             f"each), genuine Yes price, ranked by DD Prob. No edge filter.")}
+    if mode in ("blowout_over", "blowout_under"):
+        board = await asyncio.to_thread(_nba_coach_board, ds)
+        if not board:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=404, detail="No saved NBA run for this date yet. Run picks once for this date; after that Coach reads the saved run.")
+        if not isinstance(board.get("blowout"), list):
+            return {"date": ds, "results": [], "blowout_games": [],
+                    "message": "This saved run predates the Blowout section. Run picks again to build it."}
+        bo_side = "OVER" if mode == "blowout_over" else "UNDER"
+        rows = _nba_coach_bo_rows(board.get("blowout"), bo_side, min(10, int(body.get("count", 10) or 10)))
+        bo_games = board.get("blowout_games") or []
+        return {"date": ds, "results": rows, "blowout_games": bo_games,
+                "message": _nba_coach_bo_message(rows, bo_side, bo_games)}
     if mode in ("true_prob", "true_prob_value"):
         tpf_value = mode == "true_prob_value"
         board = await asyncio.to_thread(_nba_coach_board, ds)
@@ -11121,6 +11614,10 @@ def _nba_coach_build_presets(date_str, result, alternate):
     if isinstance(result.get("double_double"), list):
         presets["Double Double"] = [{**p, "preset": "Double Double", "captured_date": date_str}
                                     for p in _nba_coach_dd_rows(result.get("double_double"), 10)]
+    if isinstance(result.get("blowout"), list):
+        for bo_label, bo_side in (("Blowout Overs", "OVER"), ("Blowout Unders", "UNDER")):
+            presets[bo_label] = [{**p, "preset": bo_label, "captured_date": date_str}
+                                 for p in _nba_coach_bo_rows(result.get("blowout"), bo_side, 10)]
     presets["Best Player Probs"] = [{**p, "preset": "Best Player Probs", "captured_date": date_str}
                                     for p in _nba_coach_true_prob_rows(standard, alternate or [],
                                                                        result.get("funnel_dvp"), 10)]
@@ -11143,7 +11640,7 @@ def _nba_coach_build_presets(date_str, result, alternate):
             if g.get(k) and g.get("tipoff"):
                 tip_by_team[str(g[k]).upper()] = g["tipoff"]
     for r in ((result.get("all_picks") or []) + standard + (result.get("hot_cold") or [])
-              + (result.get("double_double") or [])):
+              + (result.get("double_double") or []) + (result.get("blowout") or [])):
         name = _nba_name_key(r.get("player") or r.get("name"))
         if name and r.get("tipoff") and name not in tip_by_player:
             tip_by_player[name] = r["tipoff"]
@@ -12155,7 +12652,7 @@ def _nba_gp_build_lock():
     return _NBA_GP_BUILD_LOCK
 
 
-async def _nba_gp_team_games(client, team_id, season, stype, sem):
+async def _nba_gp_team_games(client, team_id, season, stype, sem, check=True):
     """Completed games for one team/season/type (compact, cached)."""
     key = f"tg:{team_id}:{season}:{stype}"
     done = int(season) < _nba_current_espn_season()
@@ -12171,10 +12668,12 @@ async def _nba_gp_team_games(client, team_id, season, stype, sem):
             pass
     data = None
     for attempt in range(2):
-        _nba_gp_check_run()
+        if check:
+            _nba_gp_check_run()
         try:
             async with sem:
-                _nba_gp_check_run()
+                if check:
+                    _nba_gp_check_run()
                 r = await client.get(f"{_NBA_GP_ESPN}/teams/{team_id}/schedule",
                                      params={"season": season, "seasontype": stype})
             if r.status_code == 200:
