@@ -1113,7 +1113,7 @@ async def _nba_injury_refresh_board(ds, board):
     return _nba_injury_filter_board(board, data)
 
 
-async def _nba_starter_out_map(today_str, games, rosters, logs_by_player, log):
+async def _nba_starter_out_map(today_str, games, rosters, logs_by_player, log, lined_names=None):
     """{backup player_id: bump info} for today's Out/Doubtful starters."""
     try:
         inj, failed = await asyncio.wait_for(_nba_so_injuries(games), timeout=20)
@@ -1126,11 +1126,15 @@ async def _nba_starter_out_map(today_str, games, rosters, logs_by_player, log):
     for g in games:
         abbr[str(g["home_id"])] = g["home"]
         abbr[str(g["away_id"])] = g["away"]
+    _lined = set(lined_names or ())
     outs = []   # (team_id, team, injury row)
     for tid, rows in inj.items():
         for r in rows:
             st = str(r.get("status") or "").lower()
             if r.get("id") and any(k in st for k in _NBA_SO_STATUSES):
+                if _lined and _nn(str(r.get("name") or "")) in _lined:
+                    log.append(f"Starter-out check: ignored stale ESPN {r.get('status')} for {r.get('name')} (active live book lines posted)")
+                    continue
                 outs.append((tid, abbr.get(tid, ""), r))
     if not outs:
         return {}
@@ -1262,7 +1266,7 @@ def _nba_star_list_sync(today_str, rows):
     return (doc or {}).get("players") or []
 
 
-async def _nba_star_out_map(today_str, games, rosters, logs_by_player, log, board_rows):
+async def _nba_star_out_map(today_str, games, rosters, logs_by_player, log, board_rows, lined_names=None):
     """{teammate player_id: star-out info} for today's Out/Doubtful Top 30 scorers."""
     try:
         inj, failed = await asyncio.wait_for(_nba_so_injuries(games), timeout=20)
@@ -1273,11 +1277,15 @@ async def _nba_star_out_map(today_str, games, rosters, logs_by_player, log, boar
     for g in games:
         abbr[str(g["home_id"])] = g["home"]
         abbr[str(g["away_id"])] = g["away"]
+    _lined = set(lined_names or ())
     outs = []
     for tid, rows in inj.items():
         for r in rows:
             st = str(r.get("status") or "").lower()
             if r.get("id") and any(k in st for k in _NBA_SO_STATUSES):
+                if _lined and _nn(str(r.get("name") or "")) in _lined:
+                    log.append(f"Star-out check: ignored stale ESPN {r.get('status')} for {r.get('name')} (active live book lines posted)")
+                    continue
                 outs.append((str(tid), abbr.get(str(tid), ""), r))
     if not outs:
         return {}
@@ -5739,12 +5747,15 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
             for g in games:
                 _tip_by_tid[str(g['home_id'])] = g.get('tipoff')
                 _tip_by_tid[str(g['away_id'])] = g.get('tipoff')
+            _lined_live_names = {nk for (nk, _st), q in dk_lookup.items()
+                                 if nk and (q.get("over_odds") or q.get("under_odds"))}
             _removed = 0
             for tid in list(rosters):
                 if _nba_inj_started(_tip_by_tid.get(str(tid))):
                     continue
                 keep = [p for p in rosters[tid]
-                        if not _nba_inj_hit(_inj, p.get('id'), p.get('name'), tid_to_abbr.get(tid, ''))]
+                        if _nn(p.get("name") or "") in _lined_live_names
+                        or not _nba_inj_hit(_inj, p.get('id'), p.get('name'), tid_to_abbr.get(tid, ''))]
                 _removed += len(rosters[tid]) - len(keep)
                 rosters[tid] = keep
             log.append(f"Injury report: {_removed} injured/not-playing players removed from today's picks")
@@ -6153,9 +6164,11 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
     log.append(f"Props: {len(props_picks)} picks")
     # Starter out -> backup bump (live only): stamps rows before every
     # True Prob consumer (boards, Coach, Edge, Hot/Cold, Funnels) reads them.
+    _lined_live_names = {nk for (nk, _st), q in dk_lookup.items()
+                         if nk and (q.get("over_odds") or q.get("under_odds"))}
     if not historical_replay:
         try:
-            _so_map = await _nba_starter_out_map(today_str, games, rosters, logs_by_player, log)
+            _so_map = await _nba_starter_out_map(today_str, games, rosters, logs_by_player, log, lined_names=_lined_live_names)
             if _so_map:
                 for _grp in (picks, props_picks, props_nopick):
                     _nba_so_apply(_grp, _so_map, logs_by_player, today_str)
@@ -6167,7 +6180,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
     if not historical_replay:
         try:
             _star_map = await _nba_star_out_map(today_str, games, rosters, logs_by_player, log,
-                                                props_picks + props_nopick)
+                                                props_picks + props_nopick, lined_names=_lined_live_names)
             if _star_map:
                 for _grp in (picks, props_picks, props_nopick):
                     _nba_star_apply(_grp, _star_map)
