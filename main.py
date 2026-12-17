@@ -4021,8 +4021,8 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
                     print(f'[OddsAPI] props {r2.status_code} for {ev.get("home_team","?")} game: {r2.text[:150]}')
                     continue
                 data = r2.json()
-                seen = set()
-                seen_alternates = set()
+                seen = {}
+                seen_alternates = {}
                 _books = sorted(data.get('bookmakers', []) or [],
                                 key=lambda b: _NBA_BOOK_PRIORITY.get(b.get('key', ''), 999))
                 for book in _books:
@@ -4075,8 +4075,7 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
                             target = alternate_props if is_alternate else props
                             target_seen = seen_alternates if is_alternate else seen
                             if key not in target_seen:
-                                target_seen.add(key)
-                                target.append({
+                                row = {
                                     'player': player, 'stat': stat, 'line': d['line'],
                                     'odds': d.get('over_odds', ''),
                                     'over_odds': d.get('over_odds', ''),
@@ -4088,7 +4087,23 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
                                     'away': data.get('away_team', ''),
                                     'source_market': market_key,
                                     'is_alternate': is_alternate,
-                                })
+                                }
+                                target_seen[key] = row
+                                target.append(row)
+                            else:
+                                # Prefer a complete two-way book (both Over and Under at the
+                                # same line) over an earlier Over-only book (e.g. DK/FD posting
+                                # Blocks/Steals Over 0.5 only while BET99/BetRivers post both).
+                                prev = target_seen[key]
+                                if (not prev.get('under_odds')
+                                        and d.get('over_odds') and d.get('under_odds')
+                                        and abs(float(d['line']) - float(prev['line'])) < 1e-6):
+                                    prev['odds'] = d['over_odds']
+                                    prev['over_odds'] = d['over_odds']
+                                    prev['under_odds'] = d['under_odds']
+                                    prev['bookmaker'] = book.get('key', '')
+                                    prev['bookmaker_label'] = (
+                                        book.get('title') or book.get('key', ''))
                     # check all bookmakers for best coverage
     except Exception as e:
         print(f'[OddsAPI] error: {e}')
