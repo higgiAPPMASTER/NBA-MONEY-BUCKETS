@@ -19174,7 +19174,7 @@ def _r30_filter_boards_by_book(boards: dict, book: str, month="", dow="", slate=
 
 
 def _r30_by_book(book: str, mode: str, size: int, month: str = "", dow: str = "",
-                 slate: str = "", refresh: bool = False) -> dict:
+                 slate: str = "", refresh: bool = False, want_all: bool = False) -> dict:
     b = str(book or "all_canada").strip().lower()
     if b not in _R30_CA_BOOK_LABELS:
         b = "all_canada"
@@ -19207,14 +19207,14 @@ def _r30_by_book(book: str, mode: str, size: int, month: str = "", dow: str = ""
                 if any_ca or _r30_book_match(p.get("book"), "all_canada"):
                     bcounts["all_canada"] += 1
     fboards = _r30_filter_boards_by_book(boards, b, month, dow, slate, counts, bq)
-    min_n = 1 if (b != "all_canada" or month or dow or slate) else None
+    min_n = 1 if (month or dow or slate) else None
     if mode == "mix":
-        g1 = _r30_report(fboards, size, False, min_n=min_n, start_rank=1)
-        g2 = _r30_report(fboards, size, False, min_n=min_n, start_rank=2)
-        groups = _r30_mix_groups(g1, g2)
+        g1 = _r30_report(fboards, size, False, min_n=min_n, start_rank=1, want_all=want_all)
+        g2 = _r30_report(fboards, size, False, min_n=min_n, start_rank=2, want_all=want_all)
+        groups = _r30_mix_groups(g1, g2, cap=0 if want_all else 30)
     else:
         groups = _r30_report(fboards, size, mode == "full", min_n=min_n,
-                             start_rank=2 if mode == "top2" else 1)
+                             start_rank=2 if mode == "top2" else 1, want_all=want_all)
     books_meta = [{"id": k, "label": lbl, "count": bcounts.get(k, 0)} for k, lbl in _R30_CA_BOOKS]
     return {
         "mode": mode, "size": size, "month": month, "dow": dow, "slate": slate,
@@ -19228,7 +19228,8 @@ def _r30_by_book(book: str, mode: str, size: int, month: str = "", dow: str = ""
 
 @app.get("/api/top30-roi/by-book")
 async def roi30_by_book(book: str = "all_canada", mode: str = "top", size: int = 1,
-                        month: str = "", dow: str = "", slate: str = "", refresh: bool = False):
+                        month: str = "", dow: str = "", slate: str = "", refresh: bool = False,
+                        want_all: bool = False):
     month = _roi_require_month(month)
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
@@ -19236,7 +19237,7 @@ async def roi30_by_book(book: str = "all_canada", mode: str = "top", size: int =
     if mode not in ("top", "top2", "mix", "full") or size not in _R30_SIZES:
         return _JR({"detail": "Choose Top Picks or Full Category and a size from 1 to 5."}, status_code=400)
     try:
-        payload = await asyncio.to_thread(_r30_by_book, book, mode, size, month, dow, slate, refresh)
+        payload = await asyncio.to_thread(_r30_by_book, book, mode, size, month, dow, slate, refresh, want_all)
         return _JR(payload, headers={"Cache-Control": "no-store"})
     except Exception as exc:
         import traceback as _tb_r30b
@@ -19769,7 +19770,7 @@ window.r30Book=function(b){if(SETTLING)return;BOOK=b||'all_canada';r30Load();};
 function renderBookBar(books){var bar=el('r30BookBar');if(!bar)return;if(VIEW!=='books'){bar.style.display='none';return;}bar.style.display='';var list=books&&books.length?books:[{id:'all_canada',label:'All Canada Books',count:null},{id:'draftkings',label:'DraftKings',count:null},{id:'fanduel',label:'FanDuel',count:null},{id:'betmgm',label:'BetMGM',count:null},{id:'caesars',label:'Caesars',count:null},{id:'betrivers',label:'BetRivers',count:null},{id:'bet365',label:'bet365',count:null},{id:'thescore',label:'theScore Bet',count:null},{id:'bet99',label:'Bet99',count:null},{id:'ballybet',label:'Bally Bet',count:null}];bar.innerHTML=list.map(function(x){return '<button type="button" class="'+(x.id===BOOK?'on':'')+'" onclick="r30Book(\''+esc(x.id)+'\')">'+esc(x.label)+(x.count!=null?' <span style="opacity:.75;font-size:11px">('+x.count+')</span>':'')+'</button>';}).join('');}
 function rate(v){return v==null?'—':Number(v).toFixed(1)+'%';}
 function spEndpoint(refresh){return '/api/top30-roi/slates?mode='+MODE+'&size='+SIZE+'&month='+encodeURIComponent(MONTH)+'&dow='+encodeURIComponent(DOW)+(refresh?'&refresh=true':'');}
-function spSyncView(){if(el('r30FindRow')){el('r30FindRow').style.display=VIEW==='rank'?'':'none';el('r30FindOut').style.display=VIEW==='rank'?'':'none';}if(el('r30BookBar')){el('r30BookBar').style.display=VIEW==='books'?'':'none';if(VIEW==='books'&&!el('r30BookBar').innerHTML)renderBookBar();}el('r30ViewRank').classList.toggle('on',VIEW==='rank');el('r30ViewSplit').classList.toggle('on',VIEW==='splits');if(el('r30ViewBooks'))el('r30ViewBooks').classList.toggle('on',VIEW==='books');el('r30Title').textContent=VIEW==='splits'?'Big vs Small Nights ROI':(VIEW==='books'?'Top 30 ROI — By Sportsbook (Canada)':'Top 30 ROI Categories');}
+function spSyncView(){var showFind=(VIEW==='rank'||VIEW==='books');if(el('r30FindRow')){el('r30FindRow').style.display=showFind?'':'none';el('r30FindOut').style.display=showFind?'':'none';}if(el('r30BookBar')){el('r30BookBar').style.display=VIEW==='books'?'':'none';if(VIEW==='books'&&!el('r30BookBar').innerHTML)renderBookBar();}el('r30ViewRank').classList.toggle('on',VIEW==='rank');el('r30ViewSplit').classList.toggle('on',VIEW==='splits');if(el('r30ViewBooks'))el('r30ViewBooks').classList.toggle('on',VIEW==='books');el('r30Title').textContent=VIEW==='splits'?'Big vs Small Nights ROI':(VIEW==='books'?'Top 30 ROI — By Sportsbook (Canada)':'Top 30 ROI Categories');}
 window.r30View=function(v){if(SETTLING)return;VIEW=v;spSyncView();r30Load();};
 window.openSlateSplits=function(){VIEW='splits';spSyncView();window.openRoi30();};
 window.r30Sp=function(kind,v){if(kind==='night')SPNIGHT=v;else if(kind==='sort')SPSORT=v;else if(kind==='min')SPMIN=v;else SPSHOW=v;if(LAST&&VIEW==='splits')renderSplits(LAST);};
@@ -19845,8 +19846,8 @@ function showDetail(d){var h='<div class="r30-detail"><button type="button" oncl
 window.r30CloseDetail=function(){FOCUS=null;el('r30Detail').innerHTML='';};
 el('r30Body').addEventListener('click',function(e){var sp=e.target.closest('[data-sp-k]');if(sp&&LAST&&VIEW==='splits'){var sg=LAST.groups[Number(sp.dataset.spG)],sc=sg&&sg.categories[Number(sp.dataset.spC)];if(!sc)return;var sk=sp.getAttribute('data-sp-k'),sn=(LAST.slates||[]).filter(function(x){return x[0]===sk;})[0];var _spst=(sc.buckets||{})[sk];openRoiCat({keys:sc.keys,size:SIZE,method:(MODE==='mix'?(_spst&&_spst.start_rank===2?'top2':'top'):MODE),month:MONTH,dow:DOW,slate:sk,stake:amount(),title:sc.board,sub:(LAST.groups.length>1?sg.label+' \u00b7 ':'')+sc.section+' \u00b7 '+sc.side+(sc.system?' \u00b7 System '+sc.system:'')+(sn&&sk?' \u00b7 '+sn[1]:'')});return;}var s=e.target.closest('[data-r30-sort]');if(s){R30SORT=s.getAttribute('data-r30-sort');if(LAST&&VIEW==='splits'){renderSplits(LAST);return;}if(LAST){render(LAST);if(FOCUS)showDetail(FOCUS);}return;}var b=e.target.closest('[data-r30-cat]');if(!b||!LAST)return;var c=LAST.groups[Number(b.dataset.r30Group)].categories[Number(b.dataset.r30Cat)];if(!c)return;openRoiCat({keys:c.keys,size:SIZE,method:(MODE==='mix'?(c.start_rank===2?'top2':'top'):MODE),month:MONTH,dow:DOW,slate:SLATE,book:(VIEW==='books'?BOOK:''),stake:amount(),title:c.board,sub:(VIEW==='books'&&LAST.book_label?LAST.book_label+' only \u00b7 ':'')+(LAST.groups.length>1?LAST.groups[Number(b.dataset.r30Group)].label+' \u00b7 ':'')+c.section+' \u00b7 '+c.side+(c.system?' \u00b7 System '+c.system:'')});});
 var FIND=null,FINDKEY='',FINDSEQ=0,FINDPEND='';
-function findSig(){return [MODE,SIZE,MONTH,DOW,SLATE,(typeof window.mpaSystem==='function'?window.mpaSystem():'')].join('|');}
-function findUrl(){return '/api/top30-roi/lookup?mode='+MODE+'&size='+SIZE+'&month='+encodeURIComponent(MONTH)+'&dow='+encodeURIComponent(DOW)+'&slate='+encodeURIComponent(SLATE);}
+function findSig(){return [VIEW==='books'?'books:'+BOOK:'rank',MODE,SIZE,MONTH,DOW,SLATE,(typeof window.mpaSystem==='function'?window.mpaSystem():'')].join('|');}
+function findUrl(){return VIEW==='books'?(bookEndpoint(false)+'&want_all=true'):('/api/top30-roi/lookup?mode='+MODE+'&size='+SIZE+'&month='+encodeURIComponent(MONTH)+'&dow='+encodeURIComponent(DOW)+'&slate='+encodeURIComponent(SLATE));}
 function findName(c){return c.board+' · '+c.side+(c.system?' · System '+c.system:'')+' · '+c.section;}
 function findFill(){
   var s=el('r30FindSel');if(!s)return;
@@ -19868,7 +19869,7 @@ function findRender(){
   o.innerHTML='<div class="r30-detail"><button type="button" onclick="r30FindClear()">Close</button> <b>'+esc(head)+'</b>'+((FIND.groups||[]).length>1?' · '+esc(g.label):'')+'<div class="r30-scroll"><table class="r30-table"><thead>'+headers('Rank')+'</thead><tbody><tr><td>'+(c.rank!=null?c.rank:'—')+'</td><td><button type="button" class="r30-category" data-r30-find="'+i+'">'+esc(c.board)+r30MixBadge(FIND.mode,c.start_rank,FIND.size)+'</button><small>'+esc(c.section)+' · '+esc(c.side)+(c.system?' · System '+esc(c.system):'')+'</small><small>'+esc(c.first)+' to '+esc(c.last)+' · '+c.decided+' decided'+(c.skipped?' · '+c.skipped+' unpriced groups skipped':'')+'</small></td>'+summaryCells(c)+'</tr></tbody></table></div><p class="r30-note">Click the category name to see every day it was bet: date, players, odds, result and profit.</p></div>';
 }
 window.r30FindLoad=function(force){
-  if(VIEW!=='rank')return;var sig=findSig();
+  if(VIEW!=='rank'&&VIEW!=='books')return;var sig=findSig();
   if(!force&&FIND&&FIND.sig===sig)return;if(!force&&FINDPEND===sig)return;
   var id=++FINDSEQ;FINDPEND=sig;if(FIND&&FIND.sig!==sig)FIND=null;findFill();findRender();
   el('r30FindMsg').textContent='Loading every category for this view…';
@@ -19882,7 +19883,7 @@ function findAfter(force){if(FIND||FINDKEY||FINDPEND)r30FindLoad(!!force);}
 window.r30FindFilter=function(){r30FindLoad();findFill();};
 window.r30FindPick=function(v){var c=(v!==''&&FIND)?FIND.items[Number(v)]:null;FINDKEY=c&&c.keys?c.keys[0]:'';findRender();};
 window.r30FindClear=function(){FINDKEY='';var s=el('r30FindSel');if(s)s.value='';findRender();};
-el('r30FindOut').addEventListener('click',function(e){var b=e.target.closest('[data-r30-find]');if(!b||!FIND)return;var c=FIND.items[Number(b.getAttribute('data-r30-find'))];if(!c)return;openRoiCat({keys:c.keys,size:FIND.size,method:(FIND.mode==='mix'?(c.start_rank===2?'top2':'top'):FIND.mode),month:MONTH,dow:DOW,slate:SLATE,stake:amount(),title:c.board,sub:((FIND.groups||[]).length>1?c._g.label+' · ':'')+c.section+' · '+c.side+(c.system?' · System '+c.system:'')});});
+el('r30FindOut').addEventListener('click',function(e){var b=e.target.closest('[data-r30-find]');if(!b||!FIND)return;var c=FIND.items[Number(b.getAttribute('data-r30-find'))];if(!c)return;openRoiCat({keys:c.keys,size:FIND.size,method:(FIND.mode==='mix'?(c.start_rank===2?'top2':'top'):FIND.mode),month:MONTH,dow:DOW,slate:SLATE,book:(VIEW==='books'?BOOK:''),stake:amount(),title:c.board,sub:(VIEW==='books'&&FIND.book_label?FIND.book_label+' only · ':'')+((FIND.groups||[]).length>1?c._g.label+' · ':'')+c.section+' · '+c.side+(c.system?' · System '+c.system:'')});});
 window.r30Load=function(refresh,settle){
   if(SETTLING)return;
   var id=++SEQ,mode=MODE,size=SIZE,month=MONTH,dow=DOW,slate=SLATE,view=VIEW,book=BOOK,spl=VIEW==='splits',bk=VIEW==='books';
