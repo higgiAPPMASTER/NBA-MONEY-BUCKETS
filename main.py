@@ -9399,23 +9399,33 @@ NBA_COACH_HTML = r"""
   </div>
   <div class="ncx-panels">
     <div class="ncx-grid" data-ncx-panel="top">
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#38bdf8" onclick="nbaCoachPreset('safest')"><b class="ncx-t">Safest Bets</b><small>80%+ vs opponent H/A, moved to a safer line</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#a78bfa" onclick="nbaCoachPreset('positive edge')"><b class="ncx-t">Coach Edge</b><small>Biggest app-vs-book probability gap</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#38bdf8" onclick="nbaCoachPreset('safest')"><b class="ncx-t">Safest Bets · Top 10</b><small>80%+ vs opp H/A, then safer line</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#38bdf8" onclick="nbaCoachPreset('safest_over')"><b class="ncx-t">Safest Bets Over · Top 10</b><small>80%+ vs opp H/A, safer Over line</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#60a5fa" onclick="nbaCoachPreset('safest_under')"><b class="ncx-t">Safest Bets Under · Top 10</b><small>80%+ vs opp H/A, safer Under line</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#a78bfa" onclick="nbaCoachPreset('positive edge')"><b class="ncx-t">Coach Edge · Top 10</b><small>Biggest app-vs-book probability gap</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#a78bfa" onclick="nbaCoachPreset('positive edge over')"><b class="ncx-t">Coach Edge Over · Top 10</b><small>Biggest positive-edge Overs</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#c084fc" onclick="nbaCoachPreset('positive edge under')"><b class="ncx-t">Coach Edge Under · Top 10</b><small>Biggest positive-edge Unders</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('starter_out_over')"><b class="ncx-t">Starter Out Backups · Top 10 Over</b><small>Starter is out, his backup plays · Top 10 Overs, any market or odds</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('starter_out_under')"><b class="ncx-t">Starter Out Backups · Top 10 Under</b><small>Starter is out, his backup plays · Top 10 Unders, no Blocks or Steals</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('alternate_minus')"><b class="ncx-t">Best &#8722; Alternate Plays · Top 10</b><small>Safer alternate lines, minus odds</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#4ade80" onclick="nbaCoachPreset('alternate_plus')"><b class="ncx-t">Best + Alternate Plays · Top 10</b><small>Plus-money alternate lines with edge</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('alternate_minus')"><b class="ncx-t">Best &#8722; Alternate Plays · Top 10</b><small>Safer minus-odds alternate ladders</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('alternate_minus_over')"><b class="ncx-t">Best &#8722; Alternate Over · Top 10</b><small>Safer minus-odds alternate Overs</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#fb923c" onclick="nbaCoachPreset('alternate_minus_under')"><b class="ncx-t">Best &#8722; Alternate Under · Top 10</b><small>Safer minus-odds alternate Unders</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#4ade80" onclick="nbaCoachPreset('alternate_plus')"><b class="ncx-t">Best + Alternate Plays · Top 10</b><small>High-upside plus-money alternates</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#4ade80" onclick="nbaCoachPreset('alternate_plus_over')"><b class="ncx-t">Best + Alternate Over · Top 10</b><small>Plus-money alternate Overs with edge</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f87171" onclick="nbaCoachPreset('alternate_plus_under')"><b class="ncx-t">Best + Alternate Under · Top 10</b><small>Plus-money alternate Unders with edge</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="tp" hidden>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#14b8a6" onclick="nbaCoachPreset('true_prob')"><b class="ncx-t">&#127919; Best Player Probs · Top 10</b><small>-300 to -1000 favourites · True Prob beats the book · season AND matchup both clear the price</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22d3ee" onclick="nbaCoachPreset('true_prob_value')"><b class="ncx-t">&#127919; Best Player Probs -200 to +200 · Top 10</b><small>-200 to +200 only · same True Prob, matchup and defense rules</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#14b8a6" onclick="nbaCoachPreset('true_prob')"><b class="ncx-t">&#127919; Best Player Probs · Top 10</b><small>-300 to -1000 Combined · True Prob beats book</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('true_prob_over')"><b class="ncx-t">&#127919; Best Player Probs Over · Top 10</b><small>-300 to -1000 Overs only · True Prob beats book</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f87171" onclick="nbaCoachPreset('true_prob_under')"><b class="ncx-t">&#127919; Best Player Probs Under · Top 10</b><small>-300 to -1000 Unders only · True Prob beats book</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#06b6d4" onclick="nbaCoachPreset('true_prob_value')"><b class="ncx-t">&#127919; Best Player Probs -200 to +200 · Top 10</b><small>-200 to +200 Combined · True Prob beats book</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#4ade80" onclick="nbaCoachPreset('true_prob_value_over')"><b class="ncx-t">&#127919; Best Player Probs -200 to +200 Over · Top 10</b><small>-200 to +200 Overs only · True Prob beats book</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#fb7185" onclick="nbaCoachPreset('true_prob_value_under')"><b class="ncx-t">&#127919; Best Player Probs -200 to +200 Under · Top 10</b><small>-200 to +200 Unders only · True Prob beats book</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="star" hidden>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#fbbf24" onclick="nbaCoachPreset('star_players')"><b class="ncx-t">&#11088; Star Players · Top 10</b><small>Top 30 scorers this season · each star&#39;s best play tonight · ranked by True Prob · no edge filter</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#fbbf24" onclick="nbaCoachPreset('star_players')"><b class="ncx-t">&#11088; Star Players · Top 10</b><small>Top 30 scorers · best play · ranked by True Prob</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#fbbf24" onclick="nbaCoachPreset('star_players_over')"><b class="ncx-t">&#11088; Star Players Over · Top 10</b><small>Top 30 scorers · best Over play · ranked by True Prob</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('star_players_under')"><b class="ncx-t">&#11088; Star Players Under · Top 10</b><small>Top 30 scorers · best Under play · ranked by True Prob</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="dd" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#eab308" onclick="nbaCoachPreset('double_double')"><b class="ncx-t">&#9996;&#65039; Double Double · Top 10</b><small>DD in 60%+ of last 5 home/away AND last 5 vs today&#39;s opponent</small></button>
@@ -9631,6 +9641,16 @@ document.addEventListener('click',function(e){
 function nbaCoachPreset(q){
  var labels={
   safest:'What are the safest NBA bets?',
+  safest_over:'Safest Bets Over — Top 10',
+  safest_under:'Safest Bets Under — Top 10',
+  'positive edge over':'Coach Edge Over — Top 10',
+  'positive edge under':'Coach Edge Under — Top 10',
+  alternate_minus_over:'Best - Alternate Over — Top 10',
+  alternate_minus_under:'Best - Alternate Under — Top 10',
+  alternate_plus_over:'Best + Alternate Over — Top 10',
+  alternate_plus_under:'Best + Alternate Under — Top 10',
+  star_players_over:'Star Players Over — Top 10',
+  star_players_under:'Star Players Under — Top 10',
   'positive edge':'What are the best NBA Coach Edge plays?',
   starter_out:'Which backups step in for an injured starter today? — Top 10',
   starter_out_over:'Which backups step in for an injured starter today? — Top 10 Over',
@@ -9691,7 +9711,9 @@ function nbaCoachPreset(q){
  }
  var input=document.getElementById('nbaCoachQuery');
  if(input)input.value=labels[q]||q;
- var _dm={alternate_minus:1,alternate_plus:1,safest:1,starter_out:1,starter_out_over:1,starter_out_under:1,double_double:1,true_prob:1,true_prob_over:1,true_prob_under:1,true_prob_value:1,true_prob_value_over:1,true_prob_value_under:1,star_players:1,blowout_over:1,blowout_under:1,b2b_under:1,rest_over:1,shootout_over:1,grinder_under:1,usage_spike_over:1,turnovers_over:1,turnovers_under:1};
+ var _altSide={alternate_minus_over:['alternate_minus','best minus alternate plays over'],alternate_minus_under:['alternate_minus','best minus alternate plays under'],alternate_plus_over:['alternate_plus','best plus alternate plays over'],alternate_plus_under:['alternate_plus','best plus alternate plays under']};
+ if(_altSide[q]){var _inp=document.getElementById('nbaCoachInput');if(_inp)_inp.value=_altSide[q][1];nbaCoachSearch(_altSide[q][0],labels[q]||q);return;}
+ var _dm={alternate_minus:1,alternate_plus:1,safest:1,safest_over:1,safest_under:1,starter_out:1,starter_out_over:1,starter_out_under:1,double_double:1,true_prob:1,true_prob_over:1,true_prob_under:1,true_prob_value:1,true_prob_value_over:1,true_prob_value_under:1,star_players:1,star_players_over:1,star_players_under:1,blowout_over:1,blowout_under:1,b2b_under:1,rest_over:1,shootout_over:1,grinder_under:1,usage_spike_over:1,turnovers_over:1,turnovers_under:1};
  nbaCoachSearch(formModes[q]||(_dm[q]?q:'all'),labels[q]||q);
 }
 function _nbaPerfectParlayCommit(html){
@@ -10008,7 +10030,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
       box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.')+'</div>'+'';
       box.style.display='block';return;
     }
-    var isSafe=mode==='safest', isSo=mode==='starter_out'||mode==='starter_out_over'||mode==='starter_out_under', isDd=mode==='double_double', isTpf=mode==='true_prob'||mode==='true_prob_over'||mode==='true_prob_under'||mode==='true_prob_value'||mode==='true_prob_value_over'||mode==='true_prob_value_under', isBo=mode==='blowout_over'||mode==='blowout_under', isSit=(mode==='b2b_under'||mode==='rest_over'||mode==='shootout_over'||mode==='grinder_under'||mode==='usage_spike_over'||mode==='turnovers_over'||mode==='turnovers_under');
+    var isSafe=(mode==='safest'||mode==='safest_over'||mode==='safest_under'), isSo=mode==='starter_out'||mode==='starter_out_over'||mode==='starter_out_under', isDd=mode==='double_double', isTpf=mode==='true_prob'||mode==='true_prob_over'||mode==='true_prob_under'||mode==='true_prob_value'||mode==='true_prob_value_over'||mode==='true_prob_value_under', isBo=mode==='blowout_over'||mode==='blowout_under', isSit=(mode==='b2b_under'||mode==='rest_over'||mode==='shootout_over'||mode==='grinder_under'||mode==='usage_spike_over'||mode==='turnovers_over'||mode==='turnovers_under');
     var rows=__nbaCoachRows.map(function(x,i){
       var noEdge=x.edge==null,e=Number(x.edge*100),moved=x.base_line!=null&&Number(x.base_line)!==Number(x.line);
       var formTxt=x.form_category?'<br><span style="color:'+(x.form==='HOT'?'#fb923c':'#7dd3fc')+';font-size:.6rem;font-weight:900">'+_nbaEsc(x.form_category)+(x.double_cold?' · DOUBLE COLD':'')+(x.double_hot?' · DOUBLE HOT':'')+' · '+_nbaEsc(String(x.recent_hits))+'/'+_nbaEsc(String(x.recent_total))+' L5</span>':'';
@@ -11130,7 +11152,7 @@ def _nba_coach_source(row):
 
 _NBA_SAFEST_MIN_RATE = 0.80
 
-def _nba_coach_safest_rows(standard, alternate, count=10, no_under_names=None):
+def _nba_coach_safest_rows(standard, alternate, count=10, no_under_names=None, side_filter=None):
     """Safest Bets: 80%+ vs today's opponent at this venue, then the safer line.
 
     A side qualifies when the player's H/A history against today's opponent
@@ -11171,7 +11193,8 @@ def _nba_coach_safest_rows(standard, alternate, count=10, no_under_names=None):
         if not name or not vals:
             continue
         n = len(vals)
-        for side in ("OVER", "UNDER"):
+        sf = str(side_filter or "").upper() or None
+        for side in ((sf,) if sf else ("OVER", "UNDER")):
             if side == "UNDER" and _nn(name) in no_under:
                 continue
             hit = (lambda v, ln: v > ln) if side == "OVER" else (lambda v, ln: v < ln)
@@ -11593,7 +11616,7 @@ def _nba_top_scorers(ds, standard=None):
     return {"date": today, "season": season, "source": "board", "players": players}
 
 
-def _nba_coach_star_rows(standard, stars, count=10, no_under_names=None):
+def _nba_coach_star_rows(standard, stars, count=10, no_under_names=None, side_filter=None):
     """Star Players: each Top 30 scorer's single best standard-line play
     tonight (any market/side, genuine price -1000 or longer), ranked by
     True Prob. No edge gate. One play per player, Top 10."""
@@ -11613,7 +11636,8 @@ def _nba_coach_star_rows(standard, stars, count=10, no_under_names=None):
         star = by_id.get(str(r.get("player_id") or "")) or by_name.get(_nn(name))
         if not star:
             continue
-        for side in ("OVER", "UNDER"):
+        sf = str(side_filter or "").upper() or None
+        for side in ((sf,) if sf else ("OVER", "UNDER")):
             if side == "UNDER" and _nn(name) in no_under:
                 continue
             odds = r.get("dk_over_odds") if side == "OVER" else r.get("dk_under_odds")
@@ -11663,6 +11687,10 @@ def _nba_coach_star_rows(standard, stars, count=10, no_under_names=None):
 
 
 def _nba_coach_rows(standard, alternate, query="", mode="all", count=100, no_under_names=None):
+    if mode == "safest_over":
+        return _nba_coach_safest_rows(standard, alternate, count, no_under_names, side_filter="OVER")
+    if mode == "safest_under":
+        return _nba_coach_safest_rows(standard, alternate, count, no_under_names, side_filter="UNDER")
     if mode == "safest":
         return _nba_coach_safest_rows(standard, alternate, count, no_under_names)
     if mode == "starter_out_over":
@@ -12172,7 +12200,8 @@ async def nba_coach_edge(request: Request):
         if not board.get("funnel_dvp"):
             msg += " Team-defense data was not ready on this run, so the defense check was skipped."
         return {"date": ds, "results": rows, "message": msg}
-    if mode == "star_players":
+    if mode in ("star_players", "star_players_over", "star_players_under"):
+        star_side = ("OVER" if mode == "star_players_over" else ("UNDER" if mode == "star_players_under" else None))
         board = await asyncio.to_thread(_nba_coach_board, ds)
         if not board:
             from fastapi import HTTPException
@@ -12181,7 +12210,7 @@ async def nba_coach_edge(request: Request):
         sdoc = await asyncio.to_thread(_nba_top_scorers, ds, std_rows)
         stars = sdoc.get("players") or []
         rows = _nba_coach_star_rows(std_rows, stars, min(10, int(body.get("count", 10) or 10)),
-                                    _nba_low_min_names(std_rows))
+                                    _nba_low_min_names(std_rows), side_filter=star_side)
         src = ("ESPN season stats, 5+ games" if sdoc.get("source") == "espn"
                else "season points on tonight's board (ESPN season stats were unavailable)")
         if not rows:
@@ -12331,7 +12360,11 @@ _NBA_COACH_LEDGER_CAT = "__coach_ledger__"
 _NBA_COACH_DETAIL_CAT = "__coach_detail__"
 _NBA_COACH_PRESETS = (
     ("Safest bets", "safest", "safest"),
+    ("Safest bets OVER", "safest over", "safest_over"),
+    ("Safest bets UNDER", "safest under", "safest_under"),
     ("Positive Coach Edge", "positive edge", "all"),
+    ("Positive Coach Edge OVER", "positive edge over", "all"),
+    ("Positive Coach Edge UNDER", "positive edge under", "all"),
     ("Starter Out Backups OVER", "starter out backups over", "starter_out_over"),
     ("Starter Out Backups UNDER", "starter out backups under", "starter_out_under"),
     ("Points OVER", "points over", "standard"),
@@ -12355,7 +12388,11 @@ _NBA_COACH_PRESETS = (
     ("Steals OVER", "steals over", "standard"),
     ("Steals UNDER", "steals under", "standard"),
     ("Best - Alternate Plays", "best minus alternate plays", "alternate_minus"),
+    ("Best - Alternate Plays OVER", "best minus alternate plays over", "alternate_minus"),
+    ("Best - Alternate Plays UNDER", "best minus alternate plays under", "alternate_minus"),
     ("Best + Alternate Plays", "best plus alternate plays", "alternate_plus"),
+    ("Best + Alternate Plays OVER", "best plus alternate plays over", "alternate_plus"),
+    ("Best + Alternate Plays UNDER", "best plus alternate plays under", "alternate_plus"),
 )
 _NBA_COACH_STAKE = 20.0
 _NBA_COACH_CAPTURE_LOCK = _nba_th.Lock()
@@ -12397,7 +12434,7 @@ def _nba_coach_build_presets(date_str, result, alternate):
     standard = (result.get("props_picks") or []) + (result.get("props_nopick") or [])
     presets = {}
     for label, query, mode in _NBA_COACH_PRESETS:
-        source_mode = (mode if mode in ("alternate", "alternate_minus", "alternate_plus", "safest", "starter_out", "starter_out_over", "starter_out_under")
+        source_mode = (mode if mode in ("alternate", "alternate_minus", "alternate_plus", "safest", "safest_over", "safest_under", "starter_out", "starter_out_over", "starter_out_under")
                        else ("standard" if mode == "standard" else "all"))
         if source_mode.startswith("alternate") and not alternate:
             continue
@@ -12433,16 +12470,11 @@ def _nba_coach_build_presets(date_str, result, alternate):
         for sit_label, _sb, sit_kind in _NBA_SIT_PRESETS:
             presets[sit_label] = [{**p, "preset": sit_label, "captured_date": date_str}
                                   for p in _nba_coach_sit_rows(result.get("situational"), sit_kind, 10)]
-    presets["Best Player Probs"] = [{**p, "preset": "Best Player Probs", "captured_date": date_str}
-                                    for p in _nba_coach_true_prob_rows(standard, alternate or [],
-                                                                       result.get("funnel_dvp"), 10)]
-    presets["Best Player Probs -200 to +200"] = [{**p, "preset": "Best Player Probs -200 to +200", "captured_date": date_str}
-                                                 for p in _nba_coach_true_prob_rows(standard, alternate or [],
-                                                                                    result.get("funnel_dvp"), 10, None,
-                                                                                    _NBA_TPF_VALUE_MIN, _NBA_TPF_VALUE_MAX)]
     for _tp_lbl, _tp_min, _tp_max, _tp_sd in (
+        ("Best Player Probs", _NBA_TPF_ODDS_MIN, _NBA_TPF_ODDS_MAX, None),
         ("Best Player Probs Over", _NBA_TPF_ODDS_MIN, _NBA_TPF_ODDS_MAX, "OVER"),
         ("Best Player Probs Under", _NBA_TPF_ODDS_MIN, _NBA_TPF_ODDS_MAX, "UNDER"),
+        ("Best Player Probs -200 to +200", _NBA_TPF_VALUE_MIN, _NBA_TPF_VALUE_MAX, None),
         ("Best Player Probs -200 to +200 Over", _NBA_TPF_VALUE_MIN, _NBA_TPF_VALUE_MAX, "OVER"),
         ("Best Player Probs -200 to +200 Under", _NBA_TPF_VALUE_MIN, _NBA_TPF_VALUE_MAX, "UNDER"),
     ):
@@ -12458,6 +12490,10 @@ def _nba_coach_build_presets(date_str, result, alternate):
     if _stars:
         presets["Star Players"] = [{**p, "preset": "Star Players", "captured_date": date_str}
                                    for p in _nba_coach_star_rows(standard, _stars, 10)]
+        presets["Star Players Over"] = [{**p, "preset": "Star Players Over", "captured_date": date_str}
+                                        for p in _nba_coach_star_rows(standard, _stars, 10, side_filter="OVER")]
+        presets["Star Players Under"] = [{**p, "preset": "Star Players Under", "captured_date": date_str}
+                                         for p in _nba_coach_star_rows(standard, _stars, 10, side_filter="UNDER")]
     # Every row needs its game's tipoff so started games can be locked per game.
     tip_by_team, tip_by_player = {}, {}
     for g in result.get("games") or []:
