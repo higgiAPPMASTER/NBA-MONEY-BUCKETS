@@ -19051,7 +19051,10 @@ _R30_BQ_ALIAS = {
     "blocks": "BLK", "blk": "BLK", "steals": "STL", "stl": "STL",
 }
 _R30_BQ_CACHE = {"ts": 0.0, "data": None}
-_R30_BQ_TTL = 300
+_R30_BQ_TTL = 90
+_R30_BOOK_LOCK = _t3_th.Lock()
+_R30_BOOK_RES_CACHE = {}
+_R30_BOOK_RES_TTL = 300
 
 
 def _r30_bq_stat(p) -> str:
@@ -19069,8 +19072,10 @@ def _r30_bq_stat(p) -> str:
     return ""
 
 
-def _r30_bq_all(refresh: bool = False) -> dict:
-    """Saved per-book lines, re-keyed by the ROI name rules (cached briefly)."""
+def _r30_bq_all(refresh: bool = False, needed: set = None) -> dict:
+    """Saved per-book lines, re-keyed by the ROI name rules.
+    Compact tuple storage + short TTL keeps 512 MB hosts well below OOM."""
+    import sys as _sys
     now = _t3_time.time()
     if (not refresh and _R30_BQ_CACHE["data"] is not None
             and now - _R30_BQ_CACHE["ts"] < _R30_BQ_TTL):
@@ -19081,9 +19086,17 @@ def _r30_bq_all(refresh: bool = False) -> dict:
         day = {}
         for k, v in quotes.items():
             nm, _, st = str(k).rpartition("|")
-            if nm and st and isinstance(v, dict):
-                day.setdefault(f"{_t3_name(nm)}|{st}", {}).update(v)
+            if not (nm and st and isinstance(v, dict)):
+                continue
+            nk = _sys.intern(f"{_t3_name(nm)}|{st}")
+            if needed is not None and nk not in needed:
+                continue
+            slot = day.setdefault(nk, {})
+            for sl, arr in v.items():
+                if isinstance(arr, (list, tuple)) and len(arr) >= 3:
+                    slot[_sys.intern(sl)] = (arr[0], arr[1], arr[2])
         out[d] = day
+    raw.clear()
     _R30_BQ_CACHE.update(ts=now, data=out)
     return out
 
@@ -19159,71 +19172,135 @@ def _r30_book_rows(rows, date_str, book, bq):
     return out
 
 
-def _r30_filter_boards_by_book(boards: dict, book: str, month="", dow="", slate="", counts=None, bq=None) -> dict:
-    bq = bq if bq is not None else {}
-    out = {}
+def _r30_book_report_stream(boards, book, bq, n, full, min_n=None, start_rank=1,
+                            want_all=False, month="", dow="", slate="", counts=None):
+    """Stream one category at a time so we never duplicate all 211 categories in RAM."""
+    min_n = _T3_MIN_PARLAYS if min_n is None else min_n
+    merged = {}
     for key, days in (boards or {}).items():
-        fdays = {}
-        for d, rows in (days or {}).items():
-            if not _roi_day_ok(d, month, dow, slate, counts):
+        tickets = []
+        skipped = 0
+        for date_str in sorted(days):
+            if not _roi_day_ok(date_str, month, dow, slate, counts):
                 continue
-            fdays[d] = _r30_book_rows(rows, d, book, bq)
-        if fdays:
-            out[key] = fdays
-    return out
+            day_rows = _r30_book_rows(days[date_str], date_str, book, bq)
+            for position, plays in _r30_tickets(day_rows, n, full, start_rank):
+                ticket = _r30_ticket(plays, date_str, position)
+                if ticket is None:
+                    skipped += 1
+                else:
+                    tickets.append(ticket)
+        if not tickets:
+            continue
+        parts = _t3_key_parts(key)
+        sig = (parts["group"], tuple(t["_signature"] for t in tickets))
+        if sig in merged:
+            merged[sig]["keys"].append(key)
+            continue
+        summary = _r30_summary(tickets)
+        merged[sig] = {
+            **parts, "keys": [key], "skipped": skipped, **summary,
+        }
+    groups = {}
+    for entry in merged.values():
+        groups.setdefault(entry["group"], []).append(entry)
+    ordered = []
+    for label in list(_T3_GROUPS) + [g for g in groups if g not in _T3_GROUPS]:
+        items = groups.get(label, [])
+        qual = [c for c in items if (c.get("decided") or 0) >= min_n]
+        below = [c for c in items if (c.get("decided") or 0) < min_n]
+        qual.sort(key=lambda c: (-(float(c["roi"]) if c.get("roi") is not None else -1e9),
+                                 -float(c.get("net") or 0.0), -int(c.get("wins") or 0),
+                                 c.get("section", ""), c.get("board", ""), c.get("side", "")))
+        qual = _r30_dedup_entries(qual)
+        for i, c in enumerate(qual, 1):
+            c["rank"] = i
+        if want_all:
+            below.sort(key=lambda c: (-int(c.get("decided") or 0),
+                                      -(float(c["roi"]) if c.get("roi") is not None else -1e9),
+                                      c.get("section", ""), c.get("board", ""), c.get("side", "")))
+            for c in below:
+                c["rank"] = None
+            cats = qual + below
+        else:
+            cats = qual[:30]
+        ordered.append({"label": label, "qualified": len(qual), "below_minimum": len(below),
+                        "categories": cats})
+    return ordered
 
 
 def _r30_by_book(book: str, mode: str, size: int, month: str = "", dow: str = "",
                  slate: str = "", refresh: bool = False, want_all: bool = False) -> dict:
+    import gc as _gc
     b = str(book or "all_canada").strip().lower()
     if b not in _R30_CA_BOOK_LABELS:
         b = "all_canada"
-    if refresh:
-        with _RC_LOCK:
-            _RC_STATE.clear()
-    boards = _rc_boards()
-    bq = _r30_bq_all(refresh)
-    counts = _roi_slate_counts(boards) if slate else None
-    months = sorted({str(d)[:7] for days in boards.values() for d in days if len(str(d)) >= 7}, reverse=True)
-    # Count saved Top 10 plays each Canadian sportsbook can price in the active period
-    bcounts = {k: 0 for k, _ in _R30_CA_BOOKS}
-    for days in boards.values():
-        for d, rows in days.items():
-            if not _roi_day_ok(d, month, dow, slate, counts):
-                continue
-            day = bq.get(d)
-            for p in _t3_top(rows):
-                if day is None:
-                    sl = _r30_book_slug(p.get("book"))
-                    if sl in _R30_CA_SINGLE_SLUGS:
-                        bcounts[sl] += 1
-                        bcounts["all_canada"] += 1
+    ckey = (b, mode, size, month, dow, slate, bool(want_all))
+    now = _t3_time.time()
+    if not refresh:
+        hit = _R30_BOOK_RES_CACHE.get(ckey)
+        if hit and now - hit[0] < _R30_BOOK_RES_TTL:
+            return hit[1]
+    with _R30_BOOK_LOCK:
+        now = _t3_time.time()
+        if refresh:
+            _R30_BOOK_RES_CACHE.clear()
+            _R30_BQ_CACHE.update(ts=0.0, data=None)
+            with _RC_LOCK:
+                _RC_STATE.clear()
+        else:
+            hit = _R30_BOOK_RES_CACHE.get(ckey)
+            if hit and now - hit[0] < _R30_BOOK_RES_TTL:
+                return hit[1]
+        boards = _rc_boards()
+        bq = _r30_bq_all(refresh)
+        counts = _roi_slate_counts(boards) if slate else None
+        months = sorted({str(d)[:7] for days in boards.values() for d in days if len(str(d)) >= 7}, reverse=True)
+        bcounts = {k: 0 for k, _ in _R30_CA_BOOKS}
+        for days in boards.values():
+            for d, rows in days.items():
+                if not _roi_day_ok(d, month, dow, slate, counts):
                     continue
-                any_ca = False
-                for sl in _R30_CA_SINGLE_SLUGS:
-                    if _r30_book_quote(p, sl, day) is not None:
-                        bcounts[sl] += 1
-                        any_ca = True
-                if any_ca or _r30_book_match(p.get("book"), "all_canada"):
-                    bcounts["all_canada"] += 1
-    fboards = _r30_filter_boards_by_book(boards, b, month, dow, slate, counts, bq)
-    min_n = 1 if (month or dow or slate) else None
-    if mode == "mix":
-        g1 = _r30_report(fboards, size, False, min_n=min_n, start_rank=1, want_all=want_all)
-        g2 = _r30_report(fboards, size, False, min_n=min_n, start_rank=2, want_all=want_all)
-        groups = _r30_mix_groups(g1, g2, cap=0 if want_all else 30)
-    else:
-        groups = _r30_report(fboards, size, mode == "full", min_n=min_n,
-                             start_rank=2 if mode == "top2" else 1, want_all=want_all)
-    books_meta = [{"id": k, "label": lbl, "count": bcounts.get(k, 0)} for k, lbl in _R30_CA_BOOKS]
-    return {
-        "mode": mode, "size": size, "month": month, "dow": dow, "slate": slate,
-        "book": b, "book_label": _R30_CA_BOOK_LABELS[b], "books": books_meta,
-        "book_lines_from": min(bq) if bq else "",
-        "months": months, "slates": _roi_slate_options(),
-        "min_tickets": 1 if min_n == 1 else _T3_MIN_PARLAYS,
-        "stake": _T3_STAKE, "updated": int(_t3_time.time()), "groups": groups,
-    }
+                day = bq.get(d)
+                for p in _t3_top(rows):
+                    if day is None:
+                        sl = _r30_book_slug(p.get("book"))
+                        if sl in _R30_CA_SINGLE_SLUGS:
+                            bcounts[sl] += 1
+                            bcounts["all_canada"] += 1
+                        continue
+                    any_ca = False
+                    for sl in _R30_CA_SINGLE_SLUGS:
+                        if _r30_book_quote(p, sl, day) is not None:
+                            bcounts[sl] += 1
+                            any_ca = True
+                    if any_ca or _r30_book_match(p.get("book"), "all_canada"):
+                        bcounts["all_canada"] += 1
+        min_n = 1 if (month or dow or slate) else None
+        if mode == "mix":
+            g1 = _r30_book_report_stream(boards, b, bq, size, False, min_n=min_n, start_rank=1,
+                                         want_all=want_all, month=month, dow=dow, slate=slate, counts=counts)
+            g2 = _r30_book_report_stream(boards, b, bq, size, False, min_n=min_n, start_rank=2,
+                                         want_all=want_all, month=month, dow=dow, slate=slate, counts=counts)
+            groups = _r30_mix_groups(g1, g2, cap=0 if want_all else 30)
+        else:
+            groups = _r30_book_report_stream(boards, b, bq, size, mode == "full", min_n=min_n,
+                                             start_rank=2 if mode == "top2" else 1, want_all=want_all,
+                                             month=month, dow=dow, slate=slate, counts=counts)
+        books_meta = [{"id": k, "label": lbl, "count": bcounts.get(k, 0)} for k, lbl in _R30_CA_BOOKS]
+        res = {
+            "mode": mode, "size": size, "month": month, "dow": dow, "slate": slate,
+            "book": b, "book_label": _R30_CA_BOOK_LABELS[b], "books": books_meta,
+            "book_lines_from": min(bq) if bq else "",
+            "months": months, "slates": _roi_slate_options(),
+            "min_tickets": 1 if min_n == 1 else _T3_MIN_PARLAYS,
+            "stake": _T3_STAKE, "updated": int(_t3_time.time()), "groups": groups,
+        }
+        if len(_R30_BOOK_RES_CACHE) >= 32:
+            _R30_BOOK_RES_CACHE.clear()
+        _R30_BOOK_RES_CACHE[ckey] = (_t3_time.time(), res)
+        _gc.collect()
+        return res
 
 
 @app.get("/api/top30-roi/by-book")
