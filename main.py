@@ -17943,7 +17943,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')window.close
 </script>
 """
 
-MAIN_HTML = MAIN_HTML.replace('<button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Win();})">&#127919; Top 3 Categories by Win %</button>', '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Win();})">&#127919; Top 3 Categories by Win %</button>' + '\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openBankProtocol();})">&#127974; Building Bank Protocol</button>', 1)
+MAIN_HTML = MAIN_HTML.replace('<button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Win();})">&#127919; Top 3 by Win %</button>', '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Win();})">&#127919; Top 3 by Win %</button>' + '\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openBankProtocol();})">&#127974; Building Bank Protocol</button>', 1)
 MAIN_HTML = MAIN_HTML.replace("</body>", _BP_UI + "</body>", 1)
 
 
