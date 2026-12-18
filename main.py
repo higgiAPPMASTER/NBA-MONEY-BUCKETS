@@ -578,7 +578,7 @@ def _nba_snapshot_standard_rows(result: dict) -> list:
 def _nba_trk_priced(odds) -> bool:
     try:
         value = float(str(odds).replace("+", ""))
-        return math.isfinite(value) and (value > 0 or -1000 <= value <= -100)
+        return math.isfinite(value) and (value > 0 or -700 <= value <= -100)
     except (TypeError, ValueError):
         return False
 
@@ -1620,12 +1620,12 @@ def _nba_top_cards(picks, card_min_mpg=24):
 
 
 def _nba_hc_price(raw):
-    """Genuine side price only: +100 or longer, or -100 down to -1000."""
+    """Genuine side price only: +100 or longer, or -100 down to -700."""
     try:
         v = float(str(raw).replace("+", ""))
     except (TypeError, ValueError):
         return None
-    if not math.isfinite(v) or v < -1000 or -100 < v < 100:
+    if not math.isfinite(v) or v < -700 or -100 < v < 100:
         return None
     return int(v) if v == int(v) else v
 
@@ -1751,7 +1751,7 @@ def _nba_double_double_rows(today_str, games, rosters, logs_by_player, dd_quotes
 # Blowout Prob = P(blowout) x his hit rate in blowout games
 #              + (1 - P(blowout)) x his hit rate in his other games,
 # P(blowout) = blowout games in both teams' last 5 at today's venue / games.
-# Genuine standard lines and side prices only (-1000 or longer). Edge Coach
+# Genuine standard lines and side prices only (-700 or longer). Edge Coach
 # only: own presets and Coach record; never changes any other board or record.
 _NBA_BO_MARGIN = 15          # final margin that counts as a blowout
 _NBA_BO_WINDOW = 5           # last 5 games at today's venue
@@ -4804,7 +4804,7 @@ def _nba_hist_alternate_props(payload: dict, game: dict) -> list:
 def _nba_hist_price_probability(price) -> Optional[float]:
     try:
         p = float(price)
-        if p < -1000:
+        if p < -700:
             return None
         return 100.0 / (p + 100.0) if p > 0 else abs(p) / (abs(p) + 100.0)
     except Exception:
@@ -6615,8 +6615,8 @@ footer{text-align:center;padding:32px 24px;color:#4b5563;font-size:.78rem;border
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#ea580c" onclick="_nbaNavGo(openNbaHotColdBoard)">&#128293; Hot / Cold Players</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(openNbaFunnelBoard)">&#127919; Funnel Plays</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(openNbaLocksBoard)">&#128274; 80-100% Locks</button>
-    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Roi();})">&#127942; Top 3 ROI Plays</button>
-    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Win();})">&#127919; Top 3 Categories by Win %</button>
+    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Roi();})">&#127942; Top 3 by ROI</button>
+    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Win();})">&#127919; Top 3 by Win %</button>
     <div class="nba-menu-head" role="presentation">&#128202; Records</div>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#4338ca" onclick="_nbaNavGo(function(){_nbaOvOpen('nba-track-section');})">&#128202; Track Record</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#0e7490" onclick="_nbaNavGo(openNbaOverflowRecord)">&#11088; Overflow Record</button>
@@ -7243,7 +7243,7 @@ window._nbaDowRender=function(){
     h+='<div style="color:#94a3b8;font-size:.74rem;margin:0 0 10px">'+WD[Number(selDay)]+' only · slates: '+nbaTrkEsc(Object.keys(sd).sort().reverse().join(', '))+' · <a href="#" onclick="document.getElementById(&quot;nbaDowDay&quot;).value=&quot;&quot;;_nbaDowRender();return false" style="color:#818cf8">show all days</a></div>';
   }
   h+=_nbaRecordSummary(tot.w,tot.l,tot.pend,tot.net,tot.staked,s);
-  h+='<div class="nba-dow-note">Win % counts decided picks only; pending, push and void are listed separately. Money (P/L) and ROI use the flat bet amount above and only genuine saved odds (-1000 or better); unpriced picks count toward W-L but have no payout. Same-day and same-team picks are related, so read Dates and Team-games, not just Picks. This is a results report only and never changes picks.</div>';
+  h+='<div class="nba-dow-note">Win % counts decided picks only; pending, push and void are listed separately. Money (P/L) and ROI use the flat bet amount above and only genuine saved odds (-700 or better); unpriced picks count toward W-L but have no payout. Same-day and same-team picks are related, so read Dates and Team-games, not just Picks. This is a results report only and never changes picks.</div>';
   h+='<div class="nba-dow-h3">Overall</div>'+aggTable('Scope',aggRow('<b>Filtered picks</b>',tot));
   var byDay=WD.map(function(){return [];});
   var byRec={},byRecDay={},byCat={},bySide={},byCS={},byCSD={};
@@ -9057,7 +9057,7 @@ function nbaProfit(odds, stake, res) {
 function nbaTrkEsc(x){return String(x==null?'—':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function _nbaTrkPriced(odds){
   var o=Number(String(odds==null?'':odds).replace('+',''));
-  return Number.isFinite(o)&&(o>0||(o>=-1000&&o<=-100));
+  return Number.isFinite(o)&&(o>0||(o>=-700&&o<=-100));
 }
 async function loadNbaTrackRecord(record){
   var ovf=record==='overflow',hc=record==='hotcold',fn=record==='funnel',sg=record==='signals',lk=record==='locks',prefix=_nbaRecPrefix(record);
@@ -9385,7 +9385,7 @@ NBA_COACH_HTML = r"""
     </div>
   </div>
   <div class="ncx-tabs" role="tablist">
-    <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>5</span></button>
+    <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>14</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="props" onclick="_ncxTab('props')">&#127936; Player Props <span>10</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="form" onclick="_ncxTab('form')">&#128293; Hot / Cold <span>33</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="dd" onclick="_ncxTab('dd')">&#9996;&#65039; Double Double <span>1</span></button>
@@ -9394,9 +9394,9 @@ NBA_COACH_HTML = r"""
     <button type="button" class="ncx-tab" data-ncx-tab="pace" onclick="_ncxTab('pace')">&#9889; Pace / Total <span>2</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="spike" onclick="_ncxTab('spike')">&#128200; Usage Spike <span>1</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="tov" onclick="_ncxTab('tov')">&#128260; Turnovers <span>2</span></button>
-    <button type="button" class="ncx-tab" data-ncx-tab="fg3_05" onclick="_ncxTab('fg3_05')">&#127919; 3-Pointers 0.5 <span>2</span></button>
-    <button type="button" class="ncx-tab" data-ncx-tab="tp" onclick="_ncxTab('tp')">&#127919; True Prob <span>2</span></button>
-    <button type="button" class="ncx-tab" data-ncx-tab="star" onclick="_ncxTab('star')">&#11088; Star Players <span>1</span></button>
+    <button type="button" class="ncx-tab" data-ncx-tab="fg3_05" onclick="_ncxTab('fg3_05')">3&#65039;&#8419; 3-Pointers 0.5 <span>2</span></button>
+    <button type="button" class="ncx-tab" data-ncx-tab="tp" onclick="_ncxTab('tp')">&#127919; True Prob <span>6</span></button>
+    <button type="button" class="ncx-tab" data-ncx-tab="star" onclick="_ncxTab('star')">&#11088; Star Players <span>3</span></button>
   </div>
   <div class="ncx-panels">
     <div class="ncx-grid" data-ncx-panel="top">
@@ -9416,12 +9416,12 @@ NBA_COACH_HTML = r"""
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f87171" onclick="nbaCoachPreset('alternate_plus_under')"><b class="ncx-t">Alt Plus-Money (+Odds) · UNDER</b><small>Plus-money alternate Unders (+100+)</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="tp" hidden>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#14b8a6" onclick="nbaCoachPreset('true_prob')"><b class="ncx-t">&#127919; Best Player Probs · Top 10</b><small>-300 to -1000 Combined · True Prob beats book</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('true_prob_over')"><b class="ncx-t">&#127919; Best Player Probs Over · Top 10</b><small>-300 to -1000 Overs only · True Prob beats book</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f87171" onclick="nbaCoachPreset('true_prob_under')"><b class="ncx-t">&#127919; Best Player Probs Under · Top 10</b><small>-300 to -1000 Unders only · True Prob beats book</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#06b6d4" onclick="nbaCoachPreset('true_prob_value')"><b class="ncx-t">&#127919; Best Player Probs -200 to +200 · Top 10</b><small>-200 to +200 Combined · True Prob beats book</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#4ade80" onclick="nbaCoachPreset('true_prob_value_over')"><b class="ncx-t">&#127919; Best Player Probs -200 to +200 Over · Top 10</b><small>-200 to +200 Overs only · True Prob beats book</small></button>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#fb7185" onclick="nbaCoachPreset('true_prob_value_under')"><b class="ncx-t">&#127919; Best Player Probs -200 to +200 Under · Top 10</b><small>-200 to +200 Unders only · True Prob beats book</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#14b8a6" onclick="nbaCoachPreset('true_prob')"><b class="ncx-t">&#127919; True Prob Favorites (-300 to -700) · All</b><small>-300 to -700 Combined · True Prob beats book</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('true_prob_over')"><b class="ncx-t">&#127919; True Prob Favorites (-300 to -700) · OVER</b><small>-300 to -700 Overs only · True Prob beats book</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f87171" onclick="nbaCoachPreset('true_prob_under')"><b class="ncx-t">&#127919; True Prob Favorites (-300 to -700) · UNDER</b><small>-300 to -700 Unders only · True Prob beats book</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#06b6d4" onclick="nbaCoachPreset('true_prob_value')"><b class="ncx-t">&#127919; True Prob Value (-200 to +200) · All</b><small>-200 to +200 Combined · True Prob beats book</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#4ade80" onclick="nbaCoachPreset('true_prob_value_over')"><b class="ncx-t">&#127919; True Prob Value (-200 to +200) · OVER</b><small>-200 to +200 Overs only · True Prob beats book</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#fb7185" onclick="nbaCoachPreset('true_prob_value_under')"><b class="ncx-t">&#127919; True Prob Value (-200 to +200) · UNDER</b><small>-200 to +200 Unders only · True Prob beats book</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="star" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#fbbf24" onclick="nbaCoachPreset('star_players')"><b class="ncx-t">&#11088; Star Players · Top 10</b><small>Top 30 scorers · best play · ranked by True Prob</small></button>
@@ -9444,7 +9444,7 @@ NBA_COACH_HTML = r"""
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#38bdf8" onclick="nbaCoachPreset('grinder_under')"><b class="ncx-t">&#129521; Slow-Pace Grinder Unders · Top 10</b><small>Games with 218 or lower total · ranked by low-total Pace Prob · no edge filter</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="spike" hidden>
-      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#a855f7" onclick="nbaCoachPreset('usage_spike_over')"><b class="ncx-t">&#128200; Starter-Out Usage Spike · Top 10 Over</b><small>Isolated category only · any healthy teammate whose stat jumps when a 24+ MPG starter is out</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#a855f7" onclick="nbaCoachPreset('usage_spike_over')"><b class="ncx-t">&#128200; Teammate Usage Boost (Starter Out) · Over</b><small>Isolated category only · any healthy teammate whose stat jumps when a 24+ MPG starter is out</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="tov" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('turnovers_over')"><b class="ncx-t">&#128260; Turnovers · Top 10 Over</b><small>Isolated sportsbook Turnovers market · ranked by True Prob (season + vs opp)</small></button>
@@ -9490,7 +9490,7 @@ NBA_COACH_HTML = r"""
     <input id="nbaCoachQuery" class="nba-coach-input" aria-label="Coach Edge search" placeholder="Ask the Coach, e.g. best rebounds overs tonight" onkeydown="if(event.key==='Enter')nbaCoachSearch()">
     <button class="nba-coach-send" onclick="nbaCoachSearch()">Analyze</button>
   </div>
-  <details class="ncx-how"><summary>&#9432; How it works</summary><div>Requires a loaded NBA board and genuine sportsbook prices. Safest Bets takes sides that hit the book line 80%+ against today’s opponent at this venue, then moves to the genuine line on the safer side (lower Over, higher Under) that hit 100% of those games, with odds no shorter than -1000. Best - Alternate Plays ranks qualifying sides by highest app probability; Coach Edge still requires positive probability edge. Best + Alternate Plays ranks positive-odds alternates by Coach Edge.</div></details>
+  <details class="ncx-how"><summary>&#9432; How it works</summary><div>Requires a loaded NBA board and genuine sportsbook prices. Safest Bets takes sides that hit the book line 80%+ against today’s opponent at this venue, then moves to the genuine line on the safer side (lower Over, higher Under) that hit 100% of those games, with odds no shorter than -700. Best - Alternate Plays ranks qualifying sides by highest app probability; Coach Edge still requires positive probability edge. Best + Alternate Plays ranks positive-odds alternates by Coach Edge.</div></details>
   <div id="nbaCoachMsg" role="status" style="color:#fbbf24;font-size:.72rem;margin-top:10px"></div>
   <div id="nbaCoachResults" class="nba-coach-answer"></div>
   <div id="nbaCoachTrackPanel" style="display:none;margin-top:22px;padding-top:16px;border-top:1px solid #1e293b">
@@ -9674,8 +9674,8 @@ function nbaCoachPreset(q){
   threes_05_under:'What are the Top 10 3-Pointers 0.5 UNDER plays?',
   true_prob:'What are the Best Player Probs (True Prob)? — Top 10',
   true_prob_value:'What are the Best Player Probs from -200 to +200 (True Prob)? — Top 10',
-  true_prob_over:'What are the Best Player Probs Over (-300 to -1000)? — Top 10',
-  true_prob_under:'What are the Best Player Probs Under (-300 to -1000)? — Top 10',
+  true_prob_over:'What are the True Prob Favorites Over (-300 to -700)? — Top 10',
+  true_prob_under:'What are the True Prob Favorites Under (-300 to -700)? — Top 10',
   true_prob_value_over:'What are the Best Player Probs Over (-200 to +200)? — Top 10',
   true_prob_value_under:'What are the Best Player Probs Under (-200 to +200)? — Top 10',
   star_players:'What is each star player’s best play today? — Top 10',
@@ -9749,7 +9749,7 @@ function _nbaPerfectParlayBoardRows(side){
 }
 function _nbaPerfectParlayImplied(odds){
  var o=Number(String(odds==null?'':odds).replace('+',''));
- if(!isFinite(o)||!o||o<-1000)return null;
+ if(!isFinite(o)||!o||o<-700)return null;
  return o>0?100/(o+100):Math.abs(o)/(Math.abs(o)+100);
 }
 function _nbaPerfectParlayLocalRows(boardByKey){
@@ -9785,7 +9785,7 @@ function _nbaPerfectParlayLocalRows(boardByKey){
   var exactApp=Number(board.pct)>=100;
   var edge=model-(implied==null?model:implied);
   var source=chosen.bookmaker_label||chosen.book||chosen.bookmaker;
-  if(!isFinite(american)||american<-1000||implied==null||!isFinite(model)||model<=0||edge<=0)return null;
+  if(!isFinite(american)||american<-700||implied==null||!isFinite(model)||model<=0||edge<=0)return null;
   return {
    player:board.player,team:board.team,stat:board.stat,
    category:labels[String(board.stat||'').toUpperCase()]||board.stat_label||board.stat,
@@ -10573,7 +10573,7 @@ NBA_GP_HTML = r"""
     <b>Head-to-head:</b> the last 10 meetings, with games in today's building weighted double (capped at &plusmn;4 on the total, &plusmn;3 on the margin).<br>
     <b>Injuries:</b> Out/Doubtful/Questionable rotation players remove part of their scoring, weighted by how likely they are to sit (max 9 pts per team).<br>
     <b>Referees:</b> the posted crew's points, fouls and free throws per game versus league average (two seasons, shrunk for small samples) adjust the total by up to &plusmn;3.5 and the home margin by up to &plusmn;1.<br>
-    <b>Picks:</b> win % comes from the projected margin. ATS picks need a 1.5-point edge over the spread; O/U picks need a 2-point edge over the total. Book lines are ESPN's posted odds; prices shorter than -1000 are never shown.<br>
+    <b>Picks:</b> win % comes from the projected margin. ATS picks need a 1.5-point edge over the spread; O/U picks need a 2-point edge over the total. Book lines are ESPN's posted odds; prices shorter than -700 are never shown.<br>
     <b>Record:</b> the last forecast before each tip-off is saved and graded after the final. Started games always show the saved pregame forecast. Kept separate from every player-prop record.
   </div></details>
 </div>
@@ -10700,7 +10700,7 @@ function _ngpCard(g){
   var ml='';
   if(g.pickMl!=null){var imp=Number(g.pickMl)>0?100/(Number(g.pickMl)+100):-Number(g.pickMl)/(-Number(g.pickMl)+100);
     ml='<span>'+_ngpEsc(g.pickTeam)+' ML <b>'+_ngpOdds(g.pickMl)+'</b> · model '+g.pickProb+'% vs implied '+(imp*100).toFixed(1)+'% → <b class="'+_ngpCls(g.mlEdge)+'">'+_ngpSigned(g.mlEdge)+' pts</b></span>';}
-  else ml='<span>Moneyline unavailable'+(b.hidden_short?' (shorter than -1000)':'')+'</span>';
+  else ml='<span>Moneyline unavailable'+(b.hidden_short?' (shorter than -700)':'')+'</span>';
   var bpi=g.bpiHome!=null?'<span>ESPN BPI: '+_ngpEsc(g.home)+' '+g.bpiHome+'%</span>':'';
   var res='';
   if(g.result){var r=g.result;
@@ -10826,7 +10826,7 @@ NBA_SIM_HTML = r"""
     <b>Expected points:</b> each team's home or road scoring is multiplied against the opponent's home or road defense, relative to league home and road scoring (last season anchors early; this season takes over as games are played).<br>
     <b>Adjustments:</b> last 10 form versus season level (max &plusmn;4 per team), back-to-backs and 3-in-4 nights, scoring lost to injured rotation players, and the posted referee crew's scoring tendency.<br>
     <b>10,000 games:</b> both scores are drawn with a shared pace factor, so high- and low-scoring games happen together the way they do on the court. Tied games go to simulated 5-minute overtimes until someone wins. The sim does not model late-game fouling, so OT % can read a little low.<br>
-    <b>Picks:</b> the winner is the team that wins more simulations; spread and total picks are the side that covers or hits more often against ESPN's posted line. Edge = sim % minus the price's implied %. No line, no pick. Prices shorter than -1000 are never shown.<br>
+    <b>Picks:</b> the winner is the team that wins more simulations; spread and total picks are the side that covers or hits more often against ESPN's posted line. Edge = sim % minus the price's implied %. No line, no pick. Prices shorter than -700 are never shown.<br>
     <b>Sim Record:</b> the last sim before each tip-off is saved and graded after the final. Started games show the saved pregame sim. Profit uses only real posted prices; picks without a price count in W/L only. Preseason games are never tracked. Kept separate from the Game Predictor and every player-prop record.
   </div></details>
 </div>
@@ -11106,7 +11106,7 @@ async def nba_bets_summary(request: Request, token: str = "", admin: str = ""):
 def _nba_coach_implied(odds):
     try:
         o = float(str(odds).replace("+", ""))
-        if o < -1000:
+        if o < -700:
             return None
         return round((100.0 / (o + 100.0) if o >= 0 else abs(o) / (abs(o) + 100.0)), 5)
     except Exception:
@@ -11176,7 +11176,7 @@ def _nba_coach_safest_rows(standard, alternate, count=10, no_under_names=None, s
             v = float(str(o).replace("+", ""))
         except Exception:
             return None
-        return v if v >= -1000 and _nba_coach_implied(o) is not None else None
+        return v if v >= -700 and _nba_coach_implied(o) is not None else None
     ladders = {}
     for a in alternate or []:
         stat = a.get("stat") or a.get("stat_key")
@@ -11268,7 +11268,7 @@ def _nba_coach_safest_rows(standard, alternate, count=10, no_under_names=None, s
                        f"no safer priced line improved on it, so the book line is kept at {odds}.")
                     + f" True Prob {model*100:.0f}%.")})
     out.sort(key=lambda x: (x["model_probability"], x["games"],
-                            _american(x["odds"]) or -1000), reverse=True)
+                            _american(x["odds"]) or -700), reverse=True)
     unique_rows, seen_players = [], set()
     for row in out:
         key = re.sub(r"[^a-z0-9]+", "", str(row.get("player") or "").lower())
@@ -11314,7 +11314,7 @@ def _nba_coach_starter_out_rows(standard, count=10, no_under_names=None, side_fi
                 american = float(str(odds).replace("+", ""))
             except Exception:
                 continue
-            if implied is None or american < -1000:
+            if implied is None or american < -700:
                 continue
             tp = _nba_true_prob(r, side, line)
             if not tp or tp.get("prob") is None or tp.get("season_src") not in ("without", "bump"):
@@ -11362,7 +11362,7 @@ def _nba_coach_starter_out_rows(standard, count=10, no_under_names=None, side_fi
 # season hit rate AND the matchup hit rate must clear the price on their own,
 # and the opponent's defense must not be a bad matchup for the side.
 _NBA_TPF_ODDS_MAX = -300      # -300 or shorter (video average was -437)
-_NBA_TPF_ODDS_MIN = -1000     # never shorter than -1000
+_NBA_TPF_ODDS_MIN = -700      # never shorter than -700
 _NBA_TPF_VALUE_MIN = -200     # "-200 to +200" board: -200 through +200 inclusive
 _NBA_TPF_VALUE_MAX = 200
 _NBA_TPF_DEF_PARTS = {"PTS": ("PTS",), "REB": ("REB",), "AST": ("AST",), "FG3M": ("FG3M",),
@@ -11511,7 +11511,7 @@ def _nba_tpf_message(rows, value=False, side_filter=None):
     """Board summary in the video's terms: average odds vs break-even."""
     sf = str(side_filter or "").upper()
     sf_lbl = (" Over" if sf == "OVER" else (" Under" if sf == "UNDER" else ""))
-    band = "-200 to +200" if value else "-300 to -1000"
+    band = "-200 to +200" if value else "-300 to -700"
     if not rows:
         return (f"No{sf_lbl} play priced {band} had a positive True Prob gap with both its season and "
                 "matchup hit rates beating the price and a non-hostile defense.")
@@ -11520,7 +11520,7 @@ def _nba_tpf_message(rows, value=False, side_filter=None):
     q = be / 100
     avg_odds = (f"{-100 * q / (1 - q):.0f}" if q >= 0.5 else f"+{100 * (1 - q) / q:.0f}") if 0 < q < 1 else "n/a"
     title = ("Best Player Probs -200 to +200" if value else "Best Player Probs") + sf_lbl
-    kind = "plays priced -200 to +200" if value else "heavy favourites (-300 to -1000)"
+    kind = "plays priced -200 to +200" if value else "favorites (-300 to -700)"
     return (f"{title} Top {len(rows)}: {kind} where True Prob beats "
             f"the book. Average price about {avg_odds}; at a flat stake you need about {be:.1f}% winners to "
             f"break even, and these average {tp:.1f}% True Prob. Each play needs a positive gap, its "
@@ -11658,7 +11658,7 @@ def _nba_coach_star_rows(standard, stars, count=10, no_under_names=None, side_fi
                 fline = float(line)
             except (TypeError, ValueError):
                 continue
-            if american < -1000:
+            if american < -700:
                 continue
             implied = _nba_coach_implied(odds)
             tp = _nba_true_prob(r, side, fline)
@@ -11818,7 +11818,7 @@ def _nba_coach_rows(standard, alternate, query="", mode="all", count=100, no_und
                 except Exception:
                     american = None
                 if is_alt and mode == "alternate_minus" and (
-                        american is None or american > -100 or american < -1000):
+                        american is None or american > -100 or american < -700):
                     continue
                 if is_alt and mode == "alternate_plus" and (
                         american is None or american <= 0):
@@ -12013,7 +12013,7 @@ def _nba_coach_dd_rows(dd_rows, count=10):
 
 def _nba_coach_bo_rows(bo_rows, side, count=10):
     """Blowout Coach preset (Overs or Unders): the section's Top 10 for that
-    side, genuine standard line and price (-1000 or longer), one per player."""
+    side, genuine standard line and price (-700 or longer), one per player."""
     out = []
     for r in bo_rows or []:
         if r.get("pick") != side or r.get("is_overflow"):
@@ -12073,7 +12073,7 @@ def _nba_coach_bo_message(rows, side, games):
         return (f"{n_games} blowout-spot game(s) found, but no "
                 + ("backup gains minutes in his blowout games"
                    if side == "OVER" else "starter loses minutes in his blowout games")
-                + " and has a genuine book line and price for that side (-1000 or longer).")
+                + " and has a genuine book line and price for that side (-700 or longer).")
     who = ("backups whose minutes rise in blowouts (team that usually gets blown out first)" if side == "OVER"
            else "starters on either team (minutes drop in blowouts)")
     return (f"Blowout {'Overs' if side == 'OVER' else 'Unders'} Top {len(rows)} from {n_games} blowout-spot game(s): "
@@ -12196,7 +12196,7 @@ def _nba_coach_sit_message(kind, rows):
         }
         return msgs.get(kind, f"No qualifying {lbl} plays on this slate.")
     return (f"{lbl} Top {len(rows)}: isolated Edge Coach category (does not alter any other board). "
-            f"Genuine standard line and price (-1000 or longer), one play per player, no edge filter.")
+            f"Genuine standard line and price (-700 or longer), one play per player, no edge filter.")
 
 @app.post("/api/nba/coach-edge")
 async def nba_coach_edge(request: Request):
@@ -12302,7 +12302,7 @@ async def nba_coach_edge(request: Request):
         return {"date": ds, "results": rows,
                 "message": (f"Star Players Top {len(rows)}: the league's Top {len(stars)} scorers by points "
                             f"per game ({src}). Each star on tonight's board shows his single best "
-                            f"standard-line play (any market, either side, odds -1000 or longer), ranked by "
+                            f"standard-line play (any market, either side, odds -700 or longer), ranked by "
                             f"True Prob. No edge filter, so a negative Coach Edge can appear.")}
     if mode in ("hot", "double_hot", "cold", "double_cold"):
         board = await asyncio.to_thread(_nba_coach_board, ds)
@@ -12530,7 +12530,7 @@ def _nba_coach_build_presets(date_str, result, alternate):
                 line = float(p.get("line"))
             except Exception:
                 continue
-            if o < -1000 or not line == line:
+            if o < -700 or not line == line:
                 continue
             clean.append({**p, "preset": label, "captured_date": date_str})
         presets[label] = clean
@@ -12825,7 +12825,7 @@ def _nba_historical_coach_rows(date_str, alternate_track_rows=None):
             continue
         # Saved replays keep only the posted line's H/A record, so Safest can
         # apply its 80% rule there but cannot re-test lower/higher lines.
-        if model >= _NBA_SAFEST_MIN_RATE and american >= -1000:
+        if model >= _NBA_SAFEST_MIN_RATE and american >= -700:
             safest_candidates.append({**row, "name":row.get("player",""),
                 "model_probability":model, "implied_probability":implied,
                 "coach_edge":edge * 100, "edge":edge,
@@ -13062,7 +13062,7 @@ def _nba_hist_snapshot_rows(result):
             line = float(p.get("line"))
         except Exception:
             continue
-        if odds < -1000:
+        if odds < -700:
             continue
         out.append({
             "player": p.get("player") or "", "player_id": p.get("player_id"),
@@ -13873,7 +13873,7 @@ def _nba_gp_num(v):
 
 def _nba_gp_odds_ok(o):
     v = _nba_gp_num(o)
-    return v is not None and v >= -1000 and (v >= 100 or v <= -100)
+    return v is not None and v >= -700 and (v >= 100 or v <= -100)
 
 
 def _nba_gp_implied(o):
@@ -13899,7 +13899,7 @@ def _nba_gp_summary_bits(summ, home_abbr, away_abbr, home_id, away_id):
             "away_spread_odds": _nba_gp_num(ao.get("spreadOdds")),
             "home_ml": _nba_gp_num(ho.get("moneyLine")), "away_ml": _nba_gp_num(ao.get("moneyLine"))}
     for k in ("over_odds", "under_odds", "home_spread_odds", "away_spread_odds", "home_ml", "away_ml"):
-        if book.get(k) is not None and book[k] < -1000:
+        if book.get(k) is not None and book[k] < -700:
             book[k] = None          # never surface prices shorter than -1000
             book["hidden_short"] = True
     pred = summ.get("predictor") or {}
@@ -17015,7 +17015,7 @@ MAIN_HTML = MAIN_HTML.replace("</body>", _T3_UI + "</body>", 1)
 # Core list = every category and ticket size (singles to 5-leg) in profit in
 # both halves of the season (app records through Dec 4, 2026). Single = the
 # category's first priced play in its Top 10; N-leg = its #1..#N plays, all
-# priced (-1000 or longer) or the ticket is skipped that day. Stakes are a share
+# priced (-700 or longer) or the ticket is skipped that day. Stakes are a share
 # of the user's Monday bank, computed in the browser. Every bettable ticket
 # is saved pregame and graded in its own Bank Protocol Record (separate from
 # every other record; it never changes picks, boards or rankings).
@@ -17034,7 +17034,7 @@ _BP_NEARCOPY = True
 def _bp_core_from(boards: dict, start_rank: int = 1) -> dict:
     """[(group, section, board, side, system, legs, bets, win, roi)] in plan order.
     Single = the category's first priced play; N-leg = its #1..#N plays, all
-    priced (-1000 or longer) and graded. Pushes drop out."""
+    priced (-700 or longer) and graded. Pushes drop out."""
     from datetime import date as _bpd
     found, through = [], ""
     for k, days in boards.items():
@@ -17524,7 +17524,7 @@ _BP_UI = r"""
     <div class="bp-body">
       <div class="bp-ctl"><label>Day of Week<select id="bpDow" onchange="bpDow(this.value)" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer"><option value="">All Days</option><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></label><label>Night Size<select id="bpSlate" onchange="bpSlate(this.value)" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer"><option value="">All Nights</option></select></label></div>
       <div id="bpToday">
-      <p class="bp-note">Tonight's bets from every category and ticket size (singles to 5-leg) that is in profit in both halves of the season, re-checked every day against all settled app records up to today, built from this app's saved pregame boards. Single = the category's first priced play. 2 to 5-leg = the category's #1 to #N plays together, all priced (-1000 or longer), or the ticket is skipped. Dollar amounts come from your bank below, which now updates itself from settled results. Every ticket you can bet is saved before its games start (locked once one starts) and graded in the Bank Protocol Record.</p>
+      <p class="bp-note">Tonight's bets from every category and ticket size (singles to 5-leg) that is in profit in both halves of the season, re-checked every day against all settled app records up to today, built from this app's saved pregame boards. Single = the category's first priced play. 2 to 5-leg = the category's #1 to #N plays together, all priced (-700 or longer), or the ticket is skipped. Dollar amounts come from your bank below, which now updates itself from settled results. Every ticket you can bet is saved before its games start (locked once one starts) and graded in the Bank Protocol Record.</p>
       <div class="bp-ctl">
         <label>Starting bank ($)<input type="number" id="bpStart" min="1" step="1" oninput="bpSave()"></label>
         <label>Tracking start date<input type="date" id="bpFrom" onchange="bpSave()"></label>
@@ -18890,6 +18890,138 @@ async def roi30_lookup(mode: str = "top", size: int = 1, month: str = "", dow: s
                    status_code=503)
 
 
+
+# ─── Top 30 ROI by Canadian Sportsbook (read-only tab inside Top 30) ────────
+_R30_CA_BOOKS = (
+    ("all_canada", "All Canada Books"),
+    ("draftkings", "DraftKings"),
+    ("fanduel", "FanDuel"),
+    ("betmgm", "BetMGM"),
+    ("caesars", "Caesars"),
+    ("betrivers", "BetRivers"),
+    ("bet365", "bet365"),
+    ("thescore", "theScore Bet"),
+    ("bet99", "Bet99"),
+    ("ballybet", "Bally Bet"),
+)
+_R30_CA_BOOK_LABELS = dict(_R30_CA_BOOKS)
+_R30_CA_SINGLE_SLUGS = {k for k, _ in _R30_CA_BOOKS if k != "all_canada"}
+
+
+def _r30_book_slug(raw) -> str:
+    s = re.sub(r"[^a-z0-9]", "", str(raw or "").lower())
+    if not s:
+        return ""
+    if "draftkings" in s or s == "dk":
+        return "draftkings"
+    if "fanduel" in s or s == "fd":
+        return "fanduel"
+    if "betmgm" in s or s == "mgm":
+        return "betmgm"
+    if "caesars" in s or "williamhill" in s:
+        return "caesars"
+    if "betrivers" in s:
+        return "betrivers"
+    if "bet365" in s:
+        return "bet365"
+    if "thescore" in s or "scorebet" in s:
+        return "thescore"
+    if "bet99" in s:
+        return "bet99"
+    if "bally" in s:
+        return "ballybet"
+    return s
+
+
+def _r30_book_match(raw, book: str) -> bool:
+    b = str(book or "").strip().lower()
+    if not b:
+        return True
+    slug = _r30_book_slug(raw)
+    if not slug:
+        return False
+    if b == "all_canada":
+        return slug in _R30_CA_SINGLE_SLUGS
+    return slug == b
+
+
+def _r30_filter_boards_by_book(boards: dict, book: str, month="", dow="", slate="", counts=None) -> dict:
+    out = {}
+    for key, days in (boards or {}).items():
+        fdays = {}
+        for d, rows in (days or {}).items():
+            if not _roi_day_ok(d, month, dow, slate, counts):
+                continue
+            top = _t3_top(rows)
+            kept = [p for p in top if _r30_book_match(p.get("book"), book)]
+            if kept:
+                fdays[d] = kept
+        if fdays:
+            out[key] = fdays
+    return out
+
+
+def _r30_by_book(book: str, mode: str, size: int, month: str = "", dow: str = "",
+                 slate: str = "", refresh: bool = False) -> dict:
+    b = str(book or "all_canada").strip().lower()
+    if b not in _R30_CA_BOOK_LABELS:
+        b = "all_canada"
+    if refresh:
+        with _RC_LOCK:
+            _RC_STATE.clear()
+    boards = _rc_boards()
+    counts = _roi_slate_counts(boards) if slate else None
+    months = sorted({str(d)[:7] for days in boards.values() for d in days if len(str(d)) >= 7}, reverse=True)
+    # Count saved Top 10 plays per Canadian sportsbook in the active period
+    bcounts = {k: 0 for k, _ in _R30_CA_BOOKS}
+    for days in boards.values():
+        for d, rows in days.items():
+            if not _roi_day_ok(d, month, dow, slate, counts):
+                continue
+            for p in _t3_top(rows):
+                sl = _r30_book_slug(p.get("book"))
+                if sl in _R30_CA_SINGLE_SLUGS:
+                    bcounts[sl] = bcounts.get(sl, 0) + 1
+                    bcounts["all_canada"] += 1
+    fboards = _r30_filter_boards_by_book(boards, b, month, dow, slate, counts)
+    min_n = 1 if (b != "all_canada" or month or dow or slate) else None
+    if mode == "mix":
+        g1 = _r30_report(fboards, size, False, min_n=min_n, start_rank=1)
+        g2 = _r30_report(fboards, size, False, min_n=min_n, start_rank=2)
+        groups = _r30_mix_groups(g1, g2)
+    else:
+        groups = _r30_report(fboards, size, mode == "full", min_n=min_n,
+                             start_rank=2 if mode == "top2" else 1)
+    books_meta = [{"id": k, "label": lbl, "count": bcounts.get(k, 0)} for k, lbl in _R30_CA_BOOKS]
+    return {
+        "mode": mode, "size": size, "month": month, "dow": dow, "slate": slate,
+        "book": b, "book_label": _R30_CA_BOOK_LABELS[b], "books": books_meta,
+        "months": months, "slates": list(_ROI_SLATE_OPTIONS),
+        "min_tickets": 1 if min_n == 1 else _T3_MIN_TICKETS,
+        "stake": _T3_STAKE, "updated": int(_t3_time.time()), "groups": groups,
+    }
+
+
+@app.get("/api/top30-roi/by-book")
+async def roi30_by_book(book: str = "all_canada", mode: str = "top", size: int = 1,
+                        month: str = "", dow: str = "", slate: str = "", refresh: bool = False):
+    month = _roi_require_month(month)
+    dow = _roi_require_dow(dow)
+    slate = _roi_require_slate(slate)
+    from fastapi.responses import JSONResponse as _JR
+    if mode not in ("top", "top2", "mix", "full") or size not in _R30_SIZES:
+        return _JR({"detail": "Choose Top Picks or Full Category and a size from 1 to 5."}, status_code=400)
+    try:
+        payload = await asyncio.to_thread(_r30_by_book, book, mode, size, month, dow, slate, refresh)
+        return _JR(payload, headers={"Cache-Control": "no-store"})
+    except Exception as exc:
+        import traceback as _tb_r30b
+        _tb_r30b.print_exc()
+        print(f"[top30-roi/by-book] failed: {exc!r}")
+        return _JR({"detail": f"Sportsbook ROI view unavailable ({type(exc).__name__}). Retry; no picks were changed."},
+                   status_code=503)
+
+
 @app.get("/api/top30-roi")
 async def roi30_categories(mode: str = "top", size: int = 1, refresh: bool = False,
                            category: str = "", month: str = "", dow: str = "", slate: str = ""):
@@ -19009,7 +19141,7 @@ def _rc_groups(rows, n, method):
     return _r30_tickets(rows, n, method == "full", start_rank=2 if method == "top2" else 1)
 
 
-def _rc_category(key, size, method, month="", dow="", slate=""):
+def _rc_category(key, size, method, month="", dow="", slate="", book=""):
     boards = _rc_boards()
     counts = _roi_slate_counts(boards) if slate else None
     rk, days = key, boards.get(key)
@@ -19033,7 +19165,8 @@ def _rc_category(key, size, method, month="", dow="", slate=""):
         if not _roi_day_ok(d, month, dow, slate, counts):
             continue
         tickets = []
-        for pos, plays in _rc_groups(days[d], size, method):
+        day_rows = [p for p in _t3_top(days[d]) if _r30_book_match(p.get("book"), book)] if book else days[d]
+        for pos, plays in _rc_groups(day_rows, size, method):
             t = _r30_ticket(plays, d, pos)
             if t is None:
                 skipped += 1
@@ -19055,7 +19188,7 @@ def _rc_category(key, size, method, month="", dow="", slate=""):
             out.append({"date": d, "tickets": tickets})
     return {"category": _t3_key_parts(rk), "key": rk, "method": method, "size": size,
             "stake": _T3_STAKE, "month": month, "dow": dow, "slate": slate,
-            "slate_label": _roi_slate_label(slate) if slate else "", "skipped": skipped, "days": out}
+            "slate_label": _roi_slate_label(slate) if slate else "", "book": book, "book_label": _R30_CA_BOOK_LABELS.get(str(book or "").lower(), ""), "skipped": skipped, "days": out}
 
 
 # Saved category clicks: the daily rebuild also saves the day-by-day bets for
@@ -19131,14 +19264,14 @@ def _rc_saved_lookup(key, size, method, slate):
 
 @app.get("/api/roi-category")
 async def roi_category_history(key: str = "", size: int = 1, method: str = "top", month: str = "",
-                               dow: str = "", slate: str = ""):
+                               dow: str = "", slate: str = "", book: str = ""):
     month = _roi_require_month(month)
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
     from fastapi.responses import JSONResponse as _JR
     if not key or size not in (1, 2, 3, 4, 5) or method not in ("top", "top2", "full", "bank"):
         return _JR({"detail": "Choose a category, a method and a ticket size from 1 to 5."}, status_code=400)
-    if method in ("top", "full") and not month and not dow:
+    if method in ("top", "full") and not month and not dow and not book:
         try:
             hit = await asyncio.to_thread(_rc_saved_lookup, key, size, method, slate)
         except Exception as exc:
@@ -19147,7 +19280,7 @@ async def roi_category_history(key: str = "", size: int = 1, method: str = "top"
         if hit is not None:
             return _JR(hit, headers={"Cache-Control": "no-store"})
     try:
-        return _JR(await asyncio.to_thread(_rc_category, key, size, method, month, dow, slate),
+        return _JR(await asyncio.to_thread(_rc_category, key, size, method, month, dow, slate, book),
                    headers={"Cache-Control": "no-store"})
     except LookupError as exc:
         return _JR({"detail": str(exc)}, status_code=404)
@@ -19264,7 +19397,7 @@ window.openRoiCat=function(spec){
   if(!spec||!spec.keys||!spec.keys.length)return;
   show(spec);RC.data=null;var id=++RC.seq;
   el('rcBody').innerHTML='<div class="rc-empty">Loading every saved day for this category... (the first click can take up to a minute)</div>';
-  fetch('/api/roi-category?key='+encodeURIComponent(spec.keys[0])+'&size='+encodeURIComponent(spec.size||1)+'&method='+encodeURIComponent(spec.method||'top')+'&month='+encodeURIComponent(spec.month||'')+'&dow='+encodeURIComponent(spec.dow||'')+'&slate='+encodeURIComponent(spec.slate||''),{credentials:'include',cache:'no-store'})
+  fetch('/api/roi-category?key='+encodeURIComponent(spec.keys[0])+'&size='+encodeURIComponent(spec.size||1)+'&method='+encodeURIComponent(spec.method||'top')+'&month='+encodeURIComponent(spec.month||'')+'&dow='+encodeURIComponent(spec.dow||'')+'&slate='+encodeURIComponent(spec.slate||'')+(spec.book?'&book='+encodeURIComponent(spec.book):''),{credentials:'include',cache:'no-store'})
     .then(function(r){return mpaJ(r);})
     .then(function(j){if(id!==RC.seq)return;RC.data=j;try{render();}catch(e){console.error(e);el('rcBody').innerHTML='<div class="rc-empty">Could not display this category: '+esc(e.message)+'</div>';}})
     .catch(function(e){if(id!==RC.seq)return;el('rcBody').innerHTML='<div class="rc-empty">'+esc(e.message||'Unavailable right now.')+' <button type="button" data-rcretry="1">Retry</button></div>';});
@@ -19321,7 +19454,8 @@ _R30_UI = r"""
 <div id="r30Ov" role="dialog" aria-modal="true" aria-labelledby="r30Title" onclick="if(event.target===this)closeRoi30()">
 <div id="r30Panel">
 <div class="r30-head"><strong id="r30Title">Top 30 ROI Categories</strong><div><button type="button" id="r30Refresh" onclick="r30Load(true)">Refresh Rankings</button> <button type="button" id="r30Results" onclick="r30Load(false,true)">Get Results</button> <button type="button" onclick="closeRoi30()">Close</button></div></div>
-<div class="r30-controls" aria-label="View"><button type="button" id="r30ViewRank" class="on" onclick="r30View('rank')">Top 30 Rankings</button><button type="button" id="r30ViewSplit" onclick="r30View('splits')">Big vs Small Nights ROI</button></div>
+<div class="r30-controls" aria-label="View"><button type="button" id="r30ViewRank" class="on" onclick="r30View('rank')">Top 30 Rankings</button><button type="button" id="r30ViewSplit" onclick="r30View('splits')">Big vs Small Nights ROI</button><button type="button" id="r30ViewBooks" onclick="r30View('books')">&#127464;&#127462; By Sportsbook (Canada)</button></div>
+<div class="r30-controls" id="r30BookBar" style="display:none" aria-label="Canadian Sportsbook"></div>
 <div class="r30-controls" id="r30Months" aria-label="ROI month"></div>
 <div class="r30-controls" aria-label="Betting method"><button type="button" id="r30Top" class="on" onclick="r30Method('top')">Top Picks</button><button type="button" id="r30Top2" onclick="r30Method('top2')">Start at #2</button><button type="button" id="r30Mix" onclick="r30Method('mix')">Mix (#1 / #2)</button><button type="button" id="r30Full" onclick="r30Method('full')">Full Category</button></div>
 <div class="r30-controls" aria-label="Ticket size"><button type="button" data-r30-size="1" class="on" onclick="r30Size(1)">Singles</button><button type="button" data-r30-size="2" onclick="r30Size(2)">2 Legs</button><button type="button" data-r30-size="3" onclick="r30Size(3)">3 Legs</button><button type="button" data-r30-size="4" onclick="r30Size(4)">4 Legs</button><button type="button" data-r30-size="5" onclick="r30Size(5)">5 Legs</button><label>Amount per ticket $ <input id="r30Stake" type="number" min="0.01" step="0.01" value="500" inputmode="decimal" style="width:105px" oninput="r30Amount()"></label></div>
@@ -19388,8 +19522,9 @@ function sortTh(k,label){return '<th><button type="button" class="r30-sort'+(R30
 function headers(first,sortable){return '<tr><th>'+first+'</th><th>Category / Side / System</th><th>W–L</th>'+(sortable?sortTh('win','Win %'):'<th>Win %</th>')+'<th>Pending</th><th>Total Bet</th><th>Total Return</th><th>Pending Bet</th><th>Net</th>'+(sortable?sortTh('roi','ROI'):'<th>ROI</th>')+'</tr>';}
 function render(d){
   monthButtons('r30Months',d.months,MONTH,r30Month,DOW,r30Dow,d.slates,SLATE,r30Slate);
+  if(VIEW==='books')renderBookBar(d.books);
   var counts={1:'10 singles',2:'five 2-leg tickets: 1–2, 3–4, 5–6, 7–8, 9–10',3:'three 3-leg tickets: 1–3, 4–6, 7–9',4:'two 4-leg tickets: 1–4, 5–8',5:'two 5-leg tickets: 1–5, 6–10'};
-  var h='<p class="r30-note"><b>Running results: '+esc(periodName(d))+'. Rankings and daily totals use only this period.</b> '+(d.mode==='full'?'Full Category uses fixed groups in original order. A 10-pick category makes '+counts[d.size]+'. Incomplete groups are unused; a group with an unpriced pick is skipped whole.':d.mode==='mix'?'Mix (#1 / #2) compares #1 vs #2 for each category in this filter and shows whichever has the higher ROI (one row per category, badged #1 or #2).':d.mode==='top2'?'Start at #2 skips #1 and uses '+(d.size===1?'the #2 priced pick':'picks #2 to #'+(d.size+1)+' priced picks')+' from the category’s Top 10 each day, one ticket per category.':'Top Picks uses only '+(d.size===1?'the #1 priced pick':'the first '+d.size+' priced picks')+' from the category’s Top 10 each day, one ticket per category.')+' One play per player per category; Overs and Unders stay separate. Genuine odds must be −1000 or longer. '+((d.month||d.dow)?'No minimum for a selected month or day of week: every category with at least one decided ticket is ranked.':'At least '+d.min_tickets+' decided tickets required in the selected period; fewer than 30 categories may qualify.')+'  Identical system tickets are merged, never double counted.</p>';
+  var h=(d.book_label?'<p class="r30-note" style="color:#6ee7b7;font-weight:700">&#127464;&#127462; Sportsbook filter: '+esc(d.book_label)+' only — every category below uses ONLY plays priced at '+esc(d.book_label)+' from each day\x27s Top 10 (click any category to see those '+esc(d.book_label)+' plays day-by-day).</p>':'')+'<p class="r30-note"><b>Running results: '+esc(periodName(d))+'. Rankings and daily totals use only this period.</b> '+(d.mode==='full'?'Full Category uses fixed groups in original order. A 10-pick category makes '+counts[d.size]+'. Incomplete groups are unused; a group with an unpriced pick is skipped whole.':d.mode==='mix'?'Mix (#1 / #2) compares #1 vs #2 for each category in this filter and shows whichever has the higher ROI (one row per category, badged #1 or #2).':d.mode==='top2'?'Start at #2 skips #1 and uses '+(d.size===1?'the #2 priced pick':'picks #2 to #'+(d.size+1)+' priced picks')+' from the category’s Top 10 each day, one ticket per category.':'Top Picks uses only '+(d.size===1?'the #1 priced pick':'the first '+d.size+' priced picks')+' from the category’s Top 10 each day, one ticket per category.')+' One play per player per category; Overs and Unders stay separate. Genuine odds must be −1000 or longer. '+((d.month||d.dow)?'No minimum for a selected month or day of week: every category with at least one decided ticket is ranked.':'At least '+d.min_tickets+' decided tickets required in the selected period; fewer than 30 categories may qualify.')+'  Identical system tickets are merged, never double counted.</p>';
   h+='<p class="r30-note">Ranking is ROI, not total profit. $500 per ticket is the fixed comparison basis; changing the amount scales dollars only. Total Bet includes pending tickets; Total Return includes push refunds. Pending tickets are not losses. All-push refunds are excluded from ROI’s risked stake. Last calculated '+esc(new Date(d.updated*1000).toLocaleString())+'. Click any category to see every day it was bet: date, players, odds, result and profit.</p>';
   ((d.grading||{}).warnings||[]).forEach(function(w){h+='<p class="r30-note">'+esc(w)+'</p>';});
   h+='<div id="r30Detail"></div>';
@@ -19403,10 +19538,13 @@ function render(d){
   });
   el('r30Body').innerHTML=h;
 }
-var VIEW='rank',SPSORT='roi|',SPMIN='0',SPSHOW='all',SPNIGHT='';
+var VIEW='rank',BOOK='all_canada',SPSORT='roi|',SPMIN='0',SPSHOW='all',SPNIGHT='';
+function bookEndpoint(refresh){return '/api/top30-roi/by-book?book='+encodeURIComponent(BOOK)+'&mode='+MODE+'&size='+SIZE+'&month='+encodeURIComponent(MONTH)+'&dow='+encodeURIComponent(DOW)+'&slate='+encodeURIComponent(SLATE)+(refresh?'&refresh=true':'');}
+window.r30Book=function(b){if(SETTLING)return;BOOK=b||'all_canada';r30Load();};
+function renderBookBar(books){var bar=el('r30BookBar');if(!bar)return;if(VIEW!=='books'){bar.style.display='none';return;}bar.style.display='';var list=books&&books.length?books:[{id:'all_canada',label:'All Canada Books',count:null},{id:'draftkings',label:'DraftKings',count:null},{id:'fanduel',label:'FanDuel',count:null},{id:'betmgm',label:'BetMGM',count:null},{id:'caesars',label:'Caesars',count:null},{id:'betrivers',label:'BetRivers',count:null},{id:'bet365',label:'bet365',count:null},{id:'thescore',label:'theScore Bet',count:null},{id:'bet99',label:'Bet99',count:null},{id:'ballybet',label:'Bally Bet',count:null}];bar.innerHTML=list.map(function(x){return '<button type="button" class="'+(x.id===BOOK?'on':'')+'" onclick="r30Book(\''+esc(x.id)+'\')">'+esc(x.label)+(x.count!=null?' <span style="opacity:.75;font-size:11px">('+x.count+')</span>':'')+'</button>';}).join('');}
 function rate(v){return v==null?'—':Number(v).toFixed(1)+'%';}
 function spEndpoint(refresh){return '/api/top30-roi/slates?mode='+MODE+'&size='+SIZE+'&month='+encodeURIComponent(MONTH)+'&dow='+encodeURIComponent(DOW)+(refresh?'&refresh=true':'');}
-function spSyncView(){if(el('r30FindRow')){el('r30FindRow').style.display=VIEW==='rank'?'':'none';el('r30FindOut').style.display=VIEW==='rank'?'':'none';}el('r30ViewRank').classList.toggle('on',VIEW==='rank');el('r30ViewSplit').classList.toggle('on',VIEW==='splits');el('r30Title').textContent=VIEW==='splits'?'Big vs Small Nights ROI':'Top 30 ROI Categories';}
+function spSyncView(){if(el('r30FindRow')){el('r30FindRow').style.display=VIEW==='rank'?'':'none';el('r30FindOut').style.display=VIEW==='rank'?'':'none';}if(el('r30BookBar')){el('r30BookBar').style.display=VIEW==='books'?'':'none';if(VIEW==='books'&&!el('r30BookBar').innerHTML)renderBookBar();}el('r30ViewRank').classList.toggle('on',VIEW==='rank');el('r30ViewSplit').classList.toggle('on',VIEW==='splits');if(el('r30ViewBooks'))el('r30ViewBooks').classList.toggle('on',VIEW==='books');el('r30Title').textContent=VIEW==='splits'?'Big vs Small Nights ROI':(VIEW==='books'?'Top 30 ROI — By Sportsbook (Canada)':'Top 30 ROI Categories');}
 window.r30View=function(v){if(SETTLING)return;VIEW=v;spSyncView();r30Load();};
 window.openSlateSplits=function(){VIEW='splits';spSyncView();window.openRoi30();};
 window.r30Sp=function(kind,v){if(kind==='night')SPNIGHT=v;else if(kind==='sort')SPSORT=v;else if(kind==='min')SPMIN=v;else SPSHOW=v;if(LAST&&VIEW==='splits')renderSplits(LAST);};
@@ -19480,7 +19618,7 @@ function renderSplits(d){
 window.r30Amount=function(){if(!el('r30Stake').checkValidity())return;try{localStorage.setItem(STAKE_KEY,String(amount()));}catch(e){}findRender();if(LAST){if(VIEW==='splits'){renderSplits(LAST);return;}render(LAST);if(FOCUS)showDetail(FOCUS);}};
 function showDetail(d){var h='<div class="r30-detail"><button type="button" onclick="r30CloseDetail()">Close daily breakdown</button><h3>'+esc(d.category.board)+' · '+esc(d.category.side)+'</h3><div class="r30-scroll"><table class="r30-table"><thead>'+headers('Date')+'</thead><tbody>';d.days.forEach(function(day){h+='<tr><td>'+esc(day.date)+'</td><td>'+day.tickets+' ticket'+(day.tickets===1?'':'s')+'</td>'+summaryCells(day)+'</tr>';});el('r30Detail').innerHTML=h+'</tbody></table></div></div>';}
 window.r30CloseDetail=function(){FOCUS=null;el('r30Detail').innerHTML='';};
-el('r30Body').addEventListener('click',function(e){var sp=e.target.closest('[data-sp-k]');if(sp&&LAST&&VIEW==='splits'){var sg=LAST.groups[Number(sp.dataset.spG)],sc=sg&&sg.categories[Number(sp.dataset.spC)];if(!sc)return;var sk=sp.getAttribute('data-sp-k'),sn=(LAST.slates||[]).filter(function(x){return x[0]===sk;})[0];var _spst=(sc.buckets||{})[sk];openRoiCat({keys:sc.keys,size:SIZE,method:(MODE==='mix'?(_spst&&_spst.start_rank===2?'top2':'top'):MODE),month:MONTH,dow:DOW,slate:sk,stake:amount(),title:sc.board,sub:(LAST.groups.length>1?sg.label+' \u00b7 ':'')+sc.section+' \u00b7 '+sc.side+(sc.system?' \u00b7 System '+sc.system:'')+(sn&&sk?' \u00b7 '+sn[1]:'')});return;}var s=e.target.closest('[data-r30-sort]');if(s){R30SORT=s.getAttribute('data-r30-sort');if(LAST&&VIEW==='splits'){renderSplits(LAST);return;}if(LAST){render(LAST);if(FOCUS)showDetail(FOCUS);}return;}var b=e.target.closest('[data-r30-cat]');if(!b||!LAST)return;var c=LAST.groups[Number(b.dataset.r30Group)].categories[Number(b.dataset.r30Cat)];if(!c)return;openRoiCat({keys:c.keys,size:SIZE,method:(MODE==='mix'?(c.start_rank===2?'top2':'top'):MODE),month:MONTH,dow:DOW,slate:SLATE,stake:amount(),title:c.board,sub:(LAST.groups.length>1?LAST.groups[Number(b.dataset.r30Group)].label+' \u00b7 ':'')+c.section+' \u00b7 '+c.side+(c.system?' \u00b7 System '+c.system:'')});});
+el('r30Body').addEventListener('click',function(e){var sp=e.target.closest('[data-sp-k]');if(sp&&LAST&&VIEW==='splits'){var sg=LAST.groups[Number(sp.dataset.spG)],sc=sg&&sg.categories[Number(sp.dataset.spC)];if(!sc)return;var sk=sp.getAttribute('data-sp-k'),sn=(LAST.slates||[]).filter(function(x){return x[0]===sk;})[0];var _spst=(sc.buckets||{})[sk];openRoiCat({keys:sc.keys,size:SIZE,method:(MODE==='mix'?(_spst&&_spst.start_rank===2?'top2':'top'):MODE),month:MONTH,dow:DOW,slate:sk,stake:amount(),title:sc.board,sub:(LAST.groups.length>1?sg.label+' \u00b7 ':'')+sc.section+' \u00b7 '+sc.side+(sc.system?' \u00b7 System '+sc.system:'')+(sn&&sk?' \u00b7 '+sn[1]:'')});return;}var s=e.target.closest('[data-r30-sort]');if(s){R30SORT=s.getAttribute('data-r30-sort');if(LAST&&VIEW==='splits'){renderSplits(LAST);return;}if(LAST){render(LAST);if(FOCUS)showDetail(FOCUS);}return;}var b=e.target.closest('[data-r30-cat]');if(!b||!LAST)return;var c=LAST.groups[Number(b.dataset.r30Group)].categories[Number(b.dataset.r30Cat)];if(!c)return;openRoiCat({keys:c.keys,size:SIZE,method:(MODE==='mix'?(c.start_rank===2?'top2':'top'):MODE),month:MONTH,dow:DOW,slate:SLATE,book:(VIEW==='books'?BOOK:''),stake:amount(),title:c.board,sub:(VIEW==='books'&&LAST.book_label?LAST.book_label+' only \u00b7 ':'')+(LAST.groups.length>1?LAST.groups[Number(b.dataset.r30Group)].label+' \u00b7 ':'')+c.section+' \u00b7 '+c.side+(c.system?' \u00b7 System '+c.system:'')});});
 var FIND=null,FINDKEY='',FINDSEQ=0,FINDPEND='';
 function findSig(){return [MODE,SIZE,MONTH,DOW,SLATE,(typeof window.mpaSystem==='function'?window.mpaSystem():'')].join('|');}
 function findUrl(){return '/api/top30-roi/lookup?mode='+MODE+'&size='+SIZE+'&month='+encodeURIComponent(MONTH)+'&dow='+encodeURIComponent(DOW)+'&slate='+encodeURIComponent(SLATE);}
@@ -19522,13 +19660,13 @@ window.r30FindClear=function(){FINDKEY='';var s=el('r30FindSel');if(s)s.value=''
 el('r30FindOut').addEventListener('click',function(e){var b=e.target.closest('[data-r30-find]');if(!b||!FIND)return;var c=FIND.items[Number(b.getAttribute('data-r30-find'))];if(!c)return;openRoiCat({keys:c.keys,size:FIND.size,method:(FIND.mode==='mix'?(c.start_rank===2?'top2':'top'):FIND.mode),month:MONTH,dow:DOW,slate:SLATE,stake:amount(),title:c.board,sub:((FIND.groups||[]).length>1?c._g.label+' · ':'')+c.section+' · '+c.side+(c.system?' · System '+c.system:'')});});
 window.r30Load=function(refresh,settle){
   if(SETTLING)return;
-  var id=++SEQ,mode=MODE,size=SIZE,month=MONTH,dow=DOW,slate=SLATE,view=VIEW,spl=VIEW==='splits';
+  var id=++SEQ,mode=MODE,size=SIZE,month=MONTH,dow=DOW,slate=SLATE,view=VIEW,book=BOOK,spl=VIEW==='splits',bk=VIEW==='books';
   LAST=null;FOCUS=null;
   if(settle){SETTLING=true;el('r30Results').disabled=true;el('r30Refresh').disabled=true;}
   el('r30Body').innerHTML='<p class="r30-note">'+(settle?'Getting final results, then recalculating cumulative rankings. This may take a few minutes.':spl?'Splitting every category by night type from saved records. First load can take a minute.':'Calculating cumulative category ROI from saved records. First load can take a minute.')+'</p>';
   var url=settle?'/api/top30-roi/results?mode='+MODE+'&size='+SIZE+'&month='+encodeURIComponent(MONTH)+'&dow='+encodeURIComponent(DOW)+'&slate='+encodeURIComponent(SLATE):endpoint()+(refresh?'&refresh=true':'');
-  var job=spl?(settle?req(url,'POST').then(function(){return req(spEndpoint(true));}):req(spEndpoint(refresh))):req(url,settle?'POST':'GET');
-  job.then(function(d){if(id!==SEQ||MODE!==mode||SIZE!==size||MONTH!==month||DOW!==dow||SLATE!==slate||VIEW!==view)return;LAST=d;if(spl)renderSplits(d);else{render(d);findAfter(refresh||settle);}}).catch(function(e){if(id===SEQ)el('r30Body').innerHTML='<p class="r30-note">'+esc(e.message)+' <button type="button" onclick="r30Load(true)">Retry Rankings</button></p>';}).then(function(){if(settle){SETTLING=false;el('r30Results').disabled=false;el('r30Refresh').disabled=false;}});
+  var job=spl?(settle?req(url,'POST').then(function(){return req(spEndpoint(true));}):req(spEndpoint(refresh))):(bk?(settle?req(url,'POST').then(function(){return req(bookEndpoint(true));}):req(bookEndpoint(refresh))):req(url,settle?'POST':'GET'));
+  job.then(function(d){if(id!==SEQ||MODE!==mode||SIZE!==size||MONTH!==month||DOW!==dow||SLATE!==slate||VIEW!==view||(bk&&BOOK!==book))return;LAST=d;if(spl)renderSplits(d);else{render(d);findAfter(refresh||settle);}}).catch(function(e){if(id===SEQ)el('r30Body').innerHTML='<p class="r30-note">'+esc(e.message)+' <button type="button" onclick="r30Load(true)">Retry Rankings</button></p>';}).then(function(){if(settle){SETTLING=false;el('r30Results').disabled=false;el('r30Refresh').disabled=false;}});
 };
 window.r30Method=function(mode){if(SETTLING)return;MODE=mode;el('r30Top').classList.toggle('on',mode==='top');if(el('r30Top2'))el('r30Top2').classList.toggle('on',mode==='top2');if(el('r30Mix'))el('r30Mix').classList.toggle('on',mode==='mix');el('r30Full').classList.toggle('on',mode==='full');var lb=mode==='top2'?{1:'#2 Single',2:'2–3',3:'2–3–4',4:'2–3–4–5',5:'2–3–4–5–6'}:{1:'Singles',2:'2 Legs',3:'3 Legs',4:'4 Legs',5:'5 Legs'};document.querySelectorAll('[data-r30-size]').forEach(function(b){var k=Number(b.dataset.r30Size);if(lb[k])b.textContent=lb[k];});r30Load();};
 window.r30Size=function(size){if(SETTLING)return;SIZE=size;document.querySelectorAll('[data-r30-size]').forEach(function(b){b.classList.toggle('on',Number(b.dataset.r30Size)===size);});r30Load();};
@@ -20034,7 +20172,7 @@ MAIN_HTML = MAIN_HTML.replace("<head>", "<head>" + _MPAJ_HEAD, 1)
 # paper-tracked from _CP_START before real stakes.
 _CP_SPORT = "NBA"
 _CP_MIN_BOARDS = 4
-_CP_LO, _CP_HI = -1000, -201
+_CP_LO, _CP_HI = -700, -201
 _CP_ONLY_GROUP = None
 _CP_START = "2026-12-08"
 _CP_SNAP_CAT = "__consensus_plays__"
