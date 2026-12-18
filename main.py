@@ -9394,6 +9394,7 @@ NBA_COACH_HTML = r"""
     <button type="button" class="ncx-tab" data-ncx-tab="pace" onclick="_ncxTab('pace')">&#9889; Pace / Total <span>2</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="spike" onclick="_ncxTab('spike')">&#128200; Usage Spike <span>1</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="tov" onclick="_ncxTab('tov')">&#128260; Turnovers <span>2</span></button>
+    <button type="button" class="ncx-tab" data-ncx-tab="fg3_05" onclick="_ncxTab('fg3_05')">&#127919; 3-Pointers 0.5 <span>2</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="tp" onclick="_ncxTab('tp')">&#127919; True Prob <span>2</span></button>
     <button type="button" class="ncx-tab" data-ncx-tab="star" onclick="_ncxTab('star')">&#11088; Star Players <span>1</span></button>
   </div>
@@ -9448,6 +9449,10 @@ NBA_COACH_HTML = r"""
     <div class="ncx-grid" data-ncx-panel="tov" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f59e0b" onclick="nbaCoachPreset('turnovers_over')"><b class="ncx-t">&#128260; Turnovers · Top 10 Over</b><small>Isolated sportsbook Turnovers market · ranked by True Prob (season + vs opp)</small></button>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#06b6d4" onclick="nbaCoachPreset('turnovers_under')"><b class="ncx-t">&#128260; Turnovers · Top 10 Under</b><small>Isolated sportsbook Turnovers market · ranked by True Prob (season + vs opp)</small></button>
+    </div>
+    <div class="ncx-grid" data-ncx-panel="fg3_05" hidden>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#22c55e" onclick="nbaCoachPreset('threes_05_over')"><b class="ncx-t">&#127919; 3-Pointers 0.5 Over · Top 10</b><small>Exact 0.5 standard 3-Pointers line · odds -250 to +250 · True Prob ranked · tracked</small></button>
+      <button type="button" class="nba-coach-preset ncx-preset" style="--c:#ef4444" onclick="nbaCoachPreset('threes_05_under')"><b class="ncx-t">&#127919; 3-Pointers 0.5 Under · Top 10</b><small>Exact 0.5 standard 3-Pointers line · odds -250 to +250 · True Prob (12+ MPG) · tracked</small></button>
     </div>
     <div class="ncx-grid" data-ncx-panel="form" hidden>
       <button type="button" class="nba-coach-preset ncx-preset" style="--c:#f97316" onclick="nbaCoachPreset('hot')"><b class="ncx-t">&#128293; Hot · Top 10</b><small>OVER in 80%+ of last 5 · avg over the line</small></button>
@@ -9665,6 +9670,8 @@ function nbaCoachPreset(q){
   usage_spike_over:'Which teammates get a usage spike when a starter is out? — Usage Spike Top 10 Over',
   turnovers_over:'Which players have the best Turnovers Over spots? — Turnovers Top 10 Over',
   turnovers_under:'Which players have the best Turnovers Under spots? — Turnovers Top 10 Under',
+  threes_05_over:'What are the Top 10 3-Pointers 0.5 OVER plays?',
+  threes_05_under:'What are the Top 10 3-Pointers 0.5 UNDER plays?',
   true_prob:'What are the Best Player Probs (True Prob)? — Top 10',
   true_prob_value:'What are the Best Player Probs from -200 to +200 (True Prob)? — Top 10',
   true_prob_over:'What are the Best Player Probs Over (-300 to -1000)? — Top 10',
@@ -9713,7 +9720,7 @@ function nbaCoachPreset(q){
  if(input)input.value=labels[q]||q;
  var _altSide={alternate_minus_over:['alternate_minus','best minus alternate plays over'],alternate_minus_under:['alternate_minus','best minus alternate plays under'],alternate_plus_over:['alternate_plus','best plus alternate plays over'],alternate_plus_under:['alternate_plus','best plus alternate plays under']};
  if(_altSide[q]){var _inp=document.getElementById('nbaCoachInput');if(_inp)_inp.value=_altSide[q][1];nbaCoachSearch(_altSide[q][0],labels[q]||q);return;}
- var _dm={alternate_minus:1,alternate_plus:1,safest:1,safest_over:1,safest_under:1,starter_out:1,starter_out_over:1,starter_out_under:1,double_double:1,true_prob:1,true_prob_over:1,true_prob_under:1,true_prob_value:1,true_prob_value_over:1,true_prob_value_under:1,star_players:1,star_players_over:1,star_players_under:1,blowout_over:1,blowout_under:1,b2b_under:1,rest_over:1,shootout_over:1,grinder_under:1,usage_spike_over:1,turnovers_over:1,turnovers_under:1};
+ var _dm={alternate_minus:1,alternate_plus:1,safest:1,safest_over:1,safest_under:1,starter_out:1,starter_out_over:1,starter_out_under:1,double_double:1,true_prob:1,true_prob_over:1,true_prob_under:1,true_prob_value:1,true_prob_value_over:1,true_prob_value_under:1,star_players:1,star_players_over:1,star_players_under:1,blowout_over:1,blowout_under:1,b2b_under:1,rest_over:1,shootout_over:1,grinder_under:1,usage_spike_over:1,turnovers_over:1,turnovers_under:1,threes_05_over:1,threes_05_under:1};
  nbaCoachSearch(formModes[q]||(_dm[q]?q:'all'),labels[q]||q);
 }
 function _nbaPerfectParlayCommit(html){
@@ -11686,6 +11693,69 @@ def _nba_coach_star_rows(standard, stars, count=10, no_under_names=None, side_fi
     return out[:max(1, min(int(count or 10), 10))]
 
 
+def _nba_coach_threes_05_rows(standard, side="OVER", count=10, no_under_names=None):
+    """Top 10 players with an exact standard 0.5 3-Pointers line (OVER or UNDER),
+    ranked by True Prob (season + vs-opponent hit rate). No edge gate. 1 per player."""
+    s = "UNDER" if str(side).upper() == "UNDER" else "OVER"
+    no_under = no_under_names if no_under_names is not None else _nba_low_min_names(standard)
+    best = {}
+    for r in standard or []:
+        stat = r.get("stat") or r.get("stat_key")
+        if stat != "FG3M":
+            continue
+        name = r.get("player") or r.get("name") or ""
+        line = r.get("dk_line") if r.get("dk_line") is not None else r.get("line")
+        if not name or line is None:
+            continue
+        try:
+            fline = float(line)
+        except (TypeError, ValueError):
+            continue
+        if abs(fline - 0.5) >= 0.01:
+            continue
+        pk = _nn(name)
+        if not pk or (s == "UNDER" and pk in no_under):
+            continue
+        odds = r.get("dk_over_odds") if s == "OVER" else r.get("dk_under_odds")
+        if odds in (None, ""):
+            odds = r.get("over_odds") if s == "OVER" else r.get("under_odds")
+        if odds in (None, "") and s == "OVER":
+            odds = r.get("fd_odds") or r.get("odds")
+        try:
+            american = float(str(odds).replace("+", ""))
+        except (TypeError, ValueError):
+            continue
+        if american < -250 or american > 250:
+            continue
+        implied = _nba_coach_implied(odds)
+        tp = _nba_true_prob(r, s, 0.5)
+        if implied is None or not tp or tp.get("prob") is None:
+            continue
+        model = tp["prob"]
+        gap = model - implied
+        old = best.get(pk)
+        if old and (old["model_probability"], old["edge"]) >= (round(model, 5), round(gap, 5)):
+            continue
+        opp = r.get("opp") or r.get("opp_name") or ""
+        best[pk] = {
+            "player": name, "team": r.get("team", ""), "stat": "FG3M",
+            "category": "3-Pointers 0.5", "side": s, "line": 0.5, "odds": odds,
+            "model_probability": round(model, 5), "implied_probability": implied,
+            "edge": round(gap, 5), "coach_edge": round(gap * 100, 2),
+            "book": _nba_coach_source(r), "source": _nba_coach_source(r), "alternate": False,
+            "mpg": r.get("mpg"), "opp": opp, "tipoff": r.get("tipoff") or r.get("game_start") or "",
+            "recent_average": _nba_season_avg(r.get("recent_glog")),
+            "game_log": [g.get("v") for g in (r.get("recent_glog") or []) if isinstance(g, dict)],
+            "season_pct": tp.get("season_pct"), "opp_pct": tp.get("opp_pct"),
+            "true_pct": round(model * 100, 1),
+            "selection_reason": (
+                f"Standard 0.5 3-Pointers {s} (-250 to +250) ranked by True Prob ({round(model*100,1)}% vs "
+                f"{round(implied*100,1)}% book implied; edge {round(gap*100,1):+.1f} pts)."
+            ),
+        }
+    out = sorted(best.values(), key=lambda x: (x["model_probability"], x["edge"]), reverse=True)
+    return out[:count]
+
 def _nba_coach_rows(standard, alternate, query="", mode="all", count=100, no_under_names=None):
     if mode == "safest_over":
         return _nba_coach_safest_rows(standard, alternate, count, no_under_names, side_filter="OVER")
@@ -12162,6 +12232,17 @@ async def nba_coach_edge(request: Request):
                     "message": "This saved run predates the new Rest/Pace/Usage Spike/Turnovers categories. Run picks again to build them."}
         rows = _nba_coach_sit_rows(board.get("situational"), mode, min(10, int(body.get("count", 10) or 10)))
         return {"date": ds, "results": rows, "message": _nba_coach_sit_message(mode, rows)}
+    if mode in ("threes_05_over", "threes_05_under"):
+        board = await asyncio.to_thread(_nba_coach_board, ds)
+        if not board:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=404, detail="No saved NBA run for this date yet. Run picks once for this date; after that Coach reads the saved run.")
+        std_rows = (board.get("props_picks") or []) + (board.get("props_nopick") or [])
+        s3 = "OVER" if mode == "threes_05_over" else "UNDER"
+        rows = _nba_coach_threes_05_rows(std_rows, s3, min(10, int(body.get("count", 10) or 10)), _nba_low_min_names(std_rows))
+        msg = (f"Top {len(rows)} 3-Pointers 0.5 {s3} plays from tonight's exact 0.5 standard sportsbook lines (odds -250 to +250), ranked by True Prob (tracked in Edge Coach Record)."
+               if rows else f"No qualifying 3-Pointers 0.5 {s3} lines found on tonight's board.")
+        return {"date": ds, "results": rows, "message": msg}
     if mode in ("blowout_over", "blowout_under"):
         board = await asyncio.to_thread(_nba_coach_board, ds)
         if not board:
@@ -12462,6 +12543,9 @@ def _nba_coach_build_presets(date_str, result, alternate):
     if isinstance(result.get("double_double"), list):
         presets["Double Double"] = [{**p, "preset": "Double Double", "captured_date": date_str}
                                     for p in _nba_coach_dd_rows(result.get("double_double"), 10)]
+    for _t05_lbl, _t05_side in (("3-Pointers 0.5 OVER", "OVER"), ("3-Pointers 0.5 UNDER", "UNDER")):
+        presets[_t05_lbl] = [{**p, "preset": _t05_lbl, "captured_date": date_str}
+                             for p in _nba_coach_threes_05_rows(standard, _t05_side, 10, _nba_low_min_names(standard))]
     if isinstance(result.get("blowout"), list):
         for bo_label, bo_side in (("Blowout Overs", "OVER"), ("Blowout Unders", "UNDER")):
             presets[bo_label] = [{**p, "preset": bo_label, "captured_date": date_str}
