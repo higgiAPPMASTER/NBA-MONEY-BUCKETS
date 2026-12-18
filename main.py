@@ -9721,7 +9721,7 @@ function nbaCoachPreset(q){
  var _altSide={alternate_minus_over:['alternate_minus','best minus alternate plays over'],alternate_minus_under:['alternate_minus','best minus alternate plays under'],alternate_plus_over:['alternate_plus','best plus alternate plays over'],alternate_plus_under:['alternate_plus','best plus alternate plays under']};
  if(_altSide[q]){var _inp=document.getElementById('nbaCoachInput');if(_inp)_inp.value=_altSide[q][1];nbaCoachSearch(_altSide[q][0],labels[q]||q);return;}
  var _dm={alternate_minus:1,alternate_plus:1,safest:1,safest_over:1,safest_under:1,starter_out:1,starter_out_over:1,starter_out_under:1,double_double:1,true_prob:1,true_prob_over:1,true_prob_under:1,true_prob_value:1,true_prob_value_over:1,true_prob_value_under:1,star_players:1,star_players_over:1,star_players_under:1,blowout_over:1,blowout_under:1,b2b_under:1,rest_over:1,shootout_over:1,grinder_under:1,usage_spike_over:1,turnovers_over:1,turnovers_under:1,threes_05_over:1,threes_05_under:1};
- nbaCoachSearch(formModes[q]||(_dm[q]?q:'all'),labels[q]||q);
+ nbaCoachSearch((formModes[q]||_dm[q])?q:'all',labels[q]||q);
 }
 function _nbaPerfectParlayCommit(html){
  var msg=document.getElementById('nbaCoachMsg'),box=document.getElementById('nbaCoachResults');
@@ -10018,10 +10018,11 @@ function buildNbaPerfectParlay(){
 }
 async function nbaCoachSearch(forceMode,presetQuery){
   var question=document.getElementById('nbaCoachQuery').value||'';
-   var q=presetQuery||question, mode=forceMode||(
+   var q=presetQuery||question, mode=forceMode||((window.__nbaCoachLastQuery===question&&window.__nbaCoachLastMode)?window.__nbaCoachLastMode:(
      /best\s*[-–]\s*alternate|minus|favorite|negative\s+odds/i.test(q)?'alternate_minus':
      (/best\s*\+\s*alternate|plus|underdog|positive\s+odds/i.test(q)?'alternate_plus':
-     (/\balternate\b|\balt\b/i.test(q)?'alternate':'all')));
+     (/\balternate\b|\balt\b/i.test(q)?'alternate':'all'))));
+   window.__nbaCoachLastMode=mode; window.__nbaCoachLastQuery=question;
   var msg=document.getElementById('nbaCoachMsg'), box=document.getElementById('nbaCoachResults');
   if(!String(question).trim()){document.getElementById('nbaCoachQuery').focus();return;}
   msg.textContent='Analyzing loaded NBA props…'; box.style.display='none';box.innerHTML='';
@@ -10029,7 +10030,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
    var controller=window.AbortController?new AbortController():null;
    var timer=controller?setTimeout(function(){controller.abort();},40000):null;
    try{
-     var r=await fetch('/api/nba/coach-edge?_tok='+encodeURIComponent(tok),{method:'POST',headers:{'Content-Type':'application/json'},signal:controller?controller.signal:undefined,body:JSON.stringify({date:ds,query:q,mode:mode,count:10,stat:(forceMode&&/^(hot|double_hot|cold|double_cold)$/.test(forceMode))?(window.__nbaCoachStat||''):''})});
+     var r=await fetch('/api/nba/coach-edge?_tok='+encodeURIComponent(tok),{method:'POST',headers:{'Content-Type':'application/json'},signal:controller?controller.signal:undefined,body:JSON.stringify({date:ds,query:q,mode:mode,count:10,stat:(/^(hot|double_hot|cold|double_cold)$/.test(mode))?(window.__nbaCoachStat||''):''})});
     var d=await r.json(); if(!r.ok) throw new Error(d.detail||'Coach Edge unavailable');
     __nbaCoachRows=(d.results||[]).slice(0,10); msg.textContent='';
     var questionHtml='<div class="nba-coach-question">'+_nbaEsc(question)+'</div>';
