@@ -414,6 +414,83 @@ def _nba_save_live_alternates_bg(date_str: str, doc: dict) -> None:
                    daemon=True).start()
 
 
+# Every Canadian book's standard line + both prices per player/market, saved
+# each live run (pregame games only) so Top 30 ROI "By Sportsbook" can price
+# the SAME saved Top 10 players at one chosen book. Display/report only.
+_NBA_BQ_LOCK = _nba_th.Lock()
+
+
+def _nba_read_book_quotes(date_str: str):
+    rows = _nba_sb_get({"app": f"eq.{_NBA_LIVE_BOARD_APP}", "date": f"eq.{date_str}",
+                        "category": "eq.__book_quotes__", "select": "detail", "limit": "1"})
+    detail = (rows[0].get("detail") if rows else None) or {}
+    packed = detail.get("bq_gz") if isinstance(detail, dict) else None
+    if not packed:
+        return None
+    try:
+        import base64, gzip
+        doc = json.loads(gzip.decompress(base64.b64decode(packed)).decode("utf-8"))
+    except Exception as exc:
+        print(f"[nba_bq] saved book lines unreadable for {date_str}: {exc}")
+        return None
+    return doc if isinstance(doc, dict) and isinstance(doc.get("quotes"), dict) else None
+
+
+def _nba_read_book_quotes_all() -> dict:
+    """{date: {player|stat: {book: [line, over, under]}}} for every saved day."""
+    rows = _nba_sb_get({"app": f"eq.{_NBA_LIVE_BOARD_APP}", "category": "eq.__book_quotes__",
+                        "select": "date,detail", "order": "date.desc", "limit": "1000"})
+    out = {}
+    import base64, gzip
+    for r in rows or []:
+        detail = r.get("detail") or {}
+        packed = detail.get("bq_gz") if isinstance(detail, dict) else None
+        if not packed or not r.get("date"):
+            continue
+        try:
+            doc = json.loads(gzip.decompress(base64.b64decode(packed)).decode("utf-8"))
+        except Exception as exc:
+            print(f"[nba_bq] saved book lines unreadable for {r.get('date')}: {exc}")
+            continue
+        if isinstance(doc, dict) and isinstance(doc.get("quotes"), dict):
+            out[str(r["date"])] = doc["quotes"]
+    return out
+
+
+def _nba_save_book_quotes(date_str: str, quotes: dict) -> None:
+    if not quotes:
+        return
+    try:
+        with _NBA_BQ_LOCK:
+            old = _cache_get("nba_book_quotes", date_str, ignore_ttl=True)
+            if not (isinstance(old, dict) and isinstance(old.get("quotes"), dict)):
+                old = _nba_read_book_quotes(date_str) or {}
+            merged = {k: dict(v) for k, v in (old.get("quotes") or {}).items()
+                      if isinstance(v, dict)}
+            for k, v in quotes.items():
+                merged.setdefault(k, {}).update(v)
+            doc = {"date": date_str, "quotes": merged}
+            _cache_set("nba_book_quotes", date_str, doc)
+            import base64, gzip
+            raw = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            packed = base64.b64encode(gzip.compress(raw, 6)).decode("ascii")
+            ok = _nba_sb_upsert([{
+                "app": _NBA_LIVE_BOARD_APP, "date": date_str, "category": "__book_quotes__",
+                "side": "ALL", "wins": 0, "losses": 0, "locked": False,
+                "detail": {"version": 1, "date": date_str, "bq_gz": packed,
+                           "saved_at": datetime.utcnow().isoformat() + "Z"},
+            }], "app,date,category,side")
+            print(f"[nba_bq] {'saved' if ok else 'NOT saved'} book lines {date_str} "
+                  f"({len(merged)} player-markets, {len(packed) // 1024} KB compressed)")
+    except Exception as exc:
+        print(f"[nba_bq] book lines NOT saved for {date_str}: {exc}")
+
+
+def _nba_save_book_quotes_bg(date_str: str, quotes: dict) -> None:
+    _nba_th.Thread(target=_nba_save_book_quotes, args=(date_str, quotes),
+                   daemon=True).start()
+
+
 def _nba_read_live_alternates(date_str: str):
     """Read durable live alternates from Supabase; None when absent or unreadable."""
     rows = _nba_sb_get({"app": f"eq.{_NBA_LIVE_BOARD_APP}", "date": f"eq.{date_str}",
@@ -4487,6 +4564,7 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
     alternate_props = []
     dd_quotes = {}
     tov_quotes = {}
+    book_quotes = {}
     try:
         async with httpx.AsyncClient(timeout=20) as c:
             # Event filter: keep an event iff its US-Eastern calendar date equals the
@@ -4542,7 +4620,14 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
             if is_live_run and not alternate_only:
                 # Double Double and Turnovers feed only their isolated Edge Coach sections.
                 markets += ',' + _NBA_DD_MARKET + ',' + _NBA_TOV_MARKET
+            capture_books = is_live_run and not alternate_only
             for ev in events:
+                _ev_started = False
+                try:
+                    _ev_started = (_dt.fromisoformat(str(ev.get('commence_time', '')).replace('Z', '+00:00'))
+                                   <= _dt.now(_tz.utc))
+                except Exception:
+                    _ev_started = False
                 r2 = await c.get(
                     f"{ODDS_API_BASE}/sports/{active_key}/events/{ev['id']}/odds",
                     params={'apiKey': api_key, 'regions': LIVE_ODDS_REGIONS,
@@ -4615,6 +4700,14 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
                                 d['under_odds'] = str(oc.get('price', ''))
                         for _, d in by_player.items():
                             player = d['player']
+                            if capture_books and not is_alternate and not _ev_started:
+                                try:
+                                    _bq_slug = _r30_book_slug(book.get('key', '') or book.get('title', ''))
+                                    if _bq_slug in _R30_CA_SINGLE_SLUGS:
+                                        book_quotes.setdefault(f"{_nn(player)}|{stat}", {})[_bq_slug] = [
+                                            d['line'], d.get('over_odds', ''), d.get('under_odds', '')]
+                                except Exception:
+                                    pass
                             if 'over_odds' not in d:   # require an Over line to register (mirrors prior behavior)
                                 continue
                             # Alternate ladders need their point in the identity;
@@ -4667,6 +4760,8 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
         _cache_set('nba_double_double', today_str, {'date': today_str, 'quotes': dd_quotes})
     if tov_quotes:
         _cache_set('nba_turnovers', today_str, {'date': today_str, 'quotes': tov_quotes})
+    if book_quotes:
+        _nba_save_book_quotes_bg(today_str, book_quotes)
     print(f'[OddsAPI] {len(props)} NBA prop lines fetched; {len(alternate_props)} alternates warmed')
     return alternate_props if alternate_only else props
 
@@ -18945,17 +19040,134 @@ def _r30_book_match(raw, book: str) -> bool:
     return slug == b
 
 
-def _r30_filter_boards_by_book(boards: dict, book: str, month="", dow="", slate="", counts=None) -> dict:
+_R30_BQ_ALIAS = {
+    "points": "PTS", "pts": "PTS", "rebounds": "REB", "reb": "REB", "assists": "AST", "ast": "AST",
+    "threes": "FG3M", "3pm": "FG3M", "3pointers": "FG3M", "3pt": "FG3M", "fg3m": "FG3M",
+    "threepointers": "FG3M", "3pointersmade": "FG3M", "threesmade": "FG3M",
+    "pra": "PRA", "pts+reb+ast": "PRA", "ptsrebast": "PRA", "pointsreboundsassists": "PRA",
+    "pts+reb": "PTS_REB", "ptsreb": "PTS_REB", "pointsrebounds": "PTS_REB",
+    "pts+ast": "PTS_AST", "ptsast": "PTS_AST", "pointsassists": "PTS_AST",
+    "reb+ast": "REB_AST", "rebast": "REB_AST", "reboundsassists": "REB_AST",
+    "blocks": "BLK", "blk": "BLK", "steals": "STL", "stl": "STL",
+}
+_R30_BQ_CACHE = {"ts": 0.0, "data": None}
+_R30_BQ_TTL = 300
+
+
+def _r30_bq_stat(p) -> str:
+    for raw in (p.get("stat_key"), p.get("stat"), p.get("market")):
+        txt = str(raw or "").strip()
+        if not txt:
+            continue
+        up = txt.upper().replace(" ", "_").replace("+", "_")
+        if up in STAT_CONFIG:
+            return up
+        low = re.sub(r"[^a-z0-9+]", "", txt.lower().split("(")[0])
+        hit = _R30_BQ_ALIAS.get(low) or _R30_BQ_ALIAS.get(low.replace("player", ""))
+        if hit:
+            return hit
+    return ""
+
+
+def _r30_bq_all(refresh: bool = False) -> dict:
+    """Saved per-book lines, re-keyed by the ROI name rules (cached briefly)."""
+    now = _t3_time.time()
+    if (not refresh and _R30_BQ_CACHE["data"] is not None
+            and now - _R30_BQ_CACHE["ts"] < _R30_BQ_TTL):
+        return _R30_BQ_CACHE["data"]
+    raw = _nba_read_book_quotes_all()
+    out = {}
+    for d, quotes in raw.items():
+        day = {}
+        for k, v in quotes.items():
+            nm, _, st = str(k).rpartition("|")
+            if nm and st and isinstance(v, dict):
+                day.setdefault(f"{_t3_name(nm)}|{st}", {}).update(v)
+        out[d] = day
+    _R30_BQ_CACHE.update(ts=now, data=out)
+    return out
+
+
+def _r30_same_line(a, b) -> bool:
+    try:
+        return abs(float(a) - float(b)) < 1e-6
+    except (TypeError, ValueError):
+        return False
+
+
+def _r30_regrade(side, line, actual):
+    try:
+        a, ln = float(actual), float(line)
+    except (TypeError, ValueError):
+        return None
+    if a == ln:
+        return "PUSH"
+    return "WIN" if ((a > ln) if side == "OVER" else (a < ln)) else "LOSS"
+
+
+def _r30_book_quote(p, book, day):
+    """(line, odds, slug) for this saved play at the chosen book, or None."""
+    side = str(p.get("_side") or "").upper()
+    quotes = day.get(f"{_t3_name(p.get('name'))}|{_r30_bq_stat(p)}") or {}
+    slugs = sorted(_R30_CA_SINGLE_SLUGS) if book == "all_canada" else [book]
+    best = None
+    for sl in slugs:
+        v = quotes.get(sl)
+        if not isinstance(v, (list, tuple)) or len(v) < 3:
+            continue
+        o = _t3_odds(v[1] if side == "OVER" else v[2])
+        if o is None or o < -700:
+            continue
+        if book == "all_canada" and not _r30_same_line(v[0], p.get("line")):
+            continue
+        if best is None or _t3_dec(o) > _t3_dec(best[1]):
+            best = (v[0], o, sl)
+    return best
+
+
+def _r30_book_rows(rows, date_str, book, bq):
+    """The SAME saved Top 10 players (same order), priced at the chosen book.
+    Days saved before book lines were captured can only use plays the app
+    originally priced at that book; others are unpriced at that book."""
+    day = bq.get(date_str)
+    out = []
+    for p in _t3_top(rows):
+        q = dict(p)
+        if day is None:
+            if not _r30_book_match(p.get("book"), book):
+                q["odds"] = None
+            out.append(q)
+            continue
+        hit = _r30_book_quote(p, book, day)
+        if hit is None:
+            if not (book == "all_canada" and _r30_book_match(p.get("book"), book)):
+                q["odds"] = None
+            out.append(q)
+            continue
+        ln, o, sl = hit
+        q["odds"] = int(o)
+        q["book"] = _R30_CA_BOOK_LABELS.get(sl, sl)
+        if not _r30_same_line(ln, p.get("line")):
+            q["line"] = ln
+            if _t3_result(p.get("result")) is not None:
+                rg = _r30_regrade(str(p.get("_side") or "").upper(), ln, p.get("actual"))
+                if rg is None:
+                    q["odds"] = None      # cannot grade this book's line; leave it out
+                else:
+                    q["result"] = rg
+        out.append(q)
+    return out
+
+
+def _r30_filter_boards_by_book(boards: dict, book: str, month="", dow="", slate="", counts=None, bq=None) -> dict:
+    bq = bq if bq is not None else {}
     out = {}
     for key, days in (boards or {}).items():
         fdays = {}
         for d, rows in (days or {}).items():
             if not _roi_day_ok(d, month, dow, slate, counts):
                 continue
-            top = _t3_top(rows)
-            kept = [p for p in top if _r30_book_match(p.get("book"), book)]
-            if kept:
-                fdays[d] = kept
+            fdays[d] = _r30_book_rows(rows, d, book, bq)
         if fdays:
             out[key] = fdays
     return out
@@ -18970,20 +19182,31 @@ def _r30_by_book(book: str, mode: str, size: int, month: str = "", dow: str = ""
         with _RC_LOCK:
             _RC_STATE.clear()
     boards = _rc_boards()
+    bq = _r30_bq_all(refresh)
     counts = _roi_slate_counts(boards) if slate else None
     months = sorted({str(d)[:7] for days in boards.values() for d in days if len(str(d)) >= 7}, reverse=True)
-    # Count saved Top 10 plays per Canadian sportsbook in the active period
+    # Count saved Top 10 plays each Canadian sportsbook can price in the active period
     bcounts = {k: 0 for k, _ in _R30_CA_BOOKS}
     for days in boards.values():
         for d, rows in days.items():
             if not _roi_day_ok(d, month, dow, slate, counts):
                 continue
+            day = bq.get(d)
             for p in _t3_top(rows):
-                sl = _r30_book_slug(p.get("book"))
-                if sl in _R30_CA_SINGLE_SLUGS:
-                    bcounts[sl] = bcounts.get(sl, 0) + 1
+                if day is None:
+                    sl = _r30_book_slug(p.get("book"))
+                    if sl in _R30_CA_SINGLE_SLUGS:
+                        bcounts[sl] += 1
+                        bcounts["all_canada"] += 1
+                    continue
+                any_ca = False
+                for sl in _R30_CA_SINGLE_SLUGS:
+                    if _r30_book_quote(p, sl, day) is not None:
+                        bcounts[sl] += 1
+                        any_ca = True
+                if any_ca or _r30_book_match(p.get("book"), "all_canada"):
                     bcounts["all_canada"] += 1
-    fboards = _r30_filter_boards_by_book(boards, b, month, dow, slate, counts)
+    fboards = _r30_filter_boards_by_book(boards, b, month, dow, slate, counts, bq)
     min_n = 1 if (b != "all_canada" or month or dow or slate) else None
     if mode == "mix":
         g1 = _r30_report(fboards, size, False, min_n=min_n, start_rank=1)
@@ -18996,8 +19219,9 @@ def _r30_by_book(book: str, mode: str, size: int, month: str = "", dow: str = ""
     return {
         "mode": mode, "size": size, "month": month, "dow": dow, "slate": slate,
         "book": b, "book_label": _R30_CA_BOOK_LABELS[b], "books": books_meta,
-        "months": months, "slates": list(_ROI_SLATE_OPTIONS),
-        "min_tickets": 1 if min_n == 1 else _T3_MIN_TICKETS,
+        "book_lines_from": min(bq) if bq else "",
+        "months": months, "slates": _roi_slate_options(),
+        "min_tickets": 1 if min_n == 1 else _T3_MIN_PARLAYS,
         "stake": _T3_STAKE, "updated": int(_t3_time.time()), "groups": groups,
     }
 
@@ -19161,11 +19385,12 @@ def _rc_category(key, size, method, month="", dow="", slate="", book=""):
     if not days:
         raise LookupError("No saved results were found for this category yet.")
     out, skipped = [], 0
+    bq = _r30_bq_all() if book else {}
     for d in sorted(days, reverse=True):
         if not _roi_day_ok(d, month, dow, slate, counts):
             continue
         tickets = []
-        day_rows = [p for p in _t3_top(days[d]) if _r30_book_match(p.get("book"), book)] if book else days[d]
+        day_rows = _r30_book_rows(days[d], d, book, bq) if book else days[d]
         for pos, plays in _rc_groups(day_rows, size, method):
             t = _r30_ticket(plays, d, pos)
             if t is None:
@@ -19524,7 +19749,7 @@ function render(d){
   monthButtons('r30Months',d.months,MONTH,r30Month,DOW,r30Dow,d.slates,SLATE,r30Slate);
   if(VIEW==='books')renderBookBar(d.books);
   var counts={1:'10 singles',2:'five 2-leg tickets: 1–2, 3–4, 5–6, 7–8, 9–10',3:'three 3-leg tickets: 1–3, 4–6, 7–9',4:'two 4-leg tickets: 1–4, 5–8',5:'two 5-leg tickets: 1–5, 6–10'};
-  var h=(d.book_label?'<p class="r30-note" style="color:#6ee7b7;font-weight:700">&#127464;&#127462; Sportsbook filter: '+esc(d.book_label)+' only — every category below uses ONLY plays priced at '+esc(d.book_label)+' from each day\x27s Top 10 (click any category to see those '+esc(d.book_label)+' plays day-by-day).</p>':'')+'<p class="r30-note"><b>Running results: '+esc(periodName(d))+'. Rankings and daily totals use only this period.</b> '+(d.mode==='full'?'Full Category uses fixed groups in original order. A 10-pick category makes '+counts[d.size]+'. Incomplete groups are unused; a group with an unpriced pick is skipped whole.':d.mode==='mix'?'Mix (#1 / #2) compares #1 vs #2 for each category in this filter and shows whichever has the higher ROI (one row per category, badged #1 or #2).':d.mode==='top2'?'Start at #2 skips #1 and uses '+(d.size===1?'the #2 priced pick':'picks #2 to #'+(d.size+1)+' priced picks')+' from the category’s Top 10 each day, one ticket per category.':'Top Picks uses only '+(d.size===1?'the #1 priced pick':'the first '+d.size+' priced picks')+' from the category’s Top 10 each day, one ticket per category.')+' One play per player per category; Overs and Unders stay separate. Genuine odds must be −1000 or longer. '+((d.month||d.dow)?'No minimum for a selected month or day of week: every category with at least one decided ticket is ranked.':'At least '+d.min_tickets+' decided tickets required in the selected period; fewer than 30 categories may qualify.')+'  Identical system tickets are merged, never double counted.</p>';
+  var h=(d.book_label?'<p class="r30-note" style="color:#6ee7b7;font-weight:700">&#127464;&#127462; Sportsbook: '+esc(d.book_label)+' — same saved Top 10 players in every category, priced with '+esc(d.book_label)+'\x27s own line and odds (a different line is graded against the player\x27s actual stat). A player that book did not price is unpriced for that day. '+(d.book_lines_from?'Every book\x27s lines are saved from '+esc(d.book_lines_from)+' on; earlier days only include plays originally priced at '+esc(d.book_label)+'.':'Book lines are saved from the next live run on; until then only plays originally priced at '+esc(d.book_label)+' are used.')+' Click any category to see the day-by-day plays.</p>':'')+'<p class="r30-note"><b>Running results: '+esc(periodName(d))+'. Rankings and daily totals use only this period.</b> '+(d.mode==='full'?'Full Category uses fixed groups in original order. A 10-pick category makes '+counts[d.size]+'. Incomplete groups are unused; a group with an unpriced pick is skipped whole.':d.mode==='mix'?'Mix (#1 / #2) compares #1 vs #2 for each category in this filter and shows whichever has the higher ROI (one row per category, badged #1 or #2).':d.mode==='top2'?'Start at #2 skips #1 and uses '+(d.size===1?'the #2 priced pick':'picks #2 to #'+(d.size+1)+' priced picks')+' from the category’s Top 10 each day, one ticket per category.':'Top Picks uses only '+(d.size===1?'the #1 priced pick':'the first '+d.size+' priced picks')+' from the category’s Top 10 each day, one ticket per category.')+' One play per player per category; Overs and Unders stay separate. Genuine odds must be −1000 or longer. '+((d.month||d.dow)?'No minimum for a selected month or day of week: every category with at least one decided ticket is ranked.':'At least '+d.min_tickets+' decided tickets required in the selected period; fewer than 30 categories may qualify.')+'  Identical system tickets are merged, never double counted.</p>';
   h+='<p class="r30-note">Ranking is ROI, not total profit. $500 per ticket is the fixed comparison basis; changing the amount scales dollars only. Total Bet includes pending tickets; Total Return includes push refunds. Pending tickets are not losses. All-push refunds are excluded from ROI’s risked stake. Last calculated '+esc(new Date(d.updated*1000).toLocaleString())+'. Click any category to see every day it was bet: date, players, odds, result and profit.</p>';
   ((d.grading||{}).warnings||[]).forEach(function(w){h+='<p class="r30-note">'+esc(w)+'</p>';});
   h+='<div id="r30Detail"></div>';
