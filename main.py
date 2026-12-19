@@ -23292,7 +23292,10 @@ MAIN_HTML = MAIN_HTML.replace("</body>", _DMP_UI + "</body>", 1)
 # Canadian sportsbooks, picking the book with the best line gaps + best odds
 # (or exclusive full-ticket coverage). Separate forward-only Track Record.
 # =============================================================================
-_SLG_SNAP_CATS = {"dow": "__slg_snap_dow__", "all": "__slg_snap_all__"}
+_SLG_SNAP_CATS = {
+    ("dow", "roi"): "__slg_snap_dow__", ("all", "roi"): "__slg_snap_all__",
+    ("dow", "win"): "__slg_snap_dow_win__", ("all", "win"): "__slg_snap_all_win__",
+}
 _SLG_DOW_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 _SLG_CACHE = {}
 _SLG_TTL = 180
@@ -23359,7 +23362,7 @@ def _slg_leg_quotes(row: dict, day_quotes: dict) -> dict:
     return out
 
 
-def _slg_top3_cats(scope: str, today_str: str) -> dict:
+def _slg_top3_cats(scope: str, today_str: str, sort_by: str = "roi") -> dict:
     """Return {size (1..5): [cat_meta, ...]} top 3 categories per ticket size
     using the compact Top 30 index (low-RAM on 512 MB hosts)."""
     from datetime import date as _d_date
@@ -23408,8 +23411,11 @@ def _slg_top3_cats(scope: str, today_str: str) -> dict:
                 "key": key, "sec": sec, "cat": cat, "side": side_lbl,
                 "wins": w, "losses": l, "win_pct": wp, "roi": roi,
             })
-        ranked.sort(key=lambda x: (-x["roi"], -x["win_pct"], -x["wins"], x["cat"]))
-        out[sz] = ranked[:8]  # keep top 8 candidates so we can fill top 3 active tonight
+        if sort_by == "win":
+            ranked.sort(key=lambda x: (-x["win_pct"], -x["wins"], -x["roi"], x["cat"]))
+        else:
+            ranked.sort(key=lambda x: (-x["roi"], -x["win_pct"], -x["wins"], x["cat"]))
+        out[sz] = ranked[:20]  # keep top 20 candidates so deduping mirror categories still fills top 3
     return out
 
 
@@ -23612,12 +23618,13 @@ def _slg_biggest_gaps(tb: dict, day_quotes: dict) -> list:
     return gaps[:30]
 
 
-def _slg_build(scope: str = "dow", capture: bool = True, refresh: bool = False) -> dict:
+def _slg_build(scope: str = "dow", sort_by: str = "roi", capture: bool = True, refresh: bool = False) -> dict:
     from datetime import date as _d_date, datetime as _dt, timezone as _tz
     scope = "all" if str(scope).lower() == "all" else "dow"
+    sort_by = "win" if str(sort_by).lower() == "win" else "roi"
     today = _nba_today().isoformat()
     dow_name = _SLG_DOW_NAMES[_d_date.fromisoformat(today).weekday()]
-    ck = (scope, today)
+    ck = (scope, sort_by, today)
     now = _t3_time.time()
     if not refresh and not capture:
         hit = _SLG_CACHE.get(ck)
@@ -23627,7 +23634,7 @@ def _slg_build(scope: str = "dow", capture: bool = True, refresh: bool = False) 
     tb = _t3_today_boards(today) or {}
     _raw_bq = _nba_read_book_quotes(today) or {}
     day_quotes = (_raw_bq.get("quotes") if isinstance(_raw_bq, dict) and isinstance(_raw_bq.get("quotes"), dict) else _raw_bq) or {}
-    top_by_size = _slg_top3_cats(scope, today)
+    top_by_size = _slg_top3_cats(scope, today, sort_by)
 
     groups = []
     flat_save = []
@@ -23635,17 +23642,22 @@ def _slg_build(scope: str = "dow", capture: bool = True, refresh: bool = False) 
     for sz in (1, 2, 3, 4, 5):
         tickets = []
         used_cats = set()
+        used_sigs = set()
         for cm in top_by_size.get(sz) or []:
             if len(tickets) >= 3:
                 break
+            cname = re.sub(r"\s+", " ", str(cm.get("cat") or "").strip().lower())
+            if cname in used_cats:
+                continue
             rows = tb.get(cm["key"]) or []
             ev = _slg_eval_ticket(cm, rows, sz, day_quotes)
             if not ev:
                 continue
-            cname = f"{cm['sec']}|{cm['cat']}"
-            if cname in used_cats:
+            leg_sig = tuple(sorted((_t3_name(lg.get("player") or ""), str(lg.get("stat") or ""), str(lg.get("side") or "")) for lg in (ev.get("legs") or [])))
+            if leg_sig in used_sigs:
                 continue
             used_cats.add(cname)
+            used_sigs.add(leg_sig)
             ev["rank"] = len(tickets) + 1
             tickets.append(ev)
             # Only pregame tickets are eligible for snapshot capture
@@ -23668,7 +23680,7 @@ def _slg_build(scope: str = "dow", capture: bool = True, refresh: bool = False) 
     biggest = _slg_biggest_gaps(tb, day_quotes)
 
     # Save pregame snapshot to isolated Track Record row (merge pregame only)
-    snap_cat = _SLG_SNAP_CATS[scope]
+    snap_cat = _SLG_SNAP_CATS[(scope, sort_by)]
     saved_ok = False
     if capture and flat_save:
         try:
@@ -23691,7 +23703,7 @@ def _slg_build(scope: str = "dow", capture: bool = True, refresh: bool = False) 
                 saved_ok = bool(_t3_upsert([{
                     "app": _T3_APP, "date": today, "category": snap_cat, "side": "ALL",
                     "wins": 0, "losses": 0, "locked": False,
-                    "detail": {"scope": scope, "dow": dow_name, "tickets": merged, "updated_at": now_utc.isoformat()},
+                    "detail": {"scope": scope, "sort_by": sort_by, "dow": dow_name, "tickets": merged, "updated_at": now_utc.isoformat()},
                 }]))
         except Exception as exc:
             print(f"[slg] snapshot save error: {exc!r}")
@@ -23700,6 +23712,7 @@ def _slg_build(scope: str = "dow", capture: bool = True, refresh: bool = False) 
         "date": today,
         "dow": dow_name,
         "scope": scope,
+        "sort_by": sort_by,
         "quotes_count": len(day_quotes),
         "saved": saved_ok,
         "groups": groups,
@@ -23749,9 +23762,10 @@ def _slg_grade_leg(lg: dict, box: dict):
     return ("WIN" if actual < ln else "LOSS"), actual
 
 
-def _slg_record(scope: str = "dow", settle: bool = False) -> dict:
+def _slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False) -> dict:
     scope = "all" if str(scope).lower() == "all" else "dow"
-    snap_cat = _SLG_SNAP_CATS[scope]
+    sort_by = "win" if str(sort_by).lower() == "win" else "roi"
+    snap_cat = _SLG_SNAP_CATS[(scope, sort_by)]
     rows = _t3_read({
         "app": f"eq.{_T3_APP}", "category": f"eq.{snap_cat}", "side": "eq.ALL",
         "select": "date,detail,locked", "order": "date.desc", "limit": "120",
@@ -23857,24 +23871,24 @@ def _slg_record(scope: str = "dow", settle: bool = False) -> dict:
         bs["net"] = round(bs["net"], 3)
         book_list.append(bs)
     book_list.sort(key=lambda x: (-x["roi"], -x["wins"], x["book"]))
-    return {"scope": scope, "totals": totals, "by_size": size_list, "by_book": book_list, "days": days_out}
+    return {"scope": scope, "sort_by": sort_by, "totals": totals, "by_size": size_list, "by_book": book_list, "days": days_out}
 
 
 @app.get("/api/sportsbook-gaps")
-async def api_slg_today(scope: str = "dow", refresh: bool = False):
+async def api_slg_today(scope: str = "dow", sort_by: str = "roi", refresh: bool = False):
     from fastapi.responses import JSONResponse as _JR
     try:
-        data = await asyncio.to_thread(_slg_build, scope, True, refresh)
+        data = await asyncio.to_thread(_slg_build, scope, sort_by, True, refresh)
         return _JR(data, headers={"Cache-Control": "no-store"})
     except Exception as exc:
         return _JR({"error": str(exc)}, status_code=500)
 
 
 @app.get("/api/sportsbook-gaps/record")
-async def api_slg_record(scope: str = "dow", settle: bool = False):
+async def api_slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False):
     from fastapi.responses import JSONResponse as _JR
     try:
-        data = await asyncio.to_thread(_slg_record, scope, settle)
+        data = await asyncio.to_thread(_slg_record, scope, sort_by, settle)
         return _JR(data, headers={"Cache-Control": "no-store"})
     except Exception as exc:
         return _JR({"error": str(exc)}, status_code=500)
@@ -23919,6 +23933,8 @@ _SLG_UI = """
       <span style="flex:1"></span>
       <button type="button" class="slg-btn on" id="slgScopeDow" onclick="slgScope('dow')">Today&#39;s Weekday Top 3</button>
       <button type="button" class="slg-btn" id="slgScopeAll" onclick="slgScope('all')">All-Time Top 3</button>
+      <button type="button" class="slg-btn on" id="slgSortRoi" onclick="slgSort('roi')">By ROI</button>
+      <button type="button" class="slg-btn" id="slgSortWin" onclick="slgSort('win')">By Win %</button>
       <label style="font-size:.75rem;color:#94a3b8;display:flex;align-items:center;gap:4px">Stake $<input id="slgStake" type="number" min="1" step="5" value="25" onchange="slgPaint()" style="width:62px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px;font-size:.75rem"></label>
     </div>
     <div class="slg-bar" id="slgSizeBar">
@@ -23934,22 +23950,24 @@ _SLG_UI = """
 </div>
 <script>
 (function(){
-  var S={tab:'today',scope:'dow',size:0,data:null,rec:null};
+  var S={tab:'today',scope:'dow',sort:'roi',size:0,data:null,rec:null};
   function el(id){return document.getElementById(id);}
   function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
   function stake(){var v=parseFloat((el('slgStake')||{}).value);return (isFinite(v)&&v>0)?v:25;}
   function syncBtns(){
     ['Today','Gaps','Rec'].forEach(function(k){var b=el('slgTab'+k);if(b)b.classList.toggle('on',(k==='Today'&&S.tab==='today')||(k==='Gaps'&&S.tab==='gaps')||(k==='Rec'&&S.tab==='record'));});
-    var bd=el('slgScopeDow'),ba=el('slgScopeAll');
+    var bd=el('slgScopeDow'),ba=el('slgScopeAll'),br=el('slgSortRoi'),bw=el('slgSortWin');
     if(bd)bd.classList.toggle('on',S.scope==='dow');
     if(ba)ba.classList.toggle('on',S.scope==='all');
+    if(br)br.classList.toggle('on',S.sort==='roi');
+    if(bw)bw.classList.toggle('on',S.sort==='win');
     var sb=el('slgSizeBar');if(sb)sb.style.display=(S.tab==='today')?'flex':'none';
     document.querySelectorAll('[data-slgsz]').forEach(function(b){b.classList.toggle('on',Number(b.getAttribute('data-slgsz'))===S.size);});
   }
   function paintToday(){
     var d=S.data,b=el('slgBody'),st=stake();
     if(!d){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">No data yet.</div>';return;}
-    var dowLabel=(S.scope==='dow')?(d.dow+' Top 3 categories'):'All-Time Top 3 categories';
+    var dowLabel=((S.scope==='dow')?(d.dow+' Top 3'):'All-Time Top 3')+(S.sort==='win'?' by Win %':' by ROI');
     var h='<div style="padding:10px 16px 2px;font-size:.78rem;color:#94a3b8">Comparing all Canadian sportsbooks on <b style="color:#f8fafc">'+esc(d.date)+' ('+esc(d.dow)+')</b> &middot; '+esc(dowLabel)+' &middot; '+esc(d.quotes_count)+' player-stat book quotes loaded. Picks the book with the best line gaps (highest line on Unders, lowest on Overs), full-ticket coverage, and best payout odds.</div>';
     (d.groups||[]).forEach(function(g){
       if(S.size&&g.size!==S.size)return;
@@ -24023,7 +24041,7 @@ _SLG_UI = """
   function load(refresh,settle){
     var b=el('slgBody');if(!b)return;
     b.innerHTML='<div style="padding:28px;text-align:center;color:#94a3b8">Loading Sportsbook Line Gaps...</div>';
-    var url=(S.tab==='record')?('/api/sportsbook-gaps/record?scope='+encodeURIComponent(S.scope)+(settle?'&settle=1':'')):('/api/sportsbook-gaps?scope='+encodeURIComponent(S.scope)+(refresh?'&refresh=1':''));
+    var url=(S.tab==='record')?('/api/sportsbook-gaps/record?scope='+encodeURIComponent(S.scope)+'&sort_by='+encodeURIComponent(S.sort)+(settle?'&settle=1':'')):('/api/sportsbook-gaps?scope='+encodeURIComponent(S.scope)+'&sort_by='+encodeURIComponent(S.sort)+(refresh?'&refresh=1':''));
     fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
       if(d&&d.error)throw new Error(d.error);
       if(S.tab==='record')S.rec=d;else S.data=d;
@@ -24032,6 +24050,7 @@ _SLG_UI = """
   }
   window.slgTab=function(t){S.tab=t;syncBtns();if((t==='record'&&!S.rec)||(t!=='record'&&!S.data))load(false,false);else slgPaint();};
   window.slgScope=function(sc){S.scope=sc;S.data=null;S.rec=null;syncBtns();load(false,false);};
+  window.slgSort=function(sb){S.sort=sb;S.data=null;S.rec=null;syncBtns();load(false,false);};
   window.slgSize=function(sz){S.size=sz;slgPaint();};
   window.slgRefresh=function(){load(true,false);};
   window.slgGetResults=function(){S.tab='record';syncBtns();load(false,true);};
