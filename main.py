@@ -6534,8 +6534,10 @@ body.is-admin .admin-only{display:inline-block !important}
 .nba-menu-item{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;border-left:4px solid var(--c);border-radius:6px;color:#f1f5f9;font-size:.86rem;font-weight:800;text-align:left;padding:10px 12px;margin:2px 0;cursor:pointer}
 .nba-menu-item:hover,.nba-menu-item:focus{background:#1e293b;outline:none}
 body.is-admin .nba-menu-item.admin-only{display:flex !important}
-.nba-menu-head{color:#fbbf24;font-size:.66rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;padding:8px 12px 5px;margin-top:2px;border-bottom:1px solid #263244}
-.nba-menu-head.tools{color:#7dd3fc;margin-top:8px;padding-top:10px;border-top:1px solid #263244}
+.nba-menu-head{color:#fbbf24;font-size:.96rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:12px 12px 7px;margin-top:6px;border-bottom:2px solid #334155;background:rgba(15,23,42,.55);border-radius:6px 6px 0 0}
+.nba-menu-head.systems{color:#34d399;margin-top:12px;padding-top:12px;border-top:2px solid #334155}
+.nba-menu-head.records{color:#a5b4fc;margin-top:12px;padding-top:12px;border-top:2px solid #334155}
+.nba-menu-head.tools{color:#7dd3fc;margin-top:12px;padding-top:12px;border-top:2px solid #334155}
 #parlayCard{display:none}
 #nba-track-section,#nbaGpSection,#nbaSimSection,#nba-historical-track{display:none}
 #nbaRecOv{display:none;position:fixed;top:80px;left:0;right:0;bottom:0;z-index:99;overflow-y:auto;background:rgba(2,6,23,.97);padding:12px 12px 40px;box-sizing:border-box}
@@ -6712,7 +6714,7 @@ footer{text-align:center;padding:32px 24px;color:#4b5563;font-size:.78rem;border
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(openNbaLocksBoard)">&#128274; 80-100% Locks</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Roi();})">&#127942; Top 3 by ROI</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Win();})">&#127919; Top 3 by Win %</button>
-    <div class="nba-menu-head" role="presentation">&#128202; Records</div>
+    <div class="nba-menu-head records" role="presentation">&#128202; Records</div>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#4338ca" onclick="_nbaNavGo(function(){_nbaOvOpen('nba-track-section');})">&#128202; Track Record</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#0e7490" onclick="_nbaNavGo(openNbaOverflowRecord)">&#11088; Overflow Record</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#ea580c" onclick="_nbaNavGo(openNbaHotColdRecord)">&#128293; Hot / Cold Record</button>
@@ -16873,6 +16875,15 @@ _T3_UI = r"""
 .t3-legs .sub{color:#94a3b8;font-size:.7rem}
 .t3-started{color:#fbbf24;font-size:.66rem;font-weight:700;margin-left:4px}
 .t3-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#cbd5e1;margin-top:6px;flex-wrap:wrap}
+.t3-bank-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:12px 14px;margin:10px 0 12px}
+.t3-bank-field{display:flex;flex-direction:column;gap:5px}
+.t3-bank-field label{font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:.04em}
+.t3-bank-field input{width:130px;background:#111827;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:14px;font-weight:800}
+.t3-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin:0 0 14px}
+.t3-kpi{background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:11px 13px}
+.t3-kpi-l{font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.t3-kpi-v{font-size:18px;font-weight:900;color:#f8fafc;line-height:1.2}
+.t3-kpi-s{font-size:11px;color:#94a3b8;margin-top:3px;font-weight:700}
 .t3-empty{font-size:.78rem;color:#64748b;padding:10px 14px}
 .t3-tbl{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:10px}
 .t3-tbl th,.t3-tbl td{padding:7px 8px;border-bottom:1px solid #1f2a44;text-align:left}
@@ -16960,18 +16971,59 @@ function t3ScaledView(d,tab){
   }
   return scale(d,'');
 }
+var T3_BANK_KEY='mpa_t3_bank_'+document.getElementById('t3Stake').getAttribute('data-sport');
+function t3StartBank(){
+  try{var v=Number(localStorage.getItem(T3_BANK_KEY));if(isFinite(v)&&v>=0)return v;}catch(e){}
+  return 1000;
+}
+window.t3BankChange=function(el){
+  var v=Number(el&&el.value);
+  if(!isFinite(v)||v<0)return;
+  try{localStorage.setItem(T3_BANK_KEY,String(v));}catch(e){}
+  if(!T3_LAST||T3_LAST.tab!==T3.tab||T3_LAST.mode!==T3.mode||RESULTS_BUSY)return;
+  var raw=T3_LAST.data;
+  var notes=((raw.grading||{}).warnings||[]).map(function(n){return '<p class="t3-note">'+esc(n)+'</p>';}).join('');
+  document.getElementById('t3Body').innerHTML=notes+(T3.tab==='today'?renderToday(raw):renderRecord(raw));
+};
+window.t3WagerChange=function(el){
+  var v=Number(el&&el.value);
+  if(!isFinite(v)||v<0.01)return;
+  var topEl=document.getElementById('t3Stake');
+  if(topEl)topEl.value=v;
+  window.t3StakeChange();
+};
 function t3Totals(sizes,stake){
-  var t={bet:0,returned:0,pending:0,net:0};
+  var t={bet:0,decidedBet:0,returned:0,pending:0,net:0,wins:0,losses:0,pushes:0,pendCnt:0};
   (sizes||[]).forEach(function(s){
-    var settled=(s.wins||0)+(s.losses||0)+(s.pushes||0);
-    t.bet+=stake*(settled+(s.pending||0));
+    var w=Number(s.wins)||0,l=Number(s.losses)||0,pu=Number(s.pushes)||0,pe=Number(s.pending)||0;
+    var settled=w+l+pu;
+    t.wins+=w;t.losses+=l;t.pushes+=pu;t.pendCnt+=pe;
+    t.bet+=stake*(settled+pe);
+    t.decidedBet+=stake*(w+l);
     t.returned+=stake*settled+(Number(s.net)||0);
-    t.pending+=stake*(s.pending||0);t.net+=Number(s.net)||0;
+    t.pending+=stake*pe;t.net+=Number(s.net)||0;
   });
   return t;
 }
 function t3TotalBar(t,label){
-  return '<div class="t3-size"><div class="t3-size-h"><b>'+esc(label)+'</b></div><div class="t3-tot" style="flex-wrap:wrap;gap:14px;padding:12px"><span>Total Bet <b>'+money(t.bet)+'</b></span><span>Total Return <b>'+money(t.returned)+'</b></span><span>Pending Bet <b>'+money(t.pending)+'</b></span><span>Net Profit/Loss <b class="'+cls(t.net)+'">'+money(t.net)+'</b></span></div></div>';
+  var startBank=t3StartBank(),curStake=t3Stake();
+  var trackedBank=startBank+t.net;
+  var decided=t.wins+t.losses;
+  var winPctStr=decided?((t.wins/decided)*100).toFixed(1)+'%':'0.0%';
+  var roiVal=t.decidedBet>0?((t.net/t.decidedBet)*100):null;
+  var bankCls=trackedBank>=startBank?'t3-pos':'t3-neg';
+  return '<div class="t3-bank-bar">'+
+    '<div class="t3-bank-field"><label for="t3StartBankIn">Starting Bank ($)</label><input id="t3StartBankIn" type="number" min="0" step="50" value="'+esc(startBank)+'" onchange="t3BankChange(this)"></div>'+
+    '<div class="t3-bank-field"><label for="t3WagerIn">Amount Wagered / Ticket ($)</label><input id="t3WagerIn" type="number" min="1" step="5" value="'+esc(curStake)+'" onchange="t3WagerChange(this)"></div>'+
+    '</div>'+
+    '<div class="t3-kpi-grid">'+
+    '<div class="t3-kpi"><div class="t3-kpi-l">Tracked Bank</div><div class="t3-kpi-v '+bankCls+'">'+money(trackedBank)+'</div><div class="t3-kpi-s">Start '+money(startBank)+'</div></div>'+
+    '<div class="t3-kpi"><div class="t3-kpi-l">W-L (Pending)</div><div class="t3-kpi-v">'+t.wins+'-'+t.losses+(t.pendCnt?' ('+t.pendCnt+' pend)':'')+'</div></div>'+
+    '<div class="t3-kpi"><div class="t3-kpi-l">Win %</div><div class="t3-kpi-v">'+winPctStr+'</div></div>'+
+    '<div class="t3-kpi"><div class="t3-kpi-l">Amount Wagered</div><div class="t3-kpi-v">'+money(t.bet)+'</div>'+(t.pending?'<div class="t3-kpi-s">'+money(t.pending)+' pending</div>':'<div class="t3-kpi-s">Return '+money(t.returned)+'</div>')+'</div>'+
+    '<div class="t3-kpi"><div class="t3-kpi-l">Net Profit</div><div class="t3-kpi-v '+cls(t.net)+'">'+(t.net>0?'+':'')+money(t.net)+'</div></div>'+
+    '<div class="t3-kpi"><div class="t3-kpi-l">ROI</div><div class="t3-kpi-v '+(roiVal==null?'':cls(roiVal))+'">'+(roiVal==null?'-':pct(roiVal))+'</div></div>'+
+    '</div>';
 }
 window.t3StakeChange=function(){
   var input=document.getElementById('t3Stake');
@@ -20051,7 +20103,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el('r30Ov')
 </script>
 """
 
-MAIN_HTML = MAIN_HTML.replace('<button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981"', '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#38bdf8" onclick="_nbaNavGo(function(){_nbaOvClose();openRoi30();})">Top 30 ROI Categories</button>' + '\n' + '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openSlateSplits();})">Big vs Small Nights ROI</button>' + '\n' + '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981"', 1)
+MAIN_HTML = MAIN_HTML.replace('<button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981"', '<div class="nba-menu-head systems" role="presentation">&#128176; Strategy &amp; Bank Systems</div>\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#38bdf8" onclick="_nbaNavGo(function(){_nbaOvClose();openRoi30();})">Top 30 ROI Categories</button>' + '\n' + '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openSlateSplits();})">Big vs Small Nights ROI</button>' + '\n' + '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981"', 1)
 MAIN_HTML = MAIN_HTML.replace("</body>", _R30_UI + "</body>", 1)
 MAIN_HTML = MAIN_HTML.replace("</body>", _RC_UI + "</body>", 1)
 _PLC_UI = r"""
