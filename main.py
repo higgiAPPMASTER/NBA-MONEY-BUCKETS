@@ -16174,10 +16174,10 @@ def _roi_filter_record(data, month="", dow="", slate=""):
     return data
 
 
-def _roi_results_for_month(full=False, month="", mode="", dow="", slate=""):
+def _roi_results_for_month(full=False, month="", mode="", dow="", slate="", start_rank=1, mix=False):
     # Settlement still acts on the original frozen tickets. A month or day of
     # week only filters the returned report, never capture, grading or membership.
-    return _roi_filter_record(_t3_read_results(full, mode), month, dow, slate)
+    return _roi_filter_record(_t3_read_results(full, mode, start_rank, mix), month, dow, slate)
 
 
 def _t3_hist_restore(h: dict) -> dict:
@@ -16509,6 +16509,69 @@ def _t3_capture_bg():
     _t3_th.Thread(target=_go, daemon=True).start()
 
 
+_T3_BOX_STAT_MAP = {
+    "points": "PTS", "pts": "PTS",
+    "rebounds": "REB", "reb": "REB",
+    "assists": "AST", "ast": "AST",
+    "3-pointers": "FG3M", "3pm": "FG3M", "fg3m": "FG3M", "threes": "FG3M",
+    "blocks": "BLK", "blk": "BLK",
+    "steals": "STL", "stl": "STL",
+    "turnovers": "TOV", "tov": "TOV",
+    "pts+reb+ast": "PRA", "pra": "PRA",
+    "pts+reb": "PTS_REB", "pr": "PTS_REB", "pts_reb": "PTS_REB",
+    "pts+ast": "PTS_AST", "pa": "PTS_AST", "pts_ast": "PTS_AST",
+    "reb+ast": "REB_AST", "ra": "REB_AST", "reb_ast": "REB_AST",
+    "double double": "DD", "double-double": "DD", "dd": "DD",
+}
+
+
+def _t3_box_fallback_leg(date_str: str, leg: dict, box_cache: dict):
+    """Fallback grading from ESPN final box scores for past dates when a leg
+    is missing from the saved graded board (e.g., Coach ungraded or DNP)."""
+    if not date_str or date_str >= _t3_today():
+        return None
+    if date_str not in box_cache:
+        try:
+            raw = _nba_box_lookup(date_str) or {}
+            by_nm = {_t3_name(k): v for k, v in raw.items() if isinstance(v, dict)}
+            all_fin = bool(raw) and bool(_NBA_BOX_COMPLETE_CACHE.get(date_str))
+            box_cache[date_str] = (by_nm, all_fin)
+        except Exception:
+            box_cache[date_str] = ({}, False)
+    by_nm, all_fin = box_cache[date_str]
+    if not by_nm:
+        return None
+    nm = _t3_name(leg.get("name") or leg.get("player") or "")
+    if not nm:
+        return None
+    st_row = by_nm.get(nm)
+    if st_row is None:
+        # Confirmed DNP on a completely final past slate -> void/PUSH leg
+        return ("PUSH", None) if all_fin else None
+    if not st_row.get("final"):
+        return None
+    mkt = str(leg.get("market") or leg.get("stat") or "").strip().lower()
+    bk = _T3_BOX_STAT_MAP.get(mkt)
+    if not bk:
+        return None
+    actual = st_row.get(bk)
+    if actual is None:
+        return None
+    try:
+        actual_f = float(actual)
+        ln = float(leg.get("line"))
+    except Exception:
+        return None
+    side = str(leg.get("side") or "").upper()
+    if actual_f == ln:
+        return ("PUSH", actual_f)
+    if side == "OVER":
+        return ("WIN" if actual_f > ln else "LOSS", actual_f)
+    if side == "UNDER":
+        return ("WIN" if actual_f < ln else "LOSS", actual_f)
+    return None
+
+
 def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str = "",
                slate: str = "", start_rank: int = 1, mix: bool = False) -> dict:
     mix = bool(mix) and not full
@@ -16525,6 +16588,7 @@ def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str 
     groups = {g: {"label": g, "sizes": {n: {"legs": n, "parlays": 0, "wins": 0, "losses": 0, "pushes": 0,
                                              "pending": 0, "net": 0.0} for n in sizes_all}, "days": []}
               for g in _T3_GROUPS}
+    _box_fb = {}
     for s in snaps:
         d = s.get("date")
         sizes = (s.get("detail") or {}).get("sizes") or {}
@@ -16547,6 +16611,8 @@ def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str 
                         got = ((res.get(k) or {}).get(d) or {}).get(l.get("gk"))
                         if got:
                             break
+                    if not got:
+                        got = _t3_box_fallback_leg(d, l, _box_fb)
                     r = got[0] if got else None
                     legs.append(dict(l, result=r or "PENDING", actual=got[1] if got else None))
                     if r == "LOSS":
@@ -16598,7 +16664,7 @@ def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str 
 _T3_RESULTS_LOCK = _t3_th.Lock()
 
 
-def _t3_read_results(full: bool = False, mode: str = "") -> dict:
+def _t3_read_results(full: bool = False, mode: str = "", start_rank: int = 1, mix: bool = False) -> dict:
     """Explicit settlement only: never rebuild or replace frozen tickets."""
     if not _T3_RESULTS_LOCK.acquire(blocking=False):
         raise RuntimeError("Get Results is already running. Please wait, then retry.")
@@ -16620,7 +16686,7 @@ def _t3_read_results(full: bool = False, mode: str = "") -> dict:
                 warnings.append(label + " results could not be fully updated. Retry Get Results.")
         _t3_history(force=True)
         _mpa_rebuild_bg()
-        result = _t3_record(full, "", mode == "win")
+        result = _t3_record(full, "", mode == "win", "", "", start_rank, mix)
         result["grading"] = {"warnings": warnings}
         return result
     finally:
@@ -16641,9 +16707,10 @@ def _t3_api_routes(app_obj, prefix: str = "/api/top3-roi"):
 
     @app_obj.post(prefix + "/results")
     async def t3_get_results(full: bool = False, month: str = "", win: bool = False, dow: str = "",
-                             slate: str = ""):
+                             slate: str = "", start_rank: int = 1, mix: bool = False):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
-        return await reply(_roi_results_for_month, full, month, "win" if win else "", dow, slate)
+        sr = 2 if (int(start_rank or 1) == 2 and not full and not mix) else 1
+        return await reply(_roi_results_for_month, full, month, "win" if win else "", dow, slate, sr, bool(mix))
 
     @app_obj.get(prefix)
     async def t3_today_plays(month: str = "", dow: str = "", slate: str = "", start_rank: int = 1, mix: bool = False):
@@ -17063,7 +17130,8 @@ window.t3GetResults=function(){
   document.getElementById('t3TabRec').classList.add('on');
   var mode=T3.mode,month=T3.month,dow=T3.dow,slate=T3.slate,requestId=++LOAD_ID,body=document.getElementById('t3Body');
   body.innerHTML='<div class="t3-empty">Getting final results for saved tickets... This can take a few minutes. Picks are not being rebuilt.</div>';
-  fetch('/api/top3-roi/results?full='+((mode==='full'||mode==='winfull')?'true':'false')+'&win='+((mode==='win'||mode==='winfull')?'true':'false')+'&month='+encodeURIComponent(month)+'&dow='+encodeURIComponent(dow)+'&slate='+encodeURIComponent(slate),{method:'POST',credentials:'include',cache:'no-store'})
+  var _rIsWin=(mode==='win'||mode==='win2'||mode==='winmix'||mode==='winfull'),_rSrq=(mode==='top2'||mode==='win2')?'&start_rank=2':((mode==='mix'||mode==='winmix')?'&mix=true':'');
+  fetch('/api/top3-roi/results?full='+((mode==='full'||mode==='winfull')?'true':'false')+'&win='+(_rIsWin?'true':'false')+'&month='+encodeURIComponent(month)+'&dow='+encodeURIComponent(dow)+'&slate='+encodeURIComponent(slate)+_rSrq,{method:'POST',credentials:'include',cache:'no-store'})
     .then(function(r){return mpaJ(r);})
     .then(function(j){
       if(requestId!==LOAD_ID||T3.month!==month||T3.dow!==dow||T3.slate!==slate||T3.mode!==mode)return;
