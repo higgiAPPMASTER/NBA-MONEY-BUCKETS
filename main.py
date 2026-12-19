@@ -17488,6 +17488,7 @@ def _bp_record(mode: str = "top") -> dict:
     mode = mode if mode in ("top", "top2", "mix") else "top"
     hist = _t3_history()
     res = hist["results"]
+    _bp_box_fb = {}
     snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{_mode_cat(_BP_SNAP_CAT, mode)}",
                       "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
     days = []
@@ -17500,6 +17501,8 @@ def _bp_record(mode: str = "top") -> dict:
             legs, dec, lost, pend = [], 1.0, False, False
             for l in t["legs"]:
                 got = ((res.get(t.get("key")) or {}).get(d) or {}).get(l.get("gk"))
+                if not got:
+                    got = _t3_box_fallback_leg(d, l, _bp_box_fb)
                 r = got[0] if got else None
                 leg = {k: l.get(k) for k in ("name", "team", "opp", "market", "side", "line", "odds", "book")}
                 leg.update(result=r or "PENDING", actual=got[1] if got else None)
@@ -21275,6 +21278,7 @@ def _dw_record(cat: str = _DW_SNAP_CAT, mode: str = "top") -> dict:
     mode = mode if mode in ("top", "top2", "mix") else "top"
     hist = _t3_history()
     res = hist["results"]
+    _dw_box_fb = {}
     snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{_mode_cat(cat, mode)}",
                       "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
     days = []
@@ -21287,6 +21291,8 @@ def _dw_record(cat: str = _DW_SNAP_CAT, mode: str = "top") -> dict:
             legs, dec, lost, pend = [], 1.0, False, False
             for l in t["legs"]:
                 got = ((res.get(t.get("key")) or {}).get(d) or {}).get(l.get("gk"))
+                if not got:
+                    got = _t3_box_fallback_leg(d, l, _dw_box_fb)
                 r = got[0] if got else None
                 leg = {k: l.get(k) for k in ("name", "team", "opp", "market", "side", "line", "odds", "book")}
                 leg.update(result=r or "PENDING", actual=got[1] if got else None)
@@ -21712,6 +21718,7 @@ def _tpp_record(mode: str = "top") -> dict:
     mode = mode if mode in ("top", "top2", "mix") else "top"
     hist = _t3_history()
     res = hist["results"]
+    _tpp_box_fb = {}
     snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{_mode_cat(_TPP_SNAP_CAT, mode)}",
                       "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
     days = []
@@ -21725,6 +21732,8 @@ def _tpp_record(mode: str = "top") -> dict:
             for l in t["legs"]:
                 lk = l.get("key") or t.get("key")
                 got = ((res.get(lk) or {}).get(d) or {}).get(l.get("gk"))
+                if not got:
+                    got = _t3_box_fallback_leg(d, l, _tpp_box_fb)
                 r = got[0] if got else None
                 leg = {k: l.get(k) for k in ("name", "team", "opp", "market", "side", "line", "odds", "book", "board", "single_no")}
                 leg.update(result=r or "PENDING", actual=got[1] if got else None)
@@ -22295,6 +22304,7 @@ def _nbtp_record(mode: str = 'mix') -> dict:
     snap_cat = _nbtp_snap_cat(mode)
     hist = _t3_history()
     res = hist["results"]
+    _nbtp_box_fb = {}
     snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{snap_cat}",
                       "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
     days = []
@@ -22308,6 +22318,8 @@ def _nbtp_record(mode: str = 'mix') -> dict:
             legs, dec, lost, pend = [], 1.0, False, False
             for l in t["legs"]:
                 got = ((res.get(t.get('key')) or {}).get(d) or {}).get(l.get('gk'))
+                if not got:
+                    got = _t3_box_fallback_leg(d, l, _nbtp_box_fb)
                 r = got[0] if got else None
                 leg = {k: l.get(k) for k in ("name", "team", "opp", "market", "side", "line", "odds", "book")}
                 leg.update(result=r or "PENDING", actual=got[1] if got else None)
@@ -22997,6 +23009,7 @@ def _dmp_record(mode: str = "1") -> dict:
         "order": "date.desc",
     }, page=50)
     lookup_fn = globals().get("_t3_lookup_result")
+    _dmp_box_fb = {}
     days = []
     for s in snaps:
         d = s.get("date")
@@ -23011,6 +23024,8 @@ def _dmp_record(mode: str = "1") -> dict:
                     got = lookup_fn(res, [lk], d, l, hist)
                 else:
                     got = ((res.get(lk) or {}).get(d) or {}).get(l.get("gk"))
+                if not got:
+                    got = _t3_box_fallback_leg(d, l, _dmp_box_fb)
                 r = got[0] if got else None
                 leg = {k: l.get(k) for k in ("name", "team", "opp", "market", "side", "line", "odds", "book", "board_rank")}
                 leg.update(result=r or "PENDING", actual=got[1] if got else None)
@@ -23669,7 +23684,7 @@ def _slg_biggest_gaps(tb: dict, day_quotes: dict) -> list:
                 "player": r.get("name") or r.get("player") or "",
                 "team": r.get("team") or "",
                 "opp": r.get("opp") or "",
-                "stat": st,
+                "stat": st, "market": st or r.get("market") or r.get("stat") or "",
                 "category": r.get("category") or st,
                 "side": side,
                 "gap": gap,
@@ -23790,35 +23805,128 @@ def _slg_build(scope: str = "dow", sort_by: str = "roi", capture: bool = True, r
     return res
 
 
-def _slg_grade_leg(lg: dict, box: dict):
-    """Grade one Sportsbook Line Gaps leg against box score using the winning
-    sportsbook's exact line."""
+def _slg_infer_stat(lg: dict, ticket_cat: str = "") -> str:
+    st = _r30_bq_stat(lg)
+    if st:
+        return st
+    for raw in (lg.get("market"), lg.get("stat"), lg.get("category"), ticket_cat):
+        txt = str(raw or "").strip().lower()
+        if not txt:
+            continue
+        if "pts+reb+ast" in txt or "p+r+a" in txt or " pra" in (" " + txt):
+            return "PRA"
+        if "pts+reb" in txt or "p+r" in txt or "pts_reb" in txt:
+            return "PR"
+        if "pts+ast" in txt or "p+a" in txt or "pts_ast" in txt:
+            return "PA"
+        if "reb+ast" in txt or "r+a" in txt or "reb_ast" in txt:
+            return "RA"
+        if "double" in txt:
+            return "DD"
+        if "3-point" in txt or "3pm" in txt or "three" in txt or "fg3m" in txt:
+            return "3PM"
+        if "steal" in txt or "stl" in txt:
+            return "STL"
+        if "block" in txt or "blk" in txt:
+            return "BLK"
+        if "turnover" in txt or "tov" in txt:
+            return "TOV"
+        if "rebound" in txt or "reb" in txt:
+            return "REB"
+        if "assist" in txt or "ast" in txt:
+            return "AST"
+        if "point" in txt or "pts" in txt:
+            return "PTS"
+    return ""
+
+
+def _slg_recover_stat(date_str: str, pl: str, side: str, ln, cache: dict) -> str:
+    """Recover missing stat/market for legacy Sportsbook Line Gaps legs from
+    that date's saved NBA board rows in Supabase."""
+    if not date_str or not pl:
+        return ""
+    if date_str not in cache:
+        idx = {}
+        try:
+            for app_id in ("nba", "nba_coach"):
+                rows = _t3_read({
+                    "app": f"eq.{app_id}", "date": f"eq.{date_str}",
+                    "select": "category,detail", "limit": "50",
+                }) or []
+                for row in rows:
+                    det = row.get("detail")
+                    if not isinstance(det, list):
+                        continue
+                    for p in det:
+                        if not isinstance(p, dict):
+                            continue
+                        nm = _t3_name(p.get("player") or p.get("name") or "")
+                        sd = str(p.get("side") or "").upper()
+                        st = _slg_infer_stat(p, p.get("category") or row.get("category") or "")
+                        if not nm or not sd or not st:
+                            continue
+                        try:
+                            lval = round(float(p.get("line")), 2)
+                        except Exception:
+                            lval = None
+                        if lval is not None:
+                            idx.setdefault((nm, sd, lval), st)
+                        idx.setdefault((nm, sd, None), st)
+        except Exception:
+            pass
+        cache[date_str] = idx
+    idx = cache[date_str]
+    try:
+        lf = round(float(ln), 2)
+    except Exception:
+        lf = None
+    return (idx.get((pl, side, lf)) if lf is not None else None) or idx.get((pl, side, None)) or ""
+
+
+def _slg_grade_leg(lg: dict, box: dict, date_str: str = "", all_final: bool = False, ticket_cat: str = "", rec_cache: dict = None):
+    """Grade one Sportsbook Line Gaps leg against ESPN final box score using the
+    winning sportsbook's exact line."""
     if not box:
         return "PENDING", None
     pl = _t3_name(lg.get("player") or lg.get("name") or "")
+    if not pl:
+        return "PENDING", None
     st_row = box.get(pl)
     if not isinstance(st_row, dict):
+        if date_str and date_str < _t3_today() and all_final:
+            return "PUSH", None
         return "PENDING", None
-    if not st_row.get("_final"):
+    if not (st_row.get("final") or st_row.get("_final")):
         return "PENDING", None
-    stat = _r30_bq_stat(lg)
-    actual = None
+    stat = _slg_infer_stat(lg, ticket_cat)
+    if not stat and date_str and rec_cache is not None:
+        stat = _slg_recover_stat(date_str, pl, str(lg.get("side") or "").upper(), lg.get("line"), rec_cache)
+    def _g(*ks):
+        for k in ks:
+            if st_row.get(k) is not None:
+                return st_row.get(k)
+        return None
+    pts = _g("PTS", "pts"); reb = _g("REB", "reb"); ast = _g("AST", "ast")
+    tpm = _g("FG3M", "tpm", "3pm", "3PM")
+    stl = _g("STL", "stl"); blk = _g("BLK", "blk"); tov = _g("TOV", "tov")
+    dd = _g("DD", "dd")
+    m = {
+        "PTS": pts, "REB": reb, "AST": ast, "3PM": tpm, "FG3M": tpm, "STL": stl, "BLK": blk, "TOV": tov, "DD": dd,
+        "PRA": _g("PRA") if _g("PRA") is not None else ((pts + reb + ast) if None not in (pts, reb, ast) else None),
+        "PR": _g("PTS_REB") if _g("PTS_REB") is not None else ((pts + reb) if None not in (pts, reb) else None),
+        "PA": _g("PTS_AST") if _g("PTS_AST") is not None else ((pts + ast) if None not in (pts, ast) else None),
+        "RA": _g("REB_AST") if _g("REB_AST") is not None else ((reb + ast) if None not in (reb, ast) else None),
+    }
+    actual = m.get(stat)
     if actual is None:
-        # Standard box stat mapping
-        pts = st_row.get("pts"); reb = st_row.get("reb"); ast = st_row.get("ast")
-        tpm = st_row.get("tpm") if st_row.get("tpm") is not None else st_row.get("3pm")
-        stl = st_row.get("stl"); blk = st_row.get("blk")
-        m = {
-            "PTS": pts, "REB": reb, "AST": ast, "3PM": tpm, "STL": stl, "BLK": blk,
-            "PRA": (pts + reb + ast) if None not in (pts, reb, ast) else None,
-            "PR": (pts + reb) if None not in (pts, reb) else None,
-            "PA": (pts + ast) if None not in (pts, ast) else None,
-            "RA": (reb + ast) if None not in (reb, ast) else None,
-        }
-        actual = m.get(stat)
+        mkt = str(lg.get("market") or lg.get("stat") or "").strip().lower()
+        bk = _T3_BOX_STAT_MAP.get(mkt)
+        if bk:
+            actual = st_row.get(bk)
     if actual is None:
         return "PENDING", None
     try:
+        actual = float(actual)
         ln = float(lg.get("line"))
     except Exception:
         return "PENDING", actual
@@ -23838,6 +23946,8 @@ def _slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False) 
         "app": f"eq.{_T3_APP}", "category": f"eq.{snap_cat}", "side": "eq.ALL",
         "select": "date,detail,locked", "order": "date.desc", "limit": "120",
     }) or []
+    _hist_res = None
+    _slg_rec_cache = {}
     days_out = []
     totals = {"wins": 0, "losses": 0, "pushes": 0, "pending": 0, "net": 0.0}
     by_size = {sz: {"size": sz, "wins": 0, "losses": 0, "pushes": 0, "pending": 0, "net": 0.0} for sz in (1, 2, 3, 4, 5)}
@@ -23847,7 +23957,9 @@ def _slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False) 
         d = r.get("date") or ""
         det = r.get("detail") or {}
         tickets = [t for t in (det.get("tickets") or []) if isinstance(t, dict)]
-        box = _nba_box_lookup(d) if (settle or not r.get("locked")) else None
+        box_raw = _nba_box_lookup(d) if (settle or not r.get("locked")) else None
+        box_norm = {_t3_name(k): v for k, v in (box_raw or {}).items() if isinstance(v, dict)} if box_raw is not None else None
+        all_fin = bool(box_raw) and bool(_NBA_BOX_COMPLETE_CACHE.get(d))
         day_w = day_l = day_p = 0
         day_net = 0.0
         changed = False
@@ -23855,12 +23967,29 @@ def _slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False) 
         for t in tickets:
             res = t.get("result")
             if settle or res not in ("WIN", "LOSS", "PUSH"):
-                if box is None:
-                    box = _nba_box_lookup(d)
+                if box_norm is None:
+                    box_raw = _nba_box_lookup(d) or {}
+                    box_norm = {_t3_name(k): v for k, v in box_raw.items() if isinstance(v, dict)}
+                    all_fin = bool(box_raw) and bool(_NBA_BOX_COMPLETE_CACHE.get(d))
                 leg_res = []
                 dec_mult = 1.0
+                _tcat = t.get("category") or t.get("board") or ""
                 for lg in (t.get("legs") or []):
-                    lr, act = _slg_grade_leg(lg, box)
+                    lr, act = _slg_grade_leg(lg, box_norm, d, all_fin, _tcat, _slg_rec_cache)
+                    if lr == "PENDING" and d and d < _t3_today():
+                        if _hist_res is None:
+                            _hist_res = (_t3_history() or {}).get("results") or {}
+                        _pl = _t3_name(lg.get("player") or lg.get("name") or "")
+                        _sd = str(lg.get("side") or "").upper()
+                        _ln = None
+                        try: _ln = round(float(lg.get("line")), 2)
+                        except Exception: pass
+                        _day_m = (_hist_res.get(t.get("key")) or {}).get(d) or {}
+                        for _gk, _gv in _day_m.items():
+                            if isinstance(_gk, tuple) and len(_gk) >= 3 and _gk[0] == _pl and _gk[2] == _sd:
+                                if _ln is None or len(_gk) < 4 or round(float(_gk[3]), 2) == _ln:
+                                    lr, act = _gv[0], _gv[1]
+                                    break
                     lg["result"] = lr
                     if act is not None:
                         lg["actual"] = act
