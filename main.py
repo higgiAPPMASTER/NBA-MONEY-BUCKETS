@@ -270,7 +270,7 @@ async def _nba_refresh_season_scope(date_str, result):
         date_str, _nba_apply_season_scope(_nba_annotate_normal(out)))
 
 
-_NBA_SEASON_LOG_VERSION = 2   # 2: whole-season values for True Prob
+_NBA_SEASON_LOG_VERSION = 3   # 3: current-season avg + today weekday avg
 
 
 async def _nba_hydrate_season_logs(date_str, result):
@@ -305,7 +305,8 @@ async def _nba_hydrate_season_logs(date_str, result):
             if pid in logs and sk in STAT_CONFIG:
                 glog = _nba_season_last10(logs[pid], sk, date_str)
                 r = {**r, "recent_glog": glog, "recent_avg": _nba_season_avg(glog),
-                     "season_vals": _nba_season_vals(logs[pid], sk, date_str)}
+                     "season_vals": _nba_season_vals(logs[pid], sk, date_str),
+                     **_nba_dow_season_stats(logs[pid], sk, date_str)}
                 if "gap" in r and glog and r.get("dk_line") and g in ("picks", "all_picks"):
                     r["gap"] = round(_nba_season_avg(glog) - float(r["dk_line"]), 1)
             rows.append(r)
@@ -927,6 +928,24 @@ def _nba_tp_opp_weight(meetings):
 
 def _nba_season_vals(logs, stat_key, today_str):
     return [g["v"] for g in _nba_season_last10(logs, stat_key, today_str, limit=200)]
+
+def _nba_dow_season_stats(logs, stat_key, today_str) -> dict:
+    """Current-season overall avg + today's day-of-week avg (display-only)."""
+    all_g = _nba_season_last10(logs, stat_key, today_str, limit=200)
+    if not all_g:
+        return {}
+    s_avg = round(sum(float(g["v"]) for g in all_g) / len(all_g), 1)
+    out = {"season_stat_avg": s_avg, "season_stat_gp": len(all_g)}
+    try:
+        wd = date.fromisoformat(str(today_str)[:10]).weekday()
+        day_lbl = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[wd]
+        dw_vals = [float(g["v"]) for g in all_g if date.fromisoformat(str(g["d"])[:10]).weekday() == wd]
+        out["dow_label"] = day_lbl
+        out["dow_stat_gp"] = len(dw_vals)
+        out["dow_stat_avg"] = round(sum(dw_vals) / len(dw_vals), 1) if dw_vals else None
+    except (TypeError, ValueError):
+        pass
+    return out
 
 
 def _nba_opp_vals(logs, opp, team, stat_key, before=None):
@@ -6081,6 +6100,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
                               'replay_threshold': result.get('threshold') if historical_replay and result else None,
                               'recent_avg': _nba_season_avg(season10),
                               'recent_glog': season10,
+                              **({} if historical_replay else _nba_dow_season_stats(all_logs_player, sk, today_str)),
                               'season_vals': season_vals, 'opp_vals': opp_vals,
                               'gap': round(_nba_season_avg(season10) - dk_line, 1) if season10 and dk_line else None,
                               'mpg': _pmpg})
@@ -6165,6 +6185,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
                               'has_consistency': result is not None,
                               'recent_avg': _nba_season_avg(season10),
                               'recent_glog': season10,
+                              **({} if historical_replay else _nba_dow_season_stats(all_logs_player, sk, today_str)),
                               'season_vals': season_vals, 'opp_vals': opp_vals,
                               'gap': round(_nba_season_avg(season10) - dk_line, 1) if season10 and dk_line else None,
                               'mpg': _pmpg})
@@ -6243,7 +6264,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
                     if not opp_logs:
                         if historical_replay:
                             continue
-                        props_nopick.append({**_form_swing(logs_by_player.get(pid, []), sk),'player':pname,'player_id':pid,'stat':sk,'stat_label':sc['label'],'emoji':sc['emoji'],'team':cur_team,'side':side,'opp_name':opp_name,'line':line,'avg':None,'games':0,'history':'—','recent_glog':season10,'season_vals':season_vals,'opp_vals':opp_vals,'recent_avg':_nba_season_avg(season10),'gap':None,'pick':None,'fd_odds':ob.get('odds',''),'dk_over_odds':dk_over,'dk_under_odds':dk_under,'bookmaker':dk_ob.get('bookmaker') or ob.get('bookmaker',''),'bookmaker_label':dk_ob.get('bookmaker_label') or ob.get('bookmaker_label',''),'matchup':matchup_str,'mpg':_pmpg})
+                        props_nopick.append({**_form_swing(logs_by_player.get(pid, []), sk),**({} if historical_replay else _nba_dow_season_stats(logs_by_player.get(pid, []), sk, today_str)),'player':pname,'player_id':pid,'stat':sk,'stat_label':sc['label'],'emoji':sc['emoji'],'team':cur_team,'side':side,'opp_name':opp_name,'line':line,'avg':None,'games':0,'history':'—','recent_glog':season10,'season_vals':season_vals,'opp_vals':opp_vals,'recent_avg':_nba_season_avg(season10),'gap':None,'pick':None,'fd_odds':ob.get('odds',''),'dk_over_odds':dk_over,'dk_under_odds':dk_under,'bookmaker':dk_ob.get('bookmaker') or ob.get('bookmaker',''),'bookmaker_label':dk_ob.get('bookmaker_label') or ob.get('bookmaker_label',''),'matchup':matchup_str,'mpg':_pmpg})
                         continue
                     vals = [float(l[sk]) for l in opp_logs]
                     avg = round(sum(vals)/len(vals),1)
@@ -6253,7 +6274,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
                             ('OVER' if avg>line else ('UNDER' if avg<line else None)))
                     if pick == 'UNDER' and _no_under:
                         pick = None  # under 12 MPG: no Unders (NBA rule)
-                    entry = {**_form_swing(logs_by_player.get(pid, []), sk),'player':pname,'player_id':pid,'stat':sk,'stat_label':sc['label'],'emoji':sc['emoji'],'team':cur_team,'side':side,'opp_name':opp_name,'line':line,'replay_threshold':replay.get('threshold') if replay else None,'avg':avg,'games':len(vals),'history':','.join(str(int(v)) for v in vals[:8]),'recent_glog':season10,'season_vals':season_vals,'opp_vals':opp_vals,'recent_avg':_nba_season_avg(season10),'gap':gap,'pick':pick,'fd_odds':None if historical_replay else ob.get('odds',''),'dk_over_odds':dk_over,'dk_under_odds':dk_under,'bookmaker':dk_ob.get('bookmaker') or ob.get('bookmaker',''),'bookmaker_label':dk_ob.get('bookmaker_label') or ob.get('bookmaker_label',''),'matchup':matchup_str,'historical_replay':historical_replay,'mpg':_pmpg}
+                    entry = {**_form_swing(logs_by_player.get(pid, []), sk),**({} if historical_replay else _nba_dow_season_stats(logs_by_player.get(pid, []), sk, today_str)),'player':pname,'player_id':pid,'stat':sk,'stat_label':sc['label'],'emoji':sc['emoji'],'team':cur_team,'side':side,'opp_name':opp_name,'line':line,'replay_threshold':replay.get('threshold') if replay else None,'avg':avg,'games':len(vals),'history':','.join(str(int(v)) for v in vals[:8]),'recent_glog':season10,'season_vals':season_vals,'opp_vals':opp_vals,'recent_avg':_nba_season_avg(season10),'gap':gap,'pick':pick,'fd_odds':None if historical_replay else ob.get('odds',''),'dk_over_odds':dk_over,'dk_under_odds':dk_under,'bookmaker':dk_ob.get('bookmaker') or ob.get('bookmaker',''),'bookmaker_label':dk_ob.get('bookmaker_label') or ob.get('bookmaker_label',''),'matchup':matchup_str,'historical_replay':historical_replay,'mpg':_pmpg}
                     (props_picks if pick else props_nopick).append(entry)
     props_picks.sort(key=lambda x:abs(x.get('gap') or 0),reverse=True)
     log.append(f"Props: {len(props_picks)} picks")
@@ -7757,6 +7778,18 @@ function renderTop10Cards(picks){
       const gc=g==null?'#94a3b8':g>0?'#4ade80':g<0?'#f87171':'#94a3b8';
       tile('L'+((s.recent_glog||[]).length||10)+' avg (this season)',`${s.recent_avg}${g==null?'':` <small style="color:${gc}">${g>0?'+':''}${g}</small>`}`);
     }
+    if(s.season_stat_avg!=null){
+      const _ln=s.dk_line!=null?Number(s.dk_line):(s.line!=null?Number(s.line):null);
+      const _sg=(_ln!=null&&isFinite(_ln))?Math.round((Number(s.season_stat_avg)-_ln)*10)/10:null;
+      const _sgc=_sg==null?'#94a3b8':_sg>0?'#4ade80':_sg<0?'#f87171':'#94a3b8';
+      tile(`Season avg (${s.season_stat_gp||''}g)`,`${s.season_stat_avg}${_sg==null?'':` <small style="color:${_sgc}">${_sg>0?'+':''}${_sg}</small>`}`);
+      if(s.dow_label){
+        const _da=s.dow_stat_avg,_dg=s.dow_stat_gp||0;
+        const _dd=(_da!=null)?Math.round((Number(_da)-Number(s.season_stat_avg))*10)/10:null;
+        const _ddc=_dd==null?'#94a3b8':_dd>0?'#4ade80':_dd<0?'#f87171':'#94a3b8';
+        tile(`${s.dow_label} avg (${_dg}g)`,_da!=null?`${_da}${_dd==null?'':` <small style="color:${_ddc}">${_dd>0?'+':''}${_dd}</small>`}`:'—');
+      }
+    }
     if(_nbaTruePct(s)!=null){
       const _bs=s.normal_side||'';
       const _tp=_nbaTruePct(s);
@@ -8165,7 +8198,7 @@ async function openLadder(key){
       const v=Number(g&&g.v);
       return !Number.isInteger(v)||v<0||v>20;
     });
-  if(p.player_id&&(!(p.glog||[]).length||!(p.recent_glog||[]).length||(_coachCard&&p.location&&!Array.isArray(p.recent_ha))||invalidThreeLog)){
+  if(p.player_id&&(!(p.glog||[]).length||!(p.recent_glog||[]).length||p.season_stat_avg==null||(_coachCard&&p.location&&!Array.isArray(p.recent_ha))||invalidThreeLog)){
     try{
       const dp=document.getElementById('datePicker');
       const tok=localStorage.getItem('__mpa_token')||'';
@@ -8179,6 +8212,7 @@ async function openLadder(key){
         if(Array.isArray(data.matchup))p.glog=data.matchup;
         if(Array.isArray(data.recent))p.recent_glog=data.recent;
         if(_coachCard&&Array.isArray(data.recent_ha))p.recent_ha=data.recent_ha;
+        if(data.season_stat_avg!=null){p.season_stat_avg=data.season_stat_avg;p.season_stat_gp=data.season_stat_gp;p.dow_label=data.dow_label;p.dow_stat_avg=data.dow_stat_avg;p.dow_stat_gp=data.dow_stat_gp;}
       }
     }catch(e){}
   }
@@ -8245,6 +8279,10 @@ async function openLadder(key){
       <span onclick="closeLadder()" style="color:#888;font-size:1.4rem;line-height:1;cursor:pointer;padding:0 4px">×</span>
     </div>
     <div style="padding:12px 14px">
+      ${p.season_stat_avg!=null?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+        <div style="background:#0a0a0a;border:1px solid #1f2937;border-radius:9px;padding:8px 10px"><div style="color:#94a3b8;font-size:.66rem;font-weight:800;text-transform:uppercase">Season Avg (${esc(p.season_stat_gp||'')}g)</div><div style="color:#fff;font-size:1.05rem;font-weight:900;margin-top:2px">${esc(p.season_stat_avg)}</div></div>
+        <div style="background:#0a0a0a;border:1px solid #1f2937;border-radius:9px;padding:8px 10px"><div style="color:#FDB827;font-size:.66rem;font-weight:800;text-transform:uppercase">${esc(p.dow_label||'Today')} Avg (${esc(p.dow_stat_gp||0)}g)</div><div style="color:${p.dow_stat_avg!=null?(Number(p.dow_stat_avg)>Number(p.season_stat_avg)?'#4ade80':Number(p.dow_stat_avg)<Number(p.season_stat_avg)?'#f87171':'#fff'):'#94a3b8'};font-size:1.05rem;font-weight:900;margin-top:2px">${p.dow_stat_avg!=null?esc(p.dow_stat_avg):'—'}</div></div>
+      </div>`:''}
       <div style="color:#888;font-size:.7rem;font-weight:800;letter-spacing:.08em;margin-bottom:5px">ALT LINE HIT RATES (book ±3)</div>
       <div style="background:#0a0a0a;border:1px solid #1f1f1f;border-radius:9px;overflow:hidden;margin-bottom:14px">${ladHTML}</div>
       <div style="color:#888;font-size:.7rem;font-weight:800;letter-spacing:.08em;margin-bottom:5px">LAST ${recent.length||10} ${_locName?_locName.toUpperCase()+' ':''}${esc(p.stat_label)} RESULTS · THIS SEASON</div>
@@ -15061,7 +15099,7 @@ async def nba_player_pre_game_log(request: Request, date: str = "",
                and game.get(stat) is not None][:10]
     return {"date": date, "player_id": player_id, "stat": stat,
             "recent": recent, "recent_ha": recent_ha, "location": loc,
-            "matchup": matchup}
+            "matchup": matchup, **_nba_dow_season_stats(logs, stat, date)}
 
 @app.get("/api/whoami")
 async def whoami_nba(request: Request, token: str = "", admin: str = ""):
@@ -16474,9 +16512,28 @@ def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bo
                     else:
                         ranked = (_o1_fb_hist["ranked_win"].get(n) or {}).get(g) or []
                 if only1:
-                    _r10 = [c for c in ranked if float(c.get("roi") or 0) >= 10.0]
+                    _r3 = [c for c in ranked if int(c.get("parlays") or 0) >= 3]
+                    _r10 = [c for c in _r3 if float(c.get("roi") or 0) >= 10.0]
                     if _r10:
                         ranked = _r10
+                    elif _r3:
+                        ranked = _r3
+                    elif _o1_eff_dow:
+                        if _o1_fb_hist is None:
+                            _o1_fb_hist = _t3_history(month=month, dow="", slate=slate)
+                        if start_rank == 2:
+                            if "_sr2_win" not in _o1_fb_hist:
+                                _b2f = _roi_filter_boards(_rc_boards(), month, "", slate)
+                                _o1_fb_hist["_sr2_win"] = {nn: _t3_rank(_b2f, nn, False, True, _roi_min_tickets(month, ""), start_rank=2) for nn in _T3W_SIZES}
+                            _fb = [dict(c, start_rank=2) for c in ((_o1_fb_hist["_sr2_win"].get(n) or {}).get(g) or [])]
+                        else:
+                            _fb = (_o1_fb_hist["ranked_win"].get(n) or {}).get(g) or []
+                        _fb10 = [c for c in _fb if float(c.get("roi") or 0) >= 10.0]
+                        ranked = _fb10 or _fb or ranked
+                    else:
+                        _r10_any = [c for c in ranked if float(c.get("roi") or 0) >= 10.0]
+                        if _r10_any:
+                            ranked = _r10_any
                 picks = (_t3_select_full(ranked, tb, n, now_utc) if full
                          else _t3_select(ranked, tb, n, now_utc, start_rank, limit=1 if only1 else None))
             sizes_out[sk] = picks
@@ -17279,7 +17336,7 @@ function rankBadge(d,h){
 }
 function renderWinToday(d){
   var _isO1=(d.mode==='only1'||d.mode==='only1_2');
-  var h=t3TodayBankStrip(d)+(_isO1?'<p class="t3-note">Only #1&#39;s ('+esc(dowName(d.dow))+'): ONLY the #1 category with the highest Win % (10%+ ROI minimum, ties broken by ROI) for each ticket size (1 through 5 legs) &mdash; 5 total plays per day'+(d.mode==='only1_2'?' (Start at #2)':'')+'. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>':'<p class="t3-note">Top 3 Categories by Win %: for singles and each parlay size (2-5 legs), the 3 categories with a positive ROI whose tickets have won most often in this app\'s own graded records (each day the category\'s top priced plays in its Top 10, one play per player; ties broken by ROI). Only categories with '+esc(d.min_parlays)+'+ graded tickets qualify; Overs and Unders never mixed. Today\'s ticket = each category\'s top priced plays that have not started. No play repeats inside the same size. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>');
+  var h=t3TodayBankStrip(d)+(_isO1?'<p class="t3-note">Only #1&#39;s ('+esc(dowName(d.dow))+'): ONLY the #1 category with the highest Win % (3+ weekday tickets, 10%+ ROI minimum, ties broken by ROI) for each ticket size (1 through 5 legs) &mdash; 5 total plays per day'+(d.mode==='only1_2'?' (Start at #2)':'')+'. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>':'<p class="t3-note">Top 3 Categories by Win %: for singles and each parlay size (2-5 legs), the 3 categories with a positive ROI whose tickets have won most often in this app\'s own graded records (each day the category\'s top priced plays in its Top 10, one play per player; ties broken by ROI). Only categories with '+esc(d.min_parlays)+'+ graded tickets qualify; Overs and Unders never mixed. Today\'s ticket = each category\'s top priced plays that have not started. No play repeats inside the same size. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>');
   (d.groups||[]).forEach(function(g){
     if((d.groups||[]).length>1)h+='<div class="t3-group">'+esc(g.label)+'</div>';
     g.sizes.forEach(function(sz){
