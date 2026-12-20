@@ -18701,18 +18701,26 @@ def _r30_build(force=False, month="", dow="", slate="", modes=None):
                 if key == "report:all::":
                     _R30_BASE["ts"] = saved.get("ts") or 0
                 return saved
+        import gc as _gc_r30
+        with _RC_LOCK:
+            _RC_STATE.clear()
+        with _RC_HIT_LOCK:
+            _RC_HIT.clear()
+        _R30_CACHE.clear()
+        _gc_r30.collect()
         boards = _r30_boards_today(date_str)
-        _rc_keep(boards, date_str)
         _r30_idx_store(boards, now, date_str)
         months = _roi_month_options(d for days in boards.values() for d in days)
         boards = _roi_filter_boards(boards, month, dow, slate)
         reports = {mode: {str(n): _r30_report(boards, n, mode == "full", _roi_min_tickets(month, dow),
                                               start_rank=2 if mode == "top2" else 1)
                           for n in _R30_SIZES} for mode in ("top", "top2", "full")}
+        del boards
+        _gc_r30.collect()
         payload = {"ts": now, "as_of": date_str, "stake": _T3_STAKE,
                    "min_tickets": _roi_min_tickets(month, dow), "reports": reports,
                    "month": month, "dow": dow, "slate": slate, "months": months, "dedup_v": 2}
-        if len(_R30_CACHE) >= 5 and key not in _R30_CACHE:
+        if len(_R30_CACHE) >= 2 and key not in _R30_CACHE:
             oldest = min(_R30_CACHE, key=lambda k: _R30_CACHE[k]["ts"])
             _R30_CACHE.pop(oldest, None)
         _R30_CACHE[key] = payload
@@ -19838,6 +19846,58 @@ def _rc_precompute_view(mode, size, rep, sp):
     print(f"[reports] saved {saved} of {len(want)} category clicks ({mode} {size})")
 
 
+def _rc_attach_today(hit, key, size, method):
+    """Prepend today's live plays to a saved category drill-down without rebuilding history."""
+    try:
+        date_str = _t3_today()
+        days = list(hit.get("days") or [])
+        if any(d.get("date") == date_str for d in days):
+            return hit
+        tb = _t3_today_boards(date_str) or {}
+        rows = tb.get(key)
+        if not rows:
+            try:
+                want = _t3_key_parts(key)
+            except ValueError:
+                return hit
+            for k in sorted(tb):
+                try:
+                    kp = _t3_key_parts(k)
+                except ValueError:
+                    continue
+                if all(kp[f] == want[f] for f in ("group", "section", "board", "side")):
+                    rows = tb[k]
+                    break
+        if not rows:
+            return hit
+        tickets = []
+        for pos, plays in _rc_groups(rows, size, method):
+            t = _r30_ticket(plays, date_str, pos)
+            if t is None:
+                continue
+            t.pop("_signature", None)
+            odds = [_t3_odds(p.get("odds")) for p in plays]
+            dec = 1.0
+            for o in odds:
+                dec *= _t3_dec(o)
+            t["parlay_odds"] = int(odds[0]) if len(plays) == 1 else _t3_amer(dec)
+            t["legs"] = [{"name": p.get("name"), "team": p.get("team"), "opp": p.get("opp"),
+                          "market": p.get("market"), "side": p.get("_side"), "line": p.get("line"),
+                          "odds": int(o), "book": p.get("book") or "",
+                          "rank": int(p["_rank"]) if p.get("_rank") is not None else None,
+                          "result": _t3_result(p.get("result")) or "PENDING",
+                          "actual": p.get("actual")} for p, o in zip(plays, odds)]
+            tickets.append(t)
+        if not tickets:
+            return hit
+        out = dict(hit)
+        out["days"] = [{"date": date_str, "tickets": tickets}] + days
+        return out
+    except Exception as exc:
+        print(f"[roi-category] attach today skipped: {exc!r}")
+        return hit
+
+
 def _rc_saved_lookup(key, size, method, slate):
     side = _rc_saved_side(key, size, method, slate)
     base = _r30_base_ts()
@@ -19870,6 +19930,7 @@ async def roi_category_history(key: str = "", size: int = 1, method: str = "top"
             print(f"[roi-category] saved copy unavailable: {exc!r}")
             hit = None
         if hit is not None:
+            hit = await asyncio.to_thread(_rc_attach_today, hit, key, size, method)
             return _JR(hit, headers={"Cache-Control": "no-store"})
     try:
         return _JR(await asyncio.to_thread(_rc_category, key, size, method, month, dow, slate, book),
