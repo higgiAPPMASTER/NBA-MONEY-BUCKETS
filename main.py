@@ -6865,7 +6865,7 @@ function _nbaOvClose(){
   <button class="filter-btn" data-stat="REB" onclick="filterStat('REB')">Rebounds</button>
   <button class="filter-btn" data-stat="AST" onclick="filterStat('AST')">Assists</button>
   <button class="filter-btn" data-stat="FG3M" onclick="filterStat('FG3M')">3-Pointers</button>
-  <button class="filter-btn" data-stat="PRA" onclick="filterStat('PRA')">🃏 PRA</button>
+  <button class="filter-btn" data-stat="PRA" onclick="filterStat('PRA')">🃏 Points + Reb + Ast</button>
   <button class="filter-btn" data-stat="PTS_REB" onclick="filterStat('PTS_REB')">💪 Pts+Reb</button>
   <button class="filter-btn" data-stat="PTS_AST" onclick="filterStat('PTS_AST')">⚡ Pts+Ast</button>
   <button class="filter-btn" data-stat="REB_AST" onclick="filterStat('REB_AST')">🔗 Reb+Ast</button>
@@ -6915,7 +6915,7 @@ function _nbaOvClose(){
       <button class="filter-btn" data-stat="REB" onclick="filterAll('REB')">📊 Reb</button>
       <button class="filter-btn" data-stat="AST" onclick="filterAll('AST')">🎯 Ast</button>
       <button class="filter-btn" data-stat="FG3M" onclick="filterAll('FG3M')">🔥 3PM</button>
-      <button class="filter-btn" data-stat="PRA" onclick="filterAll('PRA')">🃏 PRA</button>
+      <button class="filter-btn" data-stat="PRA" onclick="filterAll('PRA')">🃏 Points + Reb + Ast</button>
       <button class="filter-btn" data-stat="PTS_REB" onclick="filterAll('PTS_REB')">💪 Pts+Reb</button>
       <button class="filter-btn" data-stat="PTS_AST" onclick="filterAll('PTS_AST')">⚡ Pts+Ast</button>
       <button class="filter-btn" data-stat="REB_AST" onclick="filterAll('REB_AST')">🔗 Reb+Ast</button>
@@ -7570,7 +7570,7 @@ function filterStat(stat){
   const chooser=document.getElementById('topSideChooser');
   if(chooser) chooser.style.display=stat==='ALL'?'none':'flex';
   if(stat!=='ALL'){
-    const names={PTS:'Points',REB:'Rebounds',AST:'Assists',FG3M:'3-Pointers',PRA:'PRA',PTS_REB:'Pts+Reb',PTS_AST:'Pts+Ast',REB_AST:'Reb+Ast',BLK:'Blocks',STL:'Steals'};
+    const names={PTS:'Points',REB:'Rebounds',AST:'Assists',FG3M:'3-Pointers',PRA:'Points + Reb + Ast',PTS_REB:'Pts+Reb',PTS_AST:'Pts+Ast',REB_AST:'Reb+Ast',BLK:'Blocks',STL:'Steals'};
     const name=names[stat]||stat;
     const both=document.getElementById('topBothBtn'),over=document.getElementById('topOverBtn'),under=document.getElementById('topUnderBtn');
     if(both) both.textContent=name+' — Both';
@@ -9572,7 +9572,7 @@ NBA_COACH_HTML = r"""
 
     <div class="ncx-grid ncx-rows" data-ncx-panel="props" hidden>
       <div class="ncx-prow" style="--c:#38bdf8"><div class="ncx-prow-info"><b>Points</b><small>Top 10 positive-edge Points props</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('points over')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('points under')">Unders</button></div></div>
-      <div class="ncx-prow" style="--c:#a78bfa"><div class="ncx-prow-info"><b>PRA</b><small>Top 10 positive-edge Pts+Reb+Ast props</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('pra over')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('pra under')">Unders</button></div></div>
+      <div class="ncx-prow" style="--c:#a78bfa"><div class="ncx-prow-info"><b>Points + Reb + Ast</b><small>Top 10 positive-edge Pts+Reb+Ast props</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('pra over')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('pra under')">Unders</button></div></div>
       <div class="ncx-prow" style="--c:#22c55e"><div class="ncx-prow-info"><b>Rebounds</b><small>Top 10 positive-edge Rebounds props</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('rebounds over')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('rebounds under')">Unders</button></div></div>
       <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>Pts+Reb</b><small>Top 10 positive-edge Pts+Reb props</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('pts+reb over')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('pts+reb under')">Unders</button></div></div>
       <div class="ncx-prow" style="--c:#06b6d4"><div class="ncx-prow-info"><b>Assists</b><small>Top 10 positive-edge Assists props</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('assists over')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('assists under')">Unders</button></div></div>
@@ -9599,7 +9599,7 @@ NBA_COACH_HTML = r"""
       </div>
       <div class="ncx-rows">
         <div class="ncx-prow" style="--c:#38bdf8"><div class="ncx-prow-info"><b>Points</b></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('hot|PTS')">&#128293; Hot</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('double_hot|PTS')">2x Hot</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('cold|PTS')">&#129482; Cold</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('double_cold|PTS')">2x Cold</button></div></div>
-        <div class="ncx-prow" style="--c:#a78bfa"><div class="ncx-prow-info"><b>PRA</b></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('hot|PRA')">&#128293; Hot</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('double_hot|PRA')">2x Hot</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('cold|PRA')">&#129482; Cold</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('double_cold|PRA')">2x Cold</button></div></div>
+        <div class="ncx-prow" style="--c:#a78bfa"><div class="ncx-prow-info"><b>Points + Reb + Ast</b></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('hot|PRA')">&#128293; Hot</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('double_hot|PRA')">2x Hot</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('cold|PRA')">&#129482; Cold</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('double_cold|PRA')">2x Cold</button></div></div>
         <div class="ncx-prow" style="--c:#22c55e"><div class="ncx-prow-info"><b>Rebounds</b></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('hot|REB')">&#128293; Hot</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('double_hot|REB')">2x Hot</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('cold|REB')">&#129482; Cold</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('double_cold|REB')">2x Cold</button></div></div>
         <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>Pts+Reb</b></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('hot|PTS_REB')">&#128293; Hot</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('double_hot|PTS_REB')">2x Hot</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('cold|PTS_REB')">&#129482; Cold</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('double_cold|PTS_REB')">2x Cold</button></div></div>
         <div class="ncx-prow" style="--c:#06b6d4"><div class="ncx-prow-info"><b>Assists</b></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('hot|AST')">&#128293; Hot</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('double_hot|AST')">2x Hot</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('cold|AST')">&#129482; Cold</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('double_cold|AST')">2x Cold</button></div></div>
@@ -9819,8 +9819,8 @@ function nbaCoachPreset(q){
    'assists under':'What are the Top 10 Assists UNDER plays?',
    '3-pointers over':'What are the Top 10 3-Pointers OVER plays?',
    '3-pointers under':'What are the Top 10 3-Pointers UNDER plays?',
-   'pra over':'What are the Top 10 PRA OVER plays?',
-   'pra under':'What are the Top 10 PRA UNDER plays?',
+   'pra over':'What are the Top 10 Points + Reb + Ast OVER plays?',
+   'pra under':'What are the Top 10 Points + Reb + Ast UNDER plays?',
    'pts+reb over':'What are the Top 10 Pts+Reb OVER plays?',
    'pts+reb under':'What are the Top 10 Pts+Reb UNDER plays?',
    'pts+ast over':'What are the Top 10 Pts+Ast OVER plays?',
