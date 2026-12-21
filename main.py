@@ -24054,7 +24054,13 @@ async def api_daily_master_plan(mode: str = "1"):
     import asyncio as _dmp_aio
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _dmp_aio.to_thread(_dmp_build, mode, True), headers={"Cache-Control": "no-store"})
+        _res = await _dmp_aio.to_thread(_dmp_build, mode, True)
+        _sib = "1" if str(mode) == "2" else "2"
+        try:
+            __import__("threading").Thread(target=_dmp_build, args=(_sib, True), daemon=True).start()
+        except Exception:
+            pass
+        return _JR(_res, headers={"Cache-Control": "no-store"})
     except Exception as _exc:
         return _JR({"error": str(_exc)}, status_code=500, headers={"Cache-Control": "no-store"})
 
@@ -25265,3 +25271,54 @@ for _old, _new in (
      'onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle(\'rest_alt\',\'NBA Rest (B2B) & Altitude Edge\');})">&#9968; Rest &amp; Altitude Plays</button>'),
 ):
     MAIN_HTML = MAIN_HTML.replace(_old, _new, 1)
+
+# ─── Auto-capture Daily Master Plan (#1 & #2), Edge Angles, and Line Gaps ────
+_EXTRA_CAP_LOCK = __import__("threading").Lock()
+_EXTRA_CAP_STATE = {"last": 0.0, "running": False}
+
+def _extra_capture_bg():
+    import threading as _eth, time as _etm
+    with _EXTRA_CAP_LOCK:
+        _EXTRA_CAP_STATE["last"] = _etm.time()
+        if _EXTRA_CAP_STATE["running"]:
+            return
+        _EXTRA_CAP_STATE["running"] = True
+
+    def _go():
+        try:
+            while _etm.time() - _EXTRA_CAP_STATE["last"] < 90:
+                _etm.sleep(10)
+            for _m in ("1", "2"):
+                try:
+                    _dmp_build(_m, True)
+                except Exception as _exc:
+                    print(f"[dmp] auto-capture mode={_m} failed: {_exc}")
+            for _fn_name, _fn in (
+                ("fade", _ea_build_fade),
+                ("stacks", _ea_build_stacks),
+                ("rest_alt", _ea_build_rest_alt),
+            ):
+                try:
+                    _fn(True)
+                except Exception as _exc:
+                    print(f"[ea] auto-capture {_fn_name} failed: {_exc}")
+            for _sc in ("dow", "all"):
+                for _sb in ("roi", "win"):
+                    try:
+                        _slg_build(_sc, _sb, True)
+                    except Exception as _exc:
+                        print(f"[slg] auto-capture {_sc}/{_sb} failed: {_exc}")
+        finally:
+            with _EXTRA_CAP_LOCK:
+                _EXTRA_CAP_STATE["running"] = False
+
+    _eth.Thread(target=_go, daemon=True, name="nba-extra-cap").start()
+
+
+_extra_t3_capture_orig = _t3_capture_bg
+def _t3_capture_bg():
+    _extra_t3_capture_orig()
+    try:
+        _extra_capture_bg()
+    except Exception as _exc:
+        print(f"[extra-cap] capture not scheduled: {_exc}")
