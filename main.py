@@ -6576,8 +6576,9 @@ body.nba-rec-open{overflow:hidden}
 .btn-force:hover{background:#ef4444;transform:translateY(-1px);box-shadow:0 4px 20px rgba(220,38,38,.35)}
 .ball-svg,.ball-shadow,.fd-indicator,.pick-emoji,.cr-emoji,.tb-ico,.msg-card .ico,.btn-out,.btn-refresh{display:none}
 .games-bar{display:none;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:20px}
-.game-chip{background:#161616;border:1px solid #262626;border-radius:10px;padding:9px 18px;white-space:nowrap;font-size:.82rem;flex-shrink:0;transition:border-color .2s}
-.game-chip:hover{border-color:#f59e0b}
+.game-chip{background:#161616;border:1px solid #262626;border-radius:10px;padding:9px 18px;white-space:nowrap;font-size:.82rem;flex-shrink:0;transition:all .2s;cursor:pointer;color:#e5e7eb;font-family:inherit}
+.game-chip:hover{border-color:#f59e0b;background:rgba(245,158,11,.08)}
+.game-chip.active{border-color:#f59e0b;background:rgba(245,158,11,.18);color:#fde68a;box-shadow:0 0 0 1px rgba(245,158,11,.35)}
 .game-chip b{color:#fff;font-weight:700}
 .game-chip .sep{color:#374151;margin:0 5px}
 .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
@@ -7644,17 +7645,35 @@ function _nbaTopSideOf(p){
   return p&&p.historical_replay&&p.side?p.side:_nbaPickVerdict(p);
 }
 
+let activeGameKey='';
+function _nbaPickInGame(p,gk){
+  if(!gk)return true;
+  if(!p)return false;
+  const parts=gk.split('@');
+  if(parts.length!==2)return true;
+  const a=parts[0].toUpperCase(),h=parts[1].toUpperCase();
+  const tm=String(p.team||'').toUpperCase(),op=String(p.opp||'').toUpperCase();
+  return (tm===a&&op===h)||(tm===h&&op===a)||((tm===a||tm===h)&&!op);
+}
+function selectGame(gk){
+  const next=(gk&&gk===activeGameKey)?'':(gk||'');
+  activeGameKey=next;
+  document.querySelectorAll('#gamesBar .game-chip').forEach(b=>b.classList.toggle('active',(b.dataset.game||'')===activeGameKey));
+  renderTopCategory();
+  applyAllFilters();
+}
 function renderTopCategory(){
   let source;
   // All Stats boards never include Steals or Blocks; their own tabs keep them.
   const _allOk=p=>p.stat!=='BLK'&&p.stat!=='STL';
-  if(activeTopStat==='ALL'&&activeTopSide==='ALL'){
+  if(!activeGameKey&&activeTopStat==='ALL'&&activeTopSide==='ALL'){
     source=top10.filter(_allOk);
   }else{
     source=_nbaStartersFirst(_nbaNormalRows(allPicksData).filter(p=>
+      _nbaPickInGame(p,activeGameKey)&&
       (activeTopStat==='ALL'?_allOk(p):p.stat===activeTopStat)&&
       (activeTopSide==='ALL'||_nbaTopSideOf(p)===activeTopSide)
-    )).slice(0,activeTopSide==='ALL'?12:10);
+    )).slice(0,activeGameKey?24:(activeTopSide==='ALL'?12:10));
   }
   renderTop10Cards(source);
 }
@@ -7677,6 +7696,7 @@ function applyAllFilters(){
   const sq=searchQ.toLowerCase().trim();
   const _normal=_nbaNormalRows(allPicksData);
   let filtered = activeAllStat==='ALL' ? _normal : _normal.filter(p=>p.stat===activeAllStat);
+  if(activeGameKey) filtered=filtered.filter(p=>_nbaPickInGame(p,activeGameKey));
   if(sq) filtered=filtered.filter(p=>(p.player||'').toLowerCase().includes(sq));
   if(sideFilter){
     filtered = filtered.filter(p => p.side===sideFilter || p.line_rec===sideFilter || p.streak_rec===sideFilter || p.alt_rec===sideFilter);
@@ -7692,7 +7712,8 @@ function applyAllFilters(){
 
 function renderTop10Cards(picks){
   if(!picks.length){
-    document.getElementById('content').innerHTML='<div class="msg-card"><span class="ico"></span><h2>No picks</h2><p>Try "All Stats".</p></div>';
+    const _gl=activeGameKey?activeGameKey.replace('@',' @ '):'';
+    document.getElementById('content').innerHTML='<div class="msg-card"><span class="ico"></span><h2>No picks'+(_gl?' in '+_gl:'')+'</h2><p>'+(_gl?'Try another stat category or click <button type="button" class="filter-btn active" style="margin-left:6px;padding:4px 12px" onclick="selectGame()">All Games</button>':'Try "All Stats".')+'</p></div>';
     return;
   }
   // Group picks by player so each player gets ONE trading-card; first occurrence wins rank order.
@@ -7702,10 +7723,12 @@ function renderTop10Cards(picks){
   const dirBg=d=>d==='OVER'?'rgba(74,222,128,.14)':d==='UNDER'?'rgba(239,68,68,.14)':'rgba(156,163,175,.1)';
   const _statTitle={PTS:'Points',REB:'Rebounds',AST:'Assists',FG3M:'3-Pointers',PRA:'Pts+Reb+Ast',PTS_REB:'Pts+Reb',PTS_AST:'Pts+Ast',REB_AST:'Reb+Ast',BLK:'Blocks',STL:'Steals'};
   const _catName=activeTopStat==='ALL'?'All Stats':(_statTitle[activeTopStat]||activeTopStat);
-  const _boardTitle=activeTopSide==='ALL'
+  const _gPrefix=activeGameKey?(activeGameKey.replace('@',' @ ')+' · '):'';
+  const _boardTitle=_gPrefix+(activeTopSide==='ALL'
     ? (activeTopStat==='ALL'?'Top Picks Today':`${_catName} Picks`)
-    : `${_catName} · Top 10 ${activeTopSide==='OVER'?'Over':'Under'}`;
-  let html=`<div class="section-hdr"><div class="section-title">${_boardTitle}</div><span class="count-pill">${order.length} player${order.length!==1?'s':''}</span></div><div class="picks-grid nbc-grid">`;
+    : `${_catName} · Top 10 ${activeTopSide==='OVER'?'Over':'Under'}`);
+  const _gReset=activeGameKey?`<button type="button" class="filter-btn" style="padding:4px 12px;font-size:.74rem" onclick="selectGame('')">All Games &times;</button>`:'';
+  let html=`<div class="section-hdr"><div class="section-title">${_boardTitle}</div><div style="display:flex;align-items:center;gap:8px">${_gReset}<span class="count-pill">${order.length} player${order.length!==1?'s':''}</span></div></div><div class="picks-grid nbc-grid">`;
   order.forEach((pname,i)=>{
     // Only show the single best pick per player card (highest-ranked, since
     // picks are pre-sorted by has_consistency desc, hit_rate desc, threshold desc).
@@ -8320,10 +8343,13 @@ function renderGames(games){
       ?'PRESEASON — Experimental picks. Not included in Main, Overflow or Coach records. Minutes and rotations may change.'
       :!verified?'SEASON TYPE UNVERIFIED — View-only picks; not included in Main, Overflow or Coach records.':'';
   }
+  const _keys=games.map(g=>`${g.away}@${g.home}`);
+  if(activeGameKey&&!_keys.includes(activeGameKey)) activeGameKey='';
   gb.style.display='flex';
-  gb.innerHTML=games.map(g=>
-    `<div class="game-chip"><b>${g.away}</b><span class="sep">@</span><b>${g.home}</b>${Number(g.season_type)===1?'<small style="color:#fbbf24;font-weight:800;margin-left:6px">PRESEASON</small>':![2,3].includes(Number(g.season_type))?'<small style="color:#fbbf24;margin-left:6px">UNVERIFIED</small>':''}</div>`
-  ).join('');
+  gb.innerHTML=`<button type="button" class="game-chip${!activeGameKey?' active':''}" data-game="" onclick="selectGame('')"><b>All Games</b></button>`+games.map(g=>{
+    const gk=`${g.away}@${g.home}`;
+    return `<button type="button" class="game-chip${activeGameKey===gk?' active':''}" data-game="${gk}" onclick="selectGame('${gk}')"><b>${g.away}</b><span class="sep">@</span><b>${g.home}</b>${Number(g.season_type)===1?'<small style="color:#fbbf24;font-weight:800;margin-left:6px">PRESEASON</small>':![2,3].includes(Number(g.season_type))?'<small style="color:#fbbf24;margin-left:6px">UNVERIFIED</small>':''}</button>`;
+  }).join('');
 }
 
 
