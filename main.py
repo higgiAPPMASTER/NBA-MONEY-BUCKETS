@@ -9587,6 +9587,7 @@ NBA_COACH_HTML = r"""
     </div>
 
     <div class="ncx-grid ncx-rows" data-ncx-panel="specials" hidden>
+      <div class="ncx-prow" style="--c:#10b981"><div class="ncx-prow-info"><b>&#127919; Season Consistency 70%+ · Top 10</b><small>70%+ full-season Overs · -200 max · 1 per player</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('season_consistency')">Top 10</button></div></div>
       <div class="ncx-prow" style="--c:#fbbf24"><div class="ncx-prow-info"><b>&#11088; Star Players · Top 10</b><small>Top scorers ranked by True Prob</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="nbaCoachPreset('star_players')">All</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('star_players_over')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('star_players_under')">Unders</button></div></div>
       <div class="ncx-prow" style="--c:#22c55e"><div class="ncx-prow-info"><b>&#128165; Blowout Plays · Top 10</b><small>Projected blowout minutes swing</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('blowout_over')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('blowout_under')">Unders</button></div></div>
       <div class="ncx-prow" style="--c:#ef4444"><div class="ncx-prow-info"><b>&#128164; Rest / B2B · Top 10</b><small>B2B fatigue Unders &amp; rest-advantage Overs</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('b2b_under')">B2B Unders</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('rest_over')">Rest Overs</button></div></div>
@@ -9803,6 +9804,7 @@ function nbaCoachPreset(q){
   alternate_minus_under:'Best - Alternate Under — Top 10',
   alternate_plus_over:'Best + Alternate Over — Top 10',
   alternate_plus_under:'Best + Alternate Under — Top 10',
+  season_consistency:'Season Consistency 70%+ (Overs, -200 max) — Top 10',
   star_players_over:'Star Players Over — Top 10',
   star_players_under:'Star Players Under — Top 10',
   'positive edge':'What are the best NBA Coach Edge plays?',
@@ -9869,7 +9871,7 @@ function nbaCoachPreset(q){
  if(input)input.value=labels[q]||q;
  var _altSide={alternate_minus_over:['alternate_minus','best minus alternate plays over'],alternate_minus_under:['alternate_minus','best minus alternate plays under'],alternate_plus_over:['alternate_plus','best plus alternate plays over'],alternate_plus_under:['alternate_plus','best plus alternate plays under']};
  if(_altSide[q]){var _inp=document.getElementById('nbaCoachInput');if(_inp)_inp.value=_altSide[q][1];nbaCoachSearch(_altSide[q][0],labels[q]||q);return;}
- var _dm={alternate_minus:1,alternate_plus:1,safest:1,safest_over:1,safest_under:1,starter_out:1,starter_out_over:1,starter_out_under:1,double_double:1,true_prob:1,true_prob_over:1,true_prob_under:1,true_prob_value:1,true_prob_value_over:1,true_prob_value_under:1,star_players:1,star_players_over:1,star_players_under:1,blowout_over:1,blowout_under:1,b2b_under:1,rest_over:1,shootout_over:1,grinder_under:1,usage_spike_over:1,turnovers_over:1,turnovers_under:1,threes_05_over:1,threes_05_under:1};
+ var _dm={season_consistency:1,alternate_minus:1,alternate_plus:1,safest:1,safest_over:1,safest_under:1,starter_out:1,starter_out_over:1,starter_out_under:1,double_double:1,true_prob:1,true_prob_over:1,true_prob_under:1,true_prob_value:1,true_prob_value_over:1,true_prob_value_under:1,star_players:1,star_players_over:1,star_players_under:1,blowout_over:1,blowout_under:1,b2b_under:1,rest_over:1,shootout_over:1,grinder_under:1,usage_spike_over:1,turnovers_over:1,turnovers_under:1,threes_05_over:1,threes_05_under:1};
  nbaCoachSearch((formModes[q]||_dm[q])?q:'all',labels[q]||q);
 }
 function _nbaPerfectParlayCommit(html){
@@ -11677,6 +11679,109 @@ def _nba_tpf_message(rows, value=False, side_filter=None):
             f"defense in that market for an Over (bottom-10 for an Under). Ranked by gap, one per player.")
 
 
+def _nba_coach_season_consistency_rows(standard, alternate, count=10, stat_filter=None,
+                                       min_games=10, min_rate=0.70, odds_min=-200):
+    """Season Consistency (70%+): genuine standard or alternate OVER lines
+    priced -200 or better that the player has cleared in 70%+ of his games
+    this full season (min 10 games). One single strongest category/line per
+    player, ranked by season hit rate, then better odds, then sample size."""
+    by_key = {}
+    for r in standard or []:
+        stat = r.get("stat") or r.get("stat_key")
+        name = r.get("player") or r.get("name") or ""
+        if stat in STAT_CONFIG and name:
+            by_key.setdefault((_nn(name), stat), r)
+    cands = []
+    sf_stat = str(stat_filter or "").upper() or None
+    for r in standard or []:
+        stat = r.get("stat") or r.get("stat_key")
+        if sf_stat and stat != sf_stat:
+            continue
+        line = r.get("dk_line") if r.get("dk_line") is not None else r.get("line")
+        if stat not in STAT_CONFIG or line is None:
+            continue
+        odds = r.get("dk_over_odds")
+        if odds in (None, ""):
+            odds = r.get("over_odds")
+        if odds in (None, ""):
+            odds = r.get("fd_odds") or r.get("odds")
+        cands.append((r, line, odds, _nba_coach_source(r), False))
+    for a in alternate or []:
+        stat = a.get("stat") or a.get("stat_key")
+        if sf_stat and stat != sf_stat:
+            continue
+        name = a.get("player") or a.get("name") or ""
+        signal = by_key.get((_nn(name), stat))
+        if signal is None or a.get("line") is None:
+            continue
+        cands.append((signal, a.get("line"), a.get("over_odds"), _nba_coach_source(a), True))
+    out = []
+    for r, line, odds, book, is_alt in cands:
+        stat = r.get("stat") or r.get("stat_key")
+        name = r.get("player") or r.get("name") or ""
+        try:
+            american = float(str(odds).replace("+", ""))
+            line_f = float(line)
+        except (TypeError, ValueError):
+            continue
+        if american < odds_min:
+            continue
+        implied = _nba_coach_implied(odds)
+        tp = _nba_true_prob(r, "OVER", line_f)
+        if implied is None or not tp:
+            continue
+        sn = int(tp.get("season_games") or 0)
+        sh = int(tp.get("season_hits") or 0)
+        if sn < min_games:
+            continue
+        s_rate = sh / sn
+        if s_rate < min_rate:
+            continue
+        glog_vals = [float(g.get("v")) for g in (r.get("recent_glog") or [])
+                     if isinstance(g, dict) and g.get("v") is not None]
+        l10_vals = glog_vals[:10]
+        l10_n = len(l10_vals)
+        l10_h = sum(1 for v in l10_vals if v > line_f)
+        l10_txt = f"L10 {l10_h}/{l10_n} ({round(l10_h * 100 / l10_n)}%)" if l10_n else "L10 n/a"
+        avg_val = _nba_season_avg(r.get("recent_glog"))
+        avg_txt = f"Avg {avg_val:.1f}" if isinstance(avg_val, (int, float)) else ""
+        gap = s_rate - implied
+        opp = r.get("opp") or r.get("opp_name") or ""
+        out.append({
+            "player": name, "team": r.get("team", ""), "stat": stat,
+            "category": STAT_CONFIG[stat]["label"], "side": "OVER", "line": line_f, "odds": odds,
+            "model_probability": round(s_rate, 5), "implied_probability": implied,
+            "edge": round(gap, 5), "coach_edge": round(gap * 100, 2),
+            "book": book, "source": book, "alternate": bool(is_alt),
+            "season_consistency": True,
+            "season_hits": sh, "season_games": sn, "season_rate": round(s_rate, 5),
+            "l10_hits": l10_h, "l10_games": l10_n,
+            "recent_average": avg_val,
+            "game_log": [g.get("v") for g in (r.get("recent_glog") or []) if isinstance(g, dict)],
+            "game_log_dates": [g.get("d") for g in (r.get("recent_glog") or []) if isinstance(g, dict)],
+            "opp_venue": str(r.get("side") or r.get("location") or "").upper(),
+            "opp": opp, "opponent_history": r.get("history") or "—",
+            **_nba_tp_fields(tp),
+            "_sort_key": (round(s_rate, 4), american, sn, round(gap, 4)),
+            "selection_reason": (
+                f"Season Consistency: OVER {line_f:g} ({'ALT' if is_alt else 'STD'} line at {odds}, {book}). "
+                f"Hit {sh}/{sn} ({s_rate*100:.0f}%) all season · {l10_txt}"
+                + (f" · {avg_txt}" if avg_txt else "")
+                + f" · Implied {implied*100:.1f}% ({'+' if gap >= 0 else ''}{gap*100:.1f}% vs price)."
+            ),
+        })
+    out.sort(key=lambda x: x["_sort_key"], reverse=True)
+    unique_rows, seen_players = [], set()
+    for row in out:
+        key = re.sub(r"[^a-z0-9]+", "", str(row.get("player") or "").lower())
+        if not key or key in seen_players:
+            continue
+        seen_players.add(key)
+        row.pop("_sort_key", None)
+        unique_rows.append(row)
+    return unique_rows[:max(1, min(int(count or 10), 10))]
+
+
 # STAR PLAYERS (Edge Coach): the league's Top 30 scorers by points per game
 # this season (ESPN season stats, 5+ games played). Each star on tonight's
 # board shows his single best standard-line play (any market, either side,
@@ -12431,6 +12536,25 @@ async def nba_coach_edge(request: Request):
         if not board.get("funnel_dvp"):
             msg += " Team-defense data was not ready on this run, so the defense check was skipped."
         return {"date": ds, "results": rows, "message": msg}
+    if mode == "season_consistency":
+        board = await asyncio.to_thread(_nba_coach_board, ds)
+        if not board:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=404, detail="No saved NBA run for this date yet. Run picks once for this date; after that Coach reads the saved run.")
+        std_rows = (board.get("props_picks") or []) + (board.get("props_nopick") or [])
+        alt_rows = await asyncio.to_thread(_nba_coach_alternates, ds)
+        stat_f = str(body.get("stat") or "").upper() or None
+        rows = _nba_coach_season_consistency_rows(std_rows, alt_rows,
+                                                  min(10, int(body.get("count", 10) or 10)),
+                                                  stat_filter=stat_f)
+        if not rows:
+            msg = "No NBA player on tonight's board has an OVER line priced -200 or better that hit in 70%+ of his games this season (min 10 games)."
+        else:
+            msg = (f"Season Consistency 70%+ Top {len(rows)}: players clearing one specific OVER line in 70%+ of their "
+                   f"games this entire season (min 10 games), priced -200 or better (standard + alternate lines, 1 best category per player).")
+        if not alt_rows:
+            msg += " Alternate lines are not loaded for this date yet, so only standard book lines were checked."
+        return {"date": ds, "results": rows, "message": msg}
     if mode in ("star_players", "star_players_over", "star_players_under"):
         star_side = ("OVER" if mode == "star_players_over" else ("UNDER" if mode == "star_players_under" else None))
         board = await asyncio.to_thread(_nba_coach_board, ds)
@@ -12721,6 +12845,10 @@ def _nba_coach_build_presets(date_str, result, alternate):
     except Exception as exc:
         print(f"[nba_star] top scorers unavailable: {exc}")
         _stars = []
+    presets["Season Consistency 70%+"] = [
+        {**p, "preset": "Season Consistency 70%+", "captured_date": date_str}
+        for p in _nba_coach_season_consistency_rows(standard, alternate or [], 10)
+    ]
     if _stars:
         presets["Star Players"] = [{**p, "preset": "Star Players", "captured_date": date_str}
                                    for p in _nba_coach_star_rows(standard, _stars, 10)]
