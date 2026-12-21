@@ -10327,7 +10327,7 @@ async function askNbaLivePlays(){
   try{
     var tok=localStorage.getItem('__mpa_token')||'',dp=document.getElementById('datePicker'),ds=(dp&&dp.value)||'__TODAY__';
     var res=await fetch('/api/nba/live-plays?date_str='+encodeURIComponent(ds)+'&_tok='+encodeURIComponent(tok),{cache:'no-store'});
-    var data=await res.json();
+    var txt=await res.text(),data={};try{data=JSON.parse(txt);}catch(_pe){throw new Error(txt.slice(0,180)||('HTTP '+res.status));}
     if(!res.ok||data.error)throw new Error((data&&(data.detail||data.error))||('HTTP '+res.status));
     _nbaLiveRowsAll=Array.isArray(data.plays)?data.plays:[];
     _nbaLiveMeta={liveGames:data.liveGames||0,message:data.message||''};
@@ -12648,23 +12648,26 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
                                  "message": "No NBA games are currently live right now. Press this button during a live game or halftime."})
 
         # Load today's pregame board (read-only)
-        board = await asyncio.to_thread(_nba_coach_board, ds)
         pregame_map = {}
-        if isinstance(board, dict):
-            for r in ((board.get("props_picks") or []) + (board.get("props_nopick") or [])):
-                if not isinstance(r, dict):
-                    continue
-                nm = _l_norm(r.get("player") or r.get("name"))
-                sk = str(r.get("stat") or r.get("stat_key") or "").upper()
-                if not nm or not sk:
-                    continue
-                sv = _nba_tp_nums(r.get("season_vals"))
-                s_avg = (sum(sv) / len(sv)) if sv else _nba_season_avg(r.get("recent_glog"))
-                ln_pg = r.get("dk_line") if r.get("dk_line") is not None else r.get("line")
-                for sd in ("OVER", "UNDER"):
-                    tp = _nba_true_prob(r, sd, ln_pg) if ln_pg is not None else None
-                    prob = float(tp["prob"]) * 100.0 if (tp and tp.get("prob") is not None) else 55.0
-                    pregame_map.setdefault((nm, sk, sd), {"prob": prob, "avg": s_avg, "mpg": r.get("mpg")})
+        try:
+            board = await asyncio.to_thread(_nba_coach_board, ds)
+            if isinstance(board, dict):
+                for r in ((board.get("props_picks") or []) + (board.get("props_nopick") or [])):
+                    if not isinstance(r, dict):
+                        continue
+                    nm = _l_norm(r.get("player") or r.get("name"))
+                    sk = str(r.get("stat") or r.get("stat_key") or "").upper()
+                    if not nm or not sk:
+                        continue
+                    sv = _nba_tp_nums(r.get("season_vals"))
+                    s_avg = (sum(sv) / len(sv)) if sv else _nba_season_avg(r.get("recent_glog"))
+                    ln_pg = r.get("dk_line") if r.get("dk_line") is not None else r.get("line")
+                    for sd in ("OVER", "UNDER"):
+                        tp = _nba_true_prob(r, sd, ln_pg) if ln_pg is not None else None
+                        prob = float(tp["prob"]) * 100.0 if (tp and tp.get("prob") is not None) else 55.0
+                        pregame_map.setdefault((nm, sk, sd), {"prob": prob, "avg": s_avg, "mpg": r.get("mpg")})
+        except Exception:
+            pass
 
         # Fetch live ESPN box scores concurrently
         box_resps = await asyncio.gather(*[
