@@ -25245,3 +25245,23 @@ MAIN_HTML = MAIN_HTML.replace(
 )
 MAIN_HTML = MAIN_HTML.replace("</body>", _SLG_UI + "</body>", 1)
 
+# Clear user-facing menu labels under Strategy & Bank Systems
+for _old, _new in (
+    ('onclick="_nbaNavGo(function(){_nbaOvClose();openRoi30();})">Top 30 ROI Categories</button>',
+     'onclick="_nbaNavGo(function(){_nbaOvClose();openRoi30();})">&#128202; Top 30 ROI Categories</button>'),
+    ('onclick="_nbaNavGo(function(){_nbaOvClose();openSlateSplits();})">Big vs Small Nights ROI</button>',
+     'onclick="_nbaNavGo(function(){_nbaOvClose();openSlateSplits();})">&#127769; Big vs Small Nights ROI</button>'),
+    ('onclick="_nbaNavGo(function(){_nbaOvClose();openT3Roi();})">&#127942; Top 3 by ROI</button>',
+     'onclick="_nbaNavGo(function(){_nbaOvClose();openT3Roi();})">&#127942; Top 3 ROI Plays</button>'),
+    ('onclick="_nbaNavGo(function(){_nbaOvClose();openT3Win();})">&#127919; Top 3 by Win %</button>',
+     'onclick="_nbaNavGo(function(){_nbaOvClose();openT3Win();})">&#127919; Top 3 by Win % Plays</button>'),
+    ('onclick="_nbaNavGo(function(){_nbaOvClose();openOnly1();})">&#129351; Only #1&#39;s</button>',
+     'onclick="_nbaNavGo(function(){_nbaOvClose();openOnly1();})">&#129351; Only #1 from Top 30 Win % (1-5 Legs)</button>'),
+    ('onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle(\'fade\',\'Fade the Public (Juiced-Over Traps)\');})">&#128293; Fade the Public</button>',
+     'onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle(\'fade\',\'Fade the Public (Juiced-Over Traps)\');})">&#128293; Fade the Public Plays</button>'),
+    ('onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle(\'stacks\',\'Correlated Stacks (2-Leg Same-Team)\');})">&#128279; Correlated Stacks</button>',
+     'onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle(\'stacks\',\'Correlated Stacks (2-Leg Same-Team)\');})">&#128279; Correlated Stacks (2-Leg)</button>'),
+    ('onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle(\'rest_alt\',\'NBA Rest (B2B) & Altitude Edge\');})">&#9968; Rest &amp; Altitude</button>',
+     'onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle(\'rest_alt\',\'NBA Rest (B2B) & Altitude Edge\');})">&#9968; Rest &amp; Altitude Plays</button>'),
+):
+    MAIN_HTML = MAIN_HTML.replace(_old, _new, 1)
