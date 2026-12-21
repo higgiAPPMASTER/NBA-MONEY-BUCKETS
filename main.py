@@ -10254,7 +10254,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
       }
       var subTxt=(mode!=='season_consistency'&&x.true_pct!=null)?_nbaTpBreak(x):'';
       var subHtml=subTxt?'<div style="margin-top:4px;font-size:.7rem;color:#64748b">'+_nbaEsc(subTxt)+'</div>':'';
-      return '<div tabindex="0" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();nbaCoachDetail('+i+')}" style="cursor:pointer;border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
+      return '<div tabindex="0" data-mpa-stat="'+_nbaEsc(x.stat||'')+'" data-mpa-market="'+_nbaEsc(x.category||x.stat||'')+'" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();nbaCoachDetail('+i+')}" style="cursor:pointer;border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
         +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
         +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_nbaEsc(x.player)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_nbaEsc(x.team||'NBA')+oppPart+')</span>'+bdg+badges+'</div>'
         +'<div style="font-weight:800;color:'+playClr+'">'+playTxt+' &middot; '+_nbaEsc(oddsStr)+(bookTxt?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
@@ -21964,11 +21964,11 @@ function _nbaCollectAllPools(){
 }
 function _nbaStatFromText(m){
   var t=String(m||'').toLowerCase();
-  if(/p\s*\+\s*r\s*\+\s*a|pra|pts\+reb\+ast/.test(t))return {stat:'PRA',label:'Pts+Reb+Ast',emoji:'🔥'};
-  if(/p\s*\+\s*r|pr|pts\+reb/.test(t))return {stat:'PTS_REB',label:'Pts+Reb',emoji:'💪'};
-  if(/p\s*\+\s*a|pa|pts\+ast/.test(t))return {stat:'PTS_AST',label:'Pts+Ast',emoji:'⚡'};
-  if(/r\s*\+\s*a|ra|reb\+ast/.test(t))return {stat:'REB_AST',label:'Reb+Ast',emoji:'🔗'};
-  if(/double/.test(t))return {stat:'DD',label:'Double Double',emoji:'🏆'};
+  if(/p\s*\+\s*r\s*\+\s*a|\bpra\b|pts\+reb\+ast|pts_reb_ast|points\s*\+\s*reb/.test(t))return {stat:'PRA',label:'Pts+Reb+Ast',emoji:'🔥'};
+  if(/p\s*\+\s*r|\bpr\b|pts\+reb|pts_reb/.test(t))return {stat:'PTS_REB',label:'Pts+Reb',emoji:'💪'};
+  if(/p\s*\+\s*a|\bpa\b|pts\+ast|pts_ast/.test(t))return {stat:'PTS_AST',label:'Pts+Ast',emoji:'⚡'};
+  if(/r\s*\+\s*a|\bra\b|reb\+ast|reb_ast/.test(t))return {stat:'REB_AST',label:'Reb+Ast',emoji:'🔗'};
+  if(/double|\bdd\b/.test(t))return {stat:'DD',label:'Double Double',emoji:'🏆'};
   if(/3[\s\-]*pointer|3pm|3[\s\-]*pt|three|fg3m/.test(t))return {stat:'FG3M',label:'3-Pointers',emoji:'🎯'};
   if(/reb/.test(t))return {stat:'REB',label:'Rebounds',emoji:'🤝'};
   if(/ast|assist/.test(t))return {stat:'AST',label:'Assists',emoji:'🎯'};
@@ -22016,12 +22016,18 @@ function _nbaFindAndOpen(i,b){
   if(_coach&&Object.keys(_ctx).length)target=Object.assign({},target,_ctx);
   var wantStat=_nbaStatFromText(i.m);
   if(wantStat&&String(p.stat||'').toUpperCase()!==wantStat.stat){
+    var exactRow=_same.find(function(r){return r&&String(r.stat||'').toUpperCase()===wantStat.stat;});
     var ln=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
-    target=Object.assign({},p,{
-      stat:wantStat.stat,stat_label:wantStat.label,emoji:wantStat.emoji,
-      dk_line:ln!=null?ln:null,fd_line:ln!=null?ln:null,line:ln!=null?ln:null,
-      glog:[],recent_glog:[],ladder:[]
-    });
+    if(exactRow){
+      target=Object.assign({},exactRow,_ctx);
+      if(ln!=null&&target.line==null)target.line=ln;
+    }else{
+      target=Object.assign({},p,{
+        stat:wantStat.stat,stat_label:wantStat.label,emoji:wantStat.emoji,
+        dk_line:ln!=null?ln:null,fd_line:ln!=null?ln:null,line:ln!=null?ln:null,
+        glog:[],recent_glog:[],ladder:[]
+      });
+    }
   }else if(_coach&&target.dk_line==null&&target.fd_line==null&&!(Array.isArray(target.ladder)&&target.ladder.length)){
     var ln2=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
     var _st=String(target.stat||'').toUpperCase(),_lr=null;
@@ -22081,7 +22087,7 @@ window.mpaPlOpen=function(i){
 <script>
 (function(){
 var SKIP='script,style,textarea,input,select,option,svg,canvas,noscript,title,.mpa-pl-btn,.mpa-pl-skip,[contenteditable],#mpaPlOv,#nhlLadOv,#ladderOverlay,#nflLadOv';
-var OPENER=/ladder|playersummary|openplayer|openprops|toggleplayer|lookupplayer|playerform|_hitform|_pkform/i;
+var OPENER=/ladder|playersummary|openplayer|openprops|toggleplayer|lookupplayer|playerform|_hitform|_pkform|nbacoachdetail/i;
 var re=null,ver=-1,pending=[],timer=0,full=true;
 function rx(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
 function build(){
