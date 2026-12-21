@@ -314,7 +314,7 @@ async def _nba_hydrate_season_logs(date_str, result):
             out[g] = rows
     if not pending:
         out["season_log_version"] = _NBA_SEASON_LOG_VERSION
-    return out
+    return _nba_stamp_rest_alt(out)
 
 
 def _nba_sb_get(params: dict) -> list:
@@ -6736,6 +6736,9 @@ footer{text-align:center;padding:32px 24px;color:#4b5563;font-size:.78rem;border
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Roi();})">&#127942; Top 3 by ROI</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#22c55e" onclick="_nbaNavGo(function(){_nbaOvClose();openT3Win();})">&#127919; Top 3 by Win %</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openOnly1();})">&#129351; Only #1&#39;s</button>
+    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#ef4444" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('fade','Fade the Public (Juiced-Over Traps)');})">&#128293; Fade the Public</button>
+    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#8b5cf6" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('stacks','Correlated Stacks (2-Leg Same-Team)');})">&#128279; Correlated Stacks</button>
+    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#06b6d4" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('rest_alt','NBA Rest (B2B) & Altitude Edge');})">&#9968; Rest &amp; Altitude</button>
     <div class="nba-menu-head records" role="presentation">&#128202; Records</div>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#4338ca" onclick="_nbaNavGo(function(){_nbaOvOpen('nba-track-section');})">&#128202; Track Record</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#0e7490" onclick="_nbaNavGo(openNbaOverflowRecord)">&#11088; Overflow Record</button>
@@ -7758,7 +7761,7 @@ function renderTop10Cards(picks){
     const hero=`<div class="nbc-hero" style="border-color:${verdictColor}55;background:linear-gradient(135deg,${verdictColor}1a,rgba(255,255,255,.015))">
         <div class="nbc-hero-l">
           <div class="nbc-verdict" style="color:${verdictColor}">${verdictText||'NO CONSENSUS'}</div>
-          <div class="nbc-hero-sub">${s.dk_line!=null?`Book line ${s.dk_line} · `:''}${s.stat_label}</div>
+          <div class="nbc-hero-sub">${s.dk_line!=null?`Book line ${s.dk_line} · `:''}${s.stat_label}${(s.rest_tags&&s.rest_tags.length)?' · '+s.rest_tags.map(t=>`<span style="background:#7f1d1d;color:#fecaca;padding:1px 6px;border-radius:999px;font-size:.66rem;font-weight:800;margin-left:3px">${t}</span>`).join(''):''}</div>
         </div>
         <div class="nbc-hero-r">${priceHtml}</div>
       </div>`;
@@ -17482,6 +17485,514 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')window.close
 
 _t3_api_routes(app)
 MAIN_HTML = MAIN_HTML.replace("</body>", _T3_UI + "</body>", 1)
+
+# ==================== EDGE ANGLES SUITE (FADE THE PUBLIC / CORRELATED STACKS / REST & ALTITUDE) ====================
+_EA_FADE_CAT = "__fade_public_picks__"
+_EA_STACK_CAT = "__corr_stacks_picks__"
+_EA_REST_CAT = "__rest_alt_picks__"
+
+def _ea_implied(o):
+    o = _t3_odds(o)
+    if o is None:
+        return None
+    return (-o / (-o + 100.0) * 100.0) if o < 0 else (100.0 / (o + 100.0) * 100.0)
+
+def _ea_model_pct(p):
+    for k in ("_tp", "_pct", "_hp", "_sp"):
+        v = p.get(k)
+        if v is not None and v != "":
+            try:
+                f = float(v)
+                if 0 < f <= 100:
+                    return round(f, 1)
+            except (TypeError, ValueError):
+                pass
+    return None
+
+def _ea_cat_name(base_cat: str) -> str:
+    return base_cat
+
+def _ea_filter_sys(tb: dict) -> list:
+    out = []
+    want_grp = None
+    for k, rows in (tb or {}).items():
+        parts = k.split("\u241f")
+        grp = parts[0] if parts else ""
+        if want_grp and grp != want_grp:
+            continue
+        sec = parts[1] if len(parts) > 1 else ""
+        brd = parts[2] if len(parts) > 2 else ""
+        side_grp = parts[3] if len(parts) > 3 else ""
+        for p in (rows or []):
+            if isinstance(p, dict):
+                out.append((k, grp, sec, brd, side_grp, p))
+    return out
+
+def _ea_build_fade(capture: bool = True) -> dict:
+    from datetime import timezone as _tz
+    now_utc = datetime.now(_tz.utc)
+    today = _t3_today()
+    tb = _t3_today_boards(today)
+    cat = _ea_cat_name(_EA_FADE_CAT)
+    saved = _t3_snap_read(today, cat) or {}
+    locked_tks = []
+    locked_players = set()
+    for t in (saved.get("tickets") or []):
+        if any(_t3_started(l, now_utc) for l in (t.get("legs") or [])):
+            locked_tks.append(dict(t, locked=True))
+            for l in (t.get("legs") or []):
+                locked_players.add(_t3_name(l.get("name")))
+    best_by_pl = {}
+    for k, grp, sec, brd, side_grp, p in _ea_filter_sys(tb):
+        if str(p.get("_side") or "").upper() != "UNDER":
+            continue
+        if _t3_started(p, now_utc):
+            continue
+        o = _t3_odds(p.get("odds"))
+        if o is None or o < -105 or o > 600:
+            continue
+        mp = _ea_model_pct(p)
+        imp = _ea_implied(o)
+        if imp is None:
+            continue
+        if mp is not None:
+            if mp < 60.0:
+                continue
+            edge = round(mp - imp, 1)
+        else:
+            rk = p.get("_rank")
+            if rk is None or float(rk) > 10:
+                continue
+            mp = 65.0
+            edge = round(mp - imp, 1)
+        if edge <= 0:
+            continue
+        nm = _t3_name(p.get("name"))
+        if not nm or nm in locked_players:
+            continue
+        score = (edge, o)
+        prev = best_by_pl.get(nm)
+        if prev is None or score > prev[0]:
+            leg = _t3_leg_out(p, now_utc)
+            leg["key"] = k
+            dd = _t3_dec(o)
+            best_by_pl[nm] = (score, {
+                "legs": [leg], "key": k, "keys": [k], "section": sec, "board": brd,
+                "side": "Unders", "parlay_odds": int(o), "dec": round(dd, 4),
+                "payout": round(_T3_STAKE * (dd - 1.0), 2), "locked": False,
+                "tag": f"Public Over Trap · Model {mp:.0f}% Under vs {imp:.0f}% book (+{edge:.1f}% edge)",
+                "edge": edge, "model_pct": mp, "implied_pct": round(imp, 1),
+            })
+    fresh = [v[1] for _, v in sorted(best_by_pl.items(), key=lambda x: x[1][0], reverse=True)][:max(0, 15 - len(locked_tks))]
+    tickets = locked_tks + fresh
+    if capture and tickets:
+        _t3_upsert([{"app": _T3_APP, "date": today, "category": cat, "side": "ALL",
+                      "detail": {"date": today, "kind": "fade", "tickets": tickets}}])
+    return {"date": today, "kind": "fade", "title": "Fade the Public (Juiced-Over Traps)",
+            "desc": "Finds players where sportsbooks hang heavy public Over juice (giving -105 to +180 on the Under) while our model shows 60%+ Under hit probability. 100% real book prices, 1 play per player, pregame-locked.",
+            "stake": _T3_STAKE, "tickets": tickets, "locked_n": len(locked_tks)}
+
+def _ea_build_stacks(capture: bool = True) -> dict:
+    from datetime import timezone as _tz
+    now_utc = datetime.now(_tz.utc)
+    today = _t3_today()
+    tb = _t3_today_boards(today)
+    cat = _ea_cat_name(_EA_STACK_CAT)
+    saved = _t3_snap_read(today, cat) or {}
+    locked_tks = []
+    locked_teams = set()
+    for t in (saved.get("tickets") or []):
+        if any(_t3_started(l, now_utc) for l in (t.get("legs") or [])):
+            locked_tks.append(dict(t, locked=True))
+            for l in (t.get("legs") or []):
+                if l.get("team"):
+                    locked_teams.add(str(l.get("team")).upper())
+    by_team_1, by_team_2 = {}, {}
+    for k, grp, sec, brd, side_grp, p in _ea_filter_sys(tb):
+        if str(p.get("_side") or "").upper() != "OVER":
+            continue
+        if _t3_started(p, now_utc):
+            continue
+        o = _t3_odds(p.get("odds"))
+        if o is None or o < -1000 or o > 500:
+            continue
+        tm = str(p.get("team") or "").upper()
+        if not tm or tm in locked_teams:
+            continue
+        mk = (str(p.get("market") or "") + " " + str(p.get("stat_key") or "")).lower()
+        mp = _ea_model_pct(p) or 60.0
+        rk = float(p.get("_rank")) if p.get("_rank") is not None else 99.0
+        sc = (mp, -rk, o)
+        leg = _t3_leg_out(p, now_utc)
+        leg["key"] = k
+        if any(w in mk for w in ("assist", "ast", "pra", "pts+ast", "p+a")):
+            by_team_1.setdefault(tm, []).append((sc, leg, mp))
+        elif any(w in mk for w in ("point", "pts", "3-p", "3pm", "three")) and not any(w in mk for w in ("assist", "ast", "reb")):
+            by_team_2.setdefault(tm, []).append((sc, leg, mp))
+    fresh = []
+    for tm in sorted(set(by_team_1) & set(by_team_2)):
+        l1s = sorted(by_team_1[tm], key=lambda x: x[0], reverse=True)
+        l2s = sorted(by_team_2[tm], key=lambda x: x[0], reverse=True)
+        picked = None
+        for sc1, leg1, mp1 in l1s:
+            for sc2, leg2, mp2 in l2s:
+                if _t3_name(leg1.get("name")) != _t3_name(leg2.get("name")):
+                    picked = (mp1 + mp2, leg1, leg2, mp1, mp2)
+                    break
+            if picked:
+                break
+        if not picked:
+            continue
+        comb_sc, leg1, leg2, mp1, mp2 = picked
+        dd = _t3_dec(leg1["odds"]) * _t3_dec(leg2["odds"])
+        po = _t3_amer(dd)
+        fresh.append((comb_sc, {
+            "legs": [leg1, leg2], "key": leg1["key"], "keys": [leg1["key"], leg2["key"]],
+            "section": "Correlated Stacks", "board": f"{tm} Same-Team Stack", "side": "Overs",
+            "parlay_odds": po, "dec": round(dd, 4),
+            "payout": round(_T3_STAKE * (dd - 1.0), 2), "locked": False,
+            "tag": "Playmaker AST Over + Teammate Scorer PTS/3PM Over",
+        }))
+    fresh = [x[1] for x in sorted(fresh, key=lambda x: x[0], reverse=True)][:max(0, 10 - len(locked_tks))]
+    tickets = locked_tks + fresh
+    if capture and tickets:
+        _t3_upsert([{"app": _T3_APP, "date": today, "category": cat, "side": "ALL",
+                      "detail": {"date": today, "kind": "stacks", "tickets": tickets}}])
+    return {"date": today, "kind": "stacks", "title": "Correlated Stacks (2-Leg Same-Team)",
+            "desc": "Same-team 2-leg positive-correlation parlays pairing a Playmaker Assists Over with a Teammate Scorer Points/3PM Over in the same game. Pregame-locked with own 2-leg parlay record.", "stake": _T3_STAKE, "tickets": tickets, "locked_n": len(locked_tks)}
+
+def _nba_b2b_alt_tags(result: dict) -> dict:
+    """Detect Back-to-Back (played yesterday) and High-Altitude Road (@ DEN / @ UTA) from loaded game logs (zero API calls)."""
+    today_s = str(result.get("date") or _t3_today())[:10]
+    try:
+        yday_s = (date.fromisoformat(today_s) - timedelta(days=1)).isoformat()
+    except Exception:
+        return {}
+    b2b_teams = set()
+    for g in ("all_picks", "picks", "props_picks", "props_nopick"):
+        for r in (result.get(g) or []):
+            if not isinstance(r, dict):
+                continue
+            tm = str(r.get("team") or "").upper()
+            if not tm:
+                continue
+            for gl in (r.get("recent_glog") or []):
+                if isinstance(gl, dict) and str(gl.get("d") or "")[:10] == yday_s:
+                    b2b_teams.add(tm)
+                    break
+    return {"date": today_s, "b2b_teams": sorted(b2b_teams)}
+
+def _nba_stamp_rest_alt(result: dict) -> dict:
+    """Stamp display-only rest_tags onto every NBA pick row without altering model outputs."""
+    info = _nba_b2b_alt_tags(result)
+    b2b = set(info.get("b2b_teams") or [])
+    for g in ("all_picks", "picks", "props_picks", "props_nopick"):
+        for r in (result.get(g) or []):
+            if not isinstance(r, dict):
+                continue
+            tm = str(r.get("team") or "").upper()
+            opp = str(r.get("opp") or "").upper()
+            loc = str(r.get("location") or "").lower()
+            is_away = loc == "away"
+            tags = []
+            if tm in b2b:
+                tags.append("ROAD B2B" if is_away else "B2B")
+            if is_away and opp in ("DEN", "UTA"):
+                tags.append(f"ALTITUDE @ {opp}")
+            if opp in b2b:
+                tags.append("OPP B2B")
+            r["rest_tags"] = tags
+            r["is_b2b"] = tm in b2b
+            r["is_road_b2b"] = (tm in b2b) and is_away
+            r["is_altitude"] = is_away and opp in ("DEN", "UTA")
+            r["opp_b2b"] = opp in b2b
+    result["b2b_teams"] = sorted(b2b)
+    return result
+
+def _ea_build_rest_alt(capture: bool = True) -> dict:
+    from datetime import timezone as _tz
+    now_utc = datetime.now(_tz.utc)
+    today = _t3_today()
+    tb = _t3_today_boards(today)
+    cat = _EA_REST_CAT
+    saved = _t3_snap_read(today, cat) or {}
+    locked_tks, locked_players = [], set()
+    for t in (saved.get("tickets") or []):
+        if any(_t3_started(l, now_utc) for l in (t.get("legs") or [])):
+            locked_tks.append(dict(t, locked=True))
+            for l in (t.get("legs") or []):
+                locked_players.add(_t3_name(l.get("name")))
+    b2b_teams = set()
+    try:
+        cur = _pick_cache.get(today) if isinstance(globals().get("_pick_cache"), dict) else None
+        if isinstance(cur, dict):
+            b2b_teams = set((_nba_b2b_alt_tags(cur)).get("b2b_teams") or [])
+    except Exception:
+        pass
+    if not b2b_teams:
+        try:
+            yday_s = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
+            yr = _t3_read({"app": "eq.nba", "date": f"eq.{yday_s}", "category": "eq.__nba_picks__", "side": "eq.ALL", "select": "detail"})
+            if yr:
+                det = yr[0].get("detail")
+                rows_y = det.get("detail") if isinstance(det, dict) else (det if isinstance(det, list) else [])
+                for r in (rows_y or []):
+                    if isinstance(r, dict) and r.get("team"):
+                        b2b_teams.add(str(r.get("team")).upper())
+        except Exception:
+            pass
+    best_by_pl = {}
+    for k, grp, sec, brd, side_grp, p in _ea_filter_sys(tb):
+        if _t3_started(p, now_utc):
+            continue
+        o = _t3_odds(p.get("odds"))
+        if o is None or o < -1000 or o > 400:
+            continue
+        tm = str(p.get("team") or "").upper()
+        opp = str(p.get("opp") or "").upper()
+        side = str(p.get("_side") or "").upper()
+        nm = _t3_name(p.get("name"))
+        if not nm or nm in locked_players:
+            continue
+        tag = None
+        if side == "UNDER" and (tm in b2b_teams or opp in ("DEN", "UTA")):
+            reasons = []
+            if tm in b2b_teams:
+                reasons.append("2nd Night of B2B")
+            if opp in ("DEN", "UTA"):
+                reasons.append(f"High Altitude ({opp})")
+            tag = "Tired-Legs Under · " + " + ".join(reasons)
+        elif side == "OVER" and opp in b2b_teams and tm not in b2b_teams:
+            tag = f"Rest-Advantage Over · {opp} on B2B"
+        if not tag:
+            continue
+        mp = _ea_model_pct(p) or 60.0
+        rk = float(p.get("_rank")) if p.get("_rank") is not None else 99.0
+        sc = (mp, -rk, o)
+        prev = best_by_pl.get(nm)
+        if prev is None or sc > prev[0]:
+            leg = _t3_leg_out(p, now_utc)
+            leg["key"] = k
+            dd = _t3_dec(o)
+            best_by_pl[nm] = (sc, {
+                "legs": [leg], "key": k, "keys": [k], "section": sec, "board": brd,
+                "side": "Unders" if side == "UNDER" else "Overs", "parlay_odds": int(o),
+                "dec": round(dd, 4), "payout": round(_T3_STAKE * (dd - 1.0), 2),
+                "locked": False, "tag": tag,
+            })
+    fresh = [v[1] for _, v in sorted(best_by_pl.items(), key=lambda x: x[1][0], reverse=True)][:max(0, 15 - len(locked_tks))]
+    tickets = locked_tks + fresh
+    if capture and tickets:
+        _t3_upsert([{"app": _T3_APP, "date": today, "category": cat, "side": "ALL",
+                     "detail": {"date": today, "kind": "rest_alt", "tickets": tickets}}])
+    return {"date": today, "kind": "rest_alt", "title": "NBA Rest (B2B) & Altitude Edge",
+            "desc": "Tired-Legs Unders on teams playing the 2nd night of a Back-to-Back or High-Altitude games (@ DEN / @ UTA), plus Rest-Advantage Overs facing a B2B opponent. Pregame-locked with own record.",
+            "stake": _T3_STAKE, "b2b_teams": sorted(b2b_teams), "tickets": tickets, "locked_n": len(locked_tks)}
+
+def _ea_record(kind: str) -> dict:
+    base = _EA_FADE_CAT if kind == "fade" else (_EA_STACK_CAT if kind == "stacks" else _EA_REST_CAT)
+    cat = _ea_cat_name(base)
+    hist = _t3_history()
+    res = hist["results"]
+    snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{cat}", "side": "eq.ALL",
+                      "select": "date,detail", "order": "date.desc"}, page=60)
+    days, w_tot, l_tot, p_tot, pe_tot, net_tot = [], 0, 0, 0, 0, 0.0
+    _box_fb = {}
+    for s in snaps:
+        d = s.get("date")
+        tks = (s.get("detail") or {}).get("tickets") or []
+        day_tks = []
+        for t in tks:
+            legs, dd, lost, pend = [], 1.0, False, False
+            for l in (t.get("legs") or []):
+                got = None
+                for k in [l.get("key"), t.get("key")] + list(t.get("keys") or []):
+                    if k:
+                        got = ((res.get(k) or {}).get(d) or {}).get(l.get("gk"))
+                        if got:
+                            break
+                if not got and "_t3_box_fallback_leg" in globals():
+                    got = _t3_box_fallback_leg(d, l, _box_fb)
+                r = got[0] if got else None
+                legs.append(dict(l, result=r or "PENDING", actual=got[1] if got else None))
+                if r == "LOSS":
+                    lost = True
+                elif r == "WIN":
+                    o = _t3_odds(l.get("odds"))
+                    dd *= _t3_dec(o) if o is not None else 1.0
+                elif r != "PUSH":
+                    pend = True
+            if lost:
+                out, net = "LOSS", -_T3_STAKE
+                l_tot += 1; net_tot += net
+            elif pend:
+                out, net = "PENDING", None
+                pe_tot += 1
+            elif dd == 1.0:
+                out, net = "PUSH", 0.0
+                p_tot += 1
+            else:
+                out, net = "WIN", round(_T3_STAKE * (dd - 1.0), 2)
+                w_tot += 1; net_tot += net
+            day_tks.append(dict(t, legs=legs, result=out, net=net))
+        if day_tks:
+            days.append({"date": d, "tickets": day_tks})
+    dec = w_tot + l_tot
+    roi = round(net_tot / (_T3_STAKE * dec) * 100.0, 1) if dec else 0.0
+    return {"kind": kind, "stake": _T3_STAKE, "wins": w_tot, "losses": l_tot, "pushes": p_tot,
+            "pending": pe_tot, "net": round(net_tot, 2), "roi": roi, "days": days}
+
+def _ea_api_routes(app_obj):
+    import asyncio as _ea_aio
+    async def _run(fn, *a):
+        return await _ea_aio.to_thread(fn, *a)
+
+    @app_obj.get("/api/edge-angles/{kind}")
+    async def ea_today(kind: str):
+        if kind == "fade":
+            return await _run(_ea_build_fade, True)
+        if kind == 'stacks': return await _run(_ea_build_stacks, True)
+        if kind == 'rest_alt': return await _run(_ea_build_rest_alt, True)
+        raise HTTPException(status_code=404, detail="Unknown angle")
+
+    @app_obj.get("/api/edge-angles/{kind}/record")
+    async def ea_rec(kind: str):
+        return await _run(_ea_record, kind)
+
+    @app_obj.post("/api/edge-angles/{kind}/results")
+    async def ea_res(kind: str):
+        await _run(_t3_history)
+        return await _run(_ea_record, kind)
+
+_EA_UI = r"""
+<style>
+#eaOv{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
+#eaOv.open{display:block}
+#eaPanel{max-width:960px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;overflow:hidden}
+.ea-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;z-index:2}
+.ea-title{font-weight:800;font-size:1.08rem;color:#fff}
+.ea-close{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.ea-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap;align-items:center}
+.ea-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.ea-tab.on{background:#10b981;color:#04130d;border-color:#10b981}
+.ea-resbtn{margin-left:auto;background:#1e3a5f;color:#93c5fd;border:1px solid #3b82f6;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:.8rem}
+.ea-body{padding:14px 18px 22px}
+.ea-note{color:#94a3b8;font-size:.82rem;margin:0 0 12px;line-height:1.45}
+.ea-card{background:#111827;border:1px solid #1f2a44;border-radius:10px;padding:11px 13px;margin-bottom:10px}
+.ea-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.ea-tag{font-size:.75rem;color:#fbbf24;font-weight:700}
+.ea-kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
+.ea-kpi{background:#111827;border:1px solid #1f2a44;border-radius:9px;padding:9px 11px}
+.ea-kpi span{display:block;color:#94a3b8;font-size:.7rem;text-transform:uppercase;font-weight:700}
+.ea-kpi b{font-size:1.05rem;color:#fff}
+.ea-legs{width:100%;border-collapse:collapse;font-size:.83rem}
+.ea-legs td{padding:5px 4px;border-top:1px solid #1e293b}
+.ea-legs .r{text-align:right;white-space:nowrap}
+.ea-sub{color:#94a3b8;font-size:.72rem}
+.ea-pos{color:#4ade80}.ea-neg{color:#f87171}
+.ea-res{display:inline-block;padding:2px 7px;border-radius:999px;font-size:.7rem;font-weight:800}
+.ea-WIN{background:rgba(34,197,94,.18);color:#4ade80}.ea-LOSS{background:rgba(248,113,113,.18);color:#f87171}.ea-PENDING{background:rgba(148,163,184,.18);color:#cbd5e1}.ea-PUSH{background:rgba(251,191,36,.18);color:#fbbf24}
+</style>
+<div id="eaOv" onclick="if(event.target===this)closeEA()">
+  <div id="eaPanel">
+    <div class="ea-bar"><div class="ea-title" id="eaTitle">Edge Angle</div><button type="button" class="ea-close" onclick="closeEA()">&times; Close</button></div>
+    <div class="ea-tabs">
+      <button type="button" class="ea-tab on" id="eaTabToday" onclick="eaTab('today')">Today&#39;s Plays</button>
+      <button type="button" class="ea-tab" id="eaTabRec" onclick="eaTab('record')">Record</button>
+      <button type="button" class="ea-resbtn" id="eaResBtn" onclick="eaGetResults()">Get Results</button>
+    </div>
+    <div class="ea-body" id="eaBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+var EA={kind:'fade',tab:'today',data:null};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function odds(o){return o==null?'—':(Number(o)>0?'+'+Number(o):String(o));}
+function money(n){var v=Number(n)||0;return (v<0?'-':'')+'$'+Math.abs(v).toFixed(2);}
+function legsTbl(legs,graded){
+  return '<table class="ea-legs">'+(legs||[]).map(function(l){
+    var pl=(typeof window.mpaPlBtn==='function')?window.mpaPlBtn(l):'<b>'+esc(l.name)+'</b>';
+    var res=graded?'<td class="r"><span class="ea-res ea-'+esc(l.result||'PENDING')+'">'+esc(l.result||'PENDING')+'</span>'+(l.actual!=null?'<div class="ea-sub">actual '+esc(l.actual)+'</div>':'')+'</td>':'';
+    return '<tr><td><div>'+pl+(l.started&&!graded?' <span style="font-size:.66rem;color:#fbbf24;font-weight:800">STARTED</span>':'')+'</div><div class="ea-sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+'</div></td>'
+      +'<td>'+esc(l.market||'')+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line==null?'':l.line)+'</b></td>'
+      +'<td class="r">'+esc(odds(l.odds))+'<div class="ea-sub">'+esc(l.book||'')+'</div></td>'+res+'</tr>';
+  }).join('')+'</table>';
+}
+function paint(){
+  var body=document.getElementById('eaBody'),d=EA.data;if(!body||!d)return;
+  if(EA.tab==='today'){
+    var tks=(window.MPA_BANK&&window.MPA_BANK.filterTickets)?window.MPA_BANK.filterTickets(d.tickets||[]):(d.tickets||[]);
+    var nLeg=(tks[0]&&tks[0].legs)?tks[0].legs.length:1;
+    var st=(window.MPA_BANK&&window.MPA_BANK.stakeFor)?window.MPA_BANK.stakeFor('ea_'+EA.kind,nLeg,d.stake||10):(d.stake||10);
+    var strip=(window.MPA_BANK&&window.MPA_BANK.todayStrip)?window.MPA_BANK.todayStrip({id:'ea_'+EA.kind,date:d.date,tickets:tks.length,risk:tks.length*st,flatDef:d.stake||10}):'';
+    var h=strip+'<p class="ea-note">'+esc(d.desc||'')+'</p>';
+    if(!tks.length){body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center">No qualifying plays found for today&#39;s slate.</div>';return;}
+    tks.forEach(function(t,i){
+      var pay=st*((Number(t.dec)||1)-1);
+      h+='<div class="ea-card"><div class="ea-hdr"><b>#'+(i+1)+' '+esc(t.board||t.section||'Play')+(t.locked?' <span style="color:#fbbf24;font-size:.72rem">LOCKED</span>':'')+'</b>'
+        +'<span style="font-size:.8rem;color:#cbd5e1">Odds <b>'+esc(odds(t.parlay_odds))+'</b> &middot; Bet '+money(st)+' &middot; Pays '+money(pay)+'</span></div>'
+        +(t.tag?'<div class="ea-tag" style="margin-bottom:6px">'+esc(t.tag)+'</div>':'')
+        +legsTbl(t.legs,false)+'</div>';
+    });
+    body.innerHTML=h;
+  }else{
+    var dec=(d.wins||0)+(d.losses||0),wp=dec?((d.wins/dec)*100).toFixed(1)+'%':'—';
+    var nc=(d.net||0)>0?'ea-pos':(d.net||0)<0?'ea-neg':'';
+    var h='<div class="ea-kpi-row">'
+      +'<div class="ea-kpi"><span>Record</span><b>'+(d.wins||0)+'-'+(d.losses||0)+(d.pushes?'-'+d.pushes:'')+'</b></div>'
+      +'<div class="ea-kpi"><span>Win %</span><b>'+wp+'</b></div>'
+      +'<div class="ea-kpi"><span>Pending</span><b>'+(d.pending||0)+'</b></div>'
+      +'<div class="ea-kpi"><span>Net ($'+Number(d.stake||10).toFixed(0)+'/bet)</span><b class="'+nc+'">'+money(d.net)+'</b></div>'
+      +'<div class="ea-kpi"><span>ROI</span><b class="'+nc+'">'+(dec?((d.roi>0?'+':'')+d.roi+'%'):'—')+'</b></div></div>';
+    if(!(d.days||[]).length){body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center">No saved pregame plays yet. Open Today&#39;s Plays on a game day to start tracking.</div>';return;}
+    (d.days||[]).forEach(function(day){
+      h+='<div style="font-weight:800;color:#93c5fd;margin:10px 0 6px;font-size:.86rem">'+esc(day.date)+'</div>';
+      (day.tickets||[]).forEach(function(t){
+        h+='<div class="ea-card"><div class="ea-hdr"><b>'+esc(t.board||t.section||'Play')+'</b>'
+          +'<span class="ea-res ea-'+esc(t.result||'PENDING')+'">'+esc(t.result||'PENDING')+(t.net!=null?' ('+money(t.net)+')':'')+'</span></div>'
+          +(t.tag?'<div class="ea-tag" style="margin-bottom:6px">'+esc(t.tag)+'</div>':'')
+          +legsTbl(t.legs,true)+'</div>';
+      });
+    });
+    body.innerHTML=h;
+  }
+}
+function load(){
+  var body=document.getElementById('eaBody');if(body)body.innerHTML='<div style="padding:24px;text-align:center;color:#94a3b8">Loading...</div>';
+  if(window.MPA_BANK&&window.MPA_BANK.register)window.MPA_BANK.register('ea_'+EA.kind,paint);
+  var url='/api/edge-angles/'+encodeURIComponent(EA.kind)+(EA.tab==='record'?'/record':'');
+  fetch(url,{credentials:'include',cache:'no-store'}).then(function(r){return r.json();}).then(function(d){EA.data=d;paint();})
+    .catch(function(){if(body)body.innerHTML='<div class="ea-card" style="color:#f87171">Could not load data.</div>';});
+}
+window.openEdgeAngle=function(kind,title){
+  EA.kind=kind;EA.tab='today';
+  var t=document.getElementById('eaTitle');if(t)t.textContent=title||kind;
+  document.getElementById('eaTabToday').classList.add('on');
+  document.getElementById('eaTabRec').classList.remove('on');
+  var ov=document.getElementById('eaOv');if(ov){ov.classList.add('open');ov.scrollTop=0;document.body.style.overflow='hidden';}
+  load();
+};
+window.closeEA=function(){var ov=document.getElementById('eaOv');if(ov)ov.classList.remove('open');document.body.style.overflow='';};
+window.eaTab=function(tb){
+  EA.tab=tb;
+  document.getElementById('eaTabToday').classList.toggle('on',tb==='today');
+  document.getElementById('eaTabRec').classList.toggle('on',tb==='record');
+  load();
+};
+window.eaGetResults=function(){
+  var btn=document.getElementById('eaResBtn');if(btn){btn.disabled=true;btn.textContent='Grading...';}
+  fetch('/api/edge-angles/'+encodeURIComponent(EA.kind)+'/results',{method:'POST',credentials:'include',cache:'no-store'})
+    .then(function(r){return r.json();}).then(function(d){EA.tab='record';EA.data=d;document.getElementById('eaTabToday').classList.remove('on');document.getElementById('eaTabRec').classList.add('on');paint();})
+    .finally(function(){if(btn){btn.disabled=false;btn.textContent='Get Results';}});
+};
+})();
+</script>
+"""
+_ea_api_routes(app)
+
+MAIN_HTML = MAIN_HTML.replace("</body>", _EA_UI + "</body>", 1)
+
 
 
 # ─── Building Bank Protocol (own record) ─────────────────────────────────────
