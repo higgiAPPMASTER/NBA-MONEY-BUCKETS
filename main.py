@@ -6837,7 +6837,7 @@ function _nbaOvClose(){
     <label>Date</label>
     <input type="date" id="datePicker" value="__TODAY__" min="__TODAY__" max="__TOMORROW__">
   </div>
-  <div style="text-align:center"><button class="btn btn-run" id="getBtn" onclick="getPicks()">🎯 Get Picks</button><button class="btn btn-run admin-only" id="runBtn" onclick="runPicks()" style="margin-left:10px">Run Picks</button><button class="btn btn-run" id="nbaLivePlaysBtn" onclick="askNbaLivePlays()" style="margin-left:8px;background:linear-gradient(135deg,#059669,#0284c7)" title="Scan currently live NBA games for the strongest live Over/Under edges">&#9889; Gather Best Live Plays Now</button><button class="btn btn-force admin-only" id="forceBtn" onclick="runPicks(true)" style="margin-left:10px" title="Bypass cache and rebuild today's picks from scratch">Force Refresh</button></div>
+  <div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn btn-run" id="getBtn" onclick="getPicks()">🎯 Get Picks</button><button class="btn btn-run admin-only" id="runBtn" onclick="runPicks()" style="margin-left:10px">Run Picks</button><button class="btn btn-run" id="nbaLivePlaysBtn" onclick="askNbaLivePlays()" style="background:linear-gradient(135deg,#059669,#0284c7);padding-left:14px;padding-right:14px" title="Gather Best Live Plays Now">&#9889; Live Plays</button><button class="btn btn-force admin-only" id="forceBtn" onclick="runPicks(true)" style="margin-left:10px" title="Bypass cache and rebuild today's picks from scratch">Force Refresh</button></div>
 </div>
 <div class="card" id="parlayCard" style="text-align:center;max-width:600px;margin:0 auto 20px">
   <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff;margin-bottom:6px">🎰 Auto Parlay Builder <span style="font-size:.7rem;color:#777;font-family:sans-serif">admin only</span></h2>
@@ -10370,7 +10370,7 @@ async function openNbaLivePlaysRecord(){
 }
 async function askNbaLivePlays(){
   var btn=document.getElementById('nbaLivePlaysBtn'),box=document.getElementById('nbaCoachResults'),msg=document.getElementById('nbaCoachMsg');
-  if(btn){btn.disabled=true;btn.textContent='⚡ Scanning Live NBA…';}
+  if(btn){btn.disabled=true;btn.textContent='⚡ Scanning…';}
   if(msg)msg.textContent='';
   if(box){box.style.display='block';box.innerHTML='<div style="padding:12px;color:#cbd5e1;font-size:.84rem">&#9889; Fetching live NBA box scores &amp; fresh in-game prop odds&#8230;</div>';try{box.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}}
   try{
@@ -10384,7 +10384,7 @@ async function askNbaLivePlays(){
   }catch(e){
     if(box){box.innerHTML='<div style="padding:12px;color:#f87171">'+_nbaEsc((e&&e.message)||String(e))+'</div>';box.style.display='block';}
   }finally{
-    if(btn){btn.disabled=false;btn.textContent='⚡ Gather Best Live Plays Now';}
+    if(btn){btn.disabled=false;btn.textContent='⚡ Live Plays';}
   }
 }
 function openNbaCoachTrack(){
