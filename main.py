@@ -17131,8 +17131,8 @@ window.MPA_BANK=(function(){
   function clearWhatIf(){WHATIF=null;notify();}
   function sweetSpot(){return SWEET;}
   function toggleSweetSpot(){SWEET=!SWEET;notify();}
-  function legOk(o){if(!SWEET)return true;var n=Number(String(o==null?'':o).replace('+',''));return isFinite(n)&&n>=-150&&n<=120;}
-  function ticketOk(t){if(!SWEET)return true;var lgs=(t&&t.legs)||[];return lgs.length>0&&lgs.every(function(l){return legOk(l&&l.odds);});}
+  function legOk(o){if(!SWEET)return true;if(o==null||o==='')return false;var n=Number(String(o).trim().replace('+',''));return isFinite(n)&&n!==0&&n>=-150&&n<=120;}
+  function ticketOk(t){if(!SWEET)return true;var lgs=(t&&t.legs)||[];if(lgs.length>0)return lgs.every(function(l){return legOk(l&&(l.odds!=null&&l.odds!==''?l.odds:l.odds_num));});return t&&t.odds!=null?legOk(t.odds):false;}
   function filterTickets(list){var a=list||[];return SWEET?a.filter(ticketOk):a;}
   function filterDays(days){var a=days||[];if(!SWEET)return a;return a.map(function(d){return Object.assign({},d,{tickets:filterTickets(d.tickets)});}).filter(function(d){return d.tickets.length>0;});}
   function panel(o){
@@ -17230,7 +17230,7 @@ function t3ScaledView(d,tab){
     (scaled.groups||[]).forEach(function(g){
       if(tab==='today'){
         (g.sizes||[]).forEach(function(sz){
-          if(Array.isArray(sz.picks))sz.picks=sz.picks.filter(window.MPA_BANK.ticketOk);
+          if(Array.isArray(sz.picks))sz.picks=sz.picks.filter(window.MPA_BANK.ticketOk);if(Array.isArray(sz.categories))sz.categories=sz.categories.map(function(c){return Object.assign({},c,{tickets:(c.tickets||[]).filter(window.MPA_BANK.ticketOk)});});
         });
       }else{
         var by={};
@@ -17628,15 +17628,16 @@ def _ea_build_stacks(capture: bool = True) -> dict:
         for sc1, leg1, mp1 in l1s:
             for sc2, leg2, mp2 in l2s:
                 if _t3_name(leg1.get("name")) != _t3_name(leg2.get("name")):
-                    picked = (mp1 + mp2, leg1, leg2, mp1, mp2)
-                    break
+                    _dd = _t3_dec(leg1["odds"]) * _t3_dec(leg2["odds"])
+                    _po = _t3_amer(_dd)
+                    if _po is not None and _po >= -150:
+                        picked = (mp1 + mp2, leg1, leg2, mp1, mp2, _dd, _po)
+                        break
             if picked:
                 break
         if not picked:
             continue
-        comb_sc, leg1, leg2, mp1, mp2 = picked
-        dd = _t3_dec(leg1["odds"]) * _t3_dec(leg2["odds"])
-        po = _t3_amer(dd)
+        comb_sc, leg1, leg2, mp1, mp2, dd, po = picked
         fresh.append((comb_sc, {
             "legs": [leg1, leg2], "key": leg1["key"], "keys": [leg1["key"], leg2["key"]],
             "section": "Correlated Stacks", "board": f"{tm} Same-Team Stack", "side": "Overs",
@@ -17650,7 +17651,7 @@ def _ea_build_stacks(capture: bool = True) -> dict:
         _t3_upsert([{"app": _T3_APP, "date": today, "category": cat, "side": "ALL",
                       "detail": {"date": today, "kind": "stacks", "tickets": tickets}}])
     return {"date": today, "kind": "stacks", "title": "Correlated Stacks (2-Leg Same-Team)",
-            "desc": "Same-team 2-leg positive-correlation parlays pairing a Playmaker Assists Over with a Teammate Scorer Points/3PM Over in the same game. Pregame-locked with own 2-leg parlay record.", "stake": _T3_STAKE, "tickets": tickets, "locked_n": len(locked_tks)}
+            "desc": "Same-team 2-leg positive-correlation parlays pairing a Playmaker Assists Over with a Teammate Scorer Points/3PM Over in the same game (minimum -150 combined 2-leg odds). Pregame-locked with own 2-leg parlay record.", "stake": _T3_STAKE, "tickets": tickets, "locked_n": len(locked_tks)}
 
 def _nba_b2b_alt_tags(result: dict) -> dict:
     """Detect Back-to-Back (played yesterday) and High-Altitude Road (@ DEN / @ UTA) from loaded game logs (zero API calls)."""
@@ -17920,7 +17921,7 @@ function paint(){
     var st=(window.MPA_BANK&&window.MPA_BANK.stakeFor)?window.MPA_BANK.stakeFor('ea_'+EA.kind,nLeg,d.stake||10):(d.stake||10);
     var strip=(window.MPA_BANK&&window.MPA_BANK.todayStrip)?window.MPA_BANK.todayStrip({id:'ea_'+EA.kind,date:d.date,tickets:tks.length,risk:tks.length*st,flatDef:d.stake||10}):'';
     var h=strip+'<p class="ea-note">'+esc(d.desc||'')+'</p>';
-    if(!tks.length){body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center">No qualifying plays found for today&#39;s slate.</div>';return;}
+    if(!tks.length){var _ssMsg=(window.MPA_BANK&&window.MPA_BANK.sweetSpot&&window.MPA_BANK.sweetSpot()&&(d.tickets||[]).length)?'No plays have all legs priced -150 to +120 today.':'No qualifying plays found for today&#39;s slate.';body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center">'+_ssMsg+'</div>';return;}
     tks.forEach(function(t,i){
       var pay=st*((Number(t.dec)||1)-1);
       h+='<div class="ea-card"><div class="ea-hdr"><b>#'+(i+1)+' '+esc(t.board||t.section||'Play')+(t.locked?' <span style="color:#fbbf24;font-size:.72rem">LOCKED</span>':'')+'</b>'
@@ -17930,21 +17931,41 @@ function paint(){
     });
     body.innerHTML=h;
   }else{
-    var dec=(d.wins||0)+(d.losses||0),wp=dec?((d.wins/dec)*100).toFixed(1)+'%':'—';
-    var nc=(d.net||0)>0?'ea-pos':(d.net||0)<0?'ea-neg':'';
-    var h='<div class="ea-kpi-row">'
-      +'<div class="ea-kpi"><span>Record</span><b>'+(d.wins||0)+'-'+(d.losses||0)+(d.pushes?'-'+d.pushes:'')+'</b></div>'
-      +'<div class="ea-kpi"><span>Win %</span><b>'+wp+'</b></div>'
-      +'<div class="ea-kpi"><span>Pending</span><b>'+(d.pending||0)+'</b></div>'
-      +'<div class="ea-kpi"><span>Net ($'+Number(d.stake||10).toFixed(0)+'/bet)</span><b class="'+nc+'">'+money(d.net)+'</b></div>'
-      +'<div class="ea-kpi"><span>ROI</span><b class="'+nc+'">'+(dec?((d.roi>0?'+':'')+d.roi+'%'):'—')+'</b></div></div>';
-    if(!(d.days||[]).length){body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center">No saved pregame plays yet. Open Today&#39;s Plays on a game day to start tracking.</div>';return;}
-    (d.days||[]).forEach(function(day){
-      var dw=0,dl=0,dn=0;(day.tickets||[]).forEach(function(t){if(t.result==='WIN')dw++;else if(t.result==='LOSS')dl++;if(t.net!=null)dn+=Number(t.net)||0;});
+    var _days=(window.MPA_BANK&&window.MPA_BANK.filterDays)?window.MPA_BANK.filterDays(d.days||[]):(d.days||[]);
+    var _baseSt=Number(d.stake||10)||10;
+    var _w=0,_l=0,_pu=0,_pe=0,_bet=0,_decBet=0,_pendBet=0,_ret=0,_net=0;
+    _days.forEach(function(day){
+      (day.tickets||[]).forEach(function(t){
+        var _nL=(t.legs&&t.legs.length)?t.legs.length:1;
+        var _st=(window.MPA_BANK&&window.MPA_BANK.stakeFor)?window.MPA_BANK.stakeFor('ea_'+EA.kind,_nL,_baseSt):_baseSt;
+        var _sc=_st/_baseSt;
+        var _tn=(t.net!=null?Number(t.net):0)*_sc;
+        _bet+=_st;
+        if(t.result==='WIN'){_w++;_decBet+=_st;_ret+=_st+_tn;_net+=_tn;}
+        else if(t.result==='LOSS'){_l++;_decBet+=_st;_net+=_tn;}
+        else if(t.result==='PUSH'){_pu++;_ret+=_st;}
+        else{_pe++;_pendBet+=_st;}
+      });
+    });
+    var _roi=_decBet>0?(_net/_decBet*100):null;
+    var h=(window.MPA_BANK&&window.MPA_BANK.recordStrip)?window.MPA_BANK.recordStrip({id:'ea_'+EA.kind,w:_w,l:_l,pe:_pe,bet:_bet,decBet:_decBet,pendBet:_pendBet,ret:_ret,net:_net,roi:_roi}):'';
+    if(!_days.length){var _em=(window.MPA_BANK&&window.MPA_BANK.sweetSpot&&window.MPA_BANK.sweetSpot()&&(d.days||[]).length)?'No saved plays have all legs priced -150 to +120.':'No saved pregame plays yet. Open Today&#39;s Plays on a game day to start tracking.';body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center">'+_em+'</div>';return;}
+    _days.forEach(function(day){
+      var dw=0,dl=0,dn=0;
+      (day.tickets||[]).forEach(function(t){
+        var _nL=(t.legs&&t.legs.length)?t.legs.length:1;
+        var _st=(window.MPA_BANK&&window.MPA_BANK.stakeFor)?window.MPA_BANK.stakeFor('ea_'+EA.kind,_nL,_baseSt):_baseSt;
+        var _tn=(t.net!=null?Number(t.net):0)*(_st/_baseSt);
+        if(t.result==='WIN')dw++;else if(t.result==='LOSS')dl++;
+        if(t.net!=null)dn+=_tn;
+      });
       h+='<details class="ea-day"><summary><span>'+esc(day.date)+'</span><span>'+dw+'-'+dl+' &middot; <span style="color:'+(dn>=0?'#4ade80':'#f87171')+'">'+money(dn)+'</span></span></summary><div style="padding:6px 10px 8px">';
       (day.tickets||[]).forEach(function(t){
+        var _nL=(t.legs&&t.legs.length)?t.legs.length:1;
+        var _st=(window.MPA_BANK&&window.MPA_BANK.stakeFor)?window.MPA_BANK.stakeFor('ea_'+EA.kind,_nL,_baseSt):_baseSt;
+        var _tn=t.net!=null?(Number(t.net)*(_st/_baseSt)):null;
         h+='<div class="ea-card"><div class="ea-hdr"><b>'+esc(t.board||t.section||'Play')+'</b>'
-          +'<span class="ea-res ea-'+esc(t.result||'PENDING')+'">'+esc(t.result||'PENDING')+(t.net!=null?' ('+money(t.net)+')':'')+'</span></div>'
+          +'<span class="ea-res ea-'+esc(t.result||'PENDING')+'">'+esc(t.result||'PENDING')+(_tn!=null?' ('+money(_tn)+')':'')+'</span></div>'
           +(t.tag?'<div class="ea-tag" style="margin-bottom:6px">'+esc(t.tag)+'</div>':'')
           +legsTbl(t.legs,true)+'</div>';
       });
@@ -21882,16 +21903,16 @@ window.closeCpWhy=function(){var ov=el('cpWhyOv');if(ov)ov.classList.remove('ope
 function renderToday(){
   var box=el('cpToday'),d=TODAY;if(!d)return;
   WHY_LIST=[];
-  window.MPA_BANK.register('cp',cpRepaint);var bank=window.MPA_BANK.bank(),stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.5)/100),open=d.plays.filter(function(p){return !p.started;});
+  window.MPA_BANK.register('cp',cpRepaint);var bank=window.MPA_BANK.bank(),stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.5)/100),_plays=(d.plays||[]).filter(function(p){return window.MPA_BANK.legOk(p&&p.odds);}),open=_plays.filter(function(p){return !p.started;});
   box.innerHTML='<p class="cp-note">Rule for '+esc(d.sport)+': '+esc(ruleTxt(d.rule))+'. Each play is a single at 1.5% of your bank. Click any player name to see why they made this board. Never bet a play twice.</p>'+
     window.MPA_BANK.panel({id:'cp',pct:{1:0.015}})+
-    '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>Plays today</span><b>'+d.plays.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+open.length+'</b></div><div class="cp-kpi"><span>Bet per play ('+(window.MPA_BANK.whatIf()?'what-if':'2%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*open.length).toFixed(2)+'</b></div></div>'+
-    (d.plays.length?'<table class="cp-t"><thead><tr><th>Player</th><th>Play</th><th class="r">Odds</th><th>Agreeing boards</th><th class="r">Bet</th></tr></thead><tbody>'+d.plays.map(function(p){return playRow(p,stake,false,{date:d.date,rule:d.rule,graded:false});}).join('')+'</tbody></table>':'<p class="cp-empty">No play meets the consensus rule today. That is normal on small slates; skip the day.</p>');
+    '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>Plays today</span><b>'+_plays.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+open.length+'</b></div><div class="cp-kpi"><span>Bet per play ('+(window.MPA_BANK.whatIf()?'what-if':'2%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*open.length).toFixed(2)+'</b></div></div>'+
+    (_plays.length?'<table class="cp-t"><thead><tr><th>Player</th><th>Play</th><th class="r">Odds</th><th>Agreeing boards</th><th class="r">Bet</th></tr></thead><tbody>'+_plays.map(function(p){return playRow(p,stake,false,{date:d.date,rule:d.rule,graded:false});}).join('')+'</tbody></table>':'<p class="cp-empty">'+(window.MPA_BANK.sweetSpot()&&(d.plays||[]).length?'No consensus plays are priced between -150 and +120 today.':'No play meets the consensus rule today. That is normal on small slates; skip the day.')+'</p>');
 }
 function renderRec(){
   var box=el('cpRec'),d=REC;if(!d)return;
   WHY_LIST=[];
-  window.MPA_BANK.register('cp',cpRepaint);var _b0=window.MPA_BANK.bank(),stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(_b0*1.5)/100),scope=get('scope','track'),days=d.days.filter(function(x){return scope==='all'||x.date>=d.start;});
+  window.MPA_BANK.register('cp',cpRepaint);var _b0=window.MPA_BANK.bank(),stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(_b0*1.5)/100),scope=get('scope','track'),days=d.days.filter(function(x){return scope==='all'||x.date>=d.start;}).map(function(x){return Object.assign({},x,{plays:(x.plays||[]).filter(function(q){return window.MPA_BANK.legOk(q&&q.odds);})});}).filter(function(x){return x.plays.length>0;});
   var earlier=d.days.filter(function(x){return x.date<d.start;});
   var w=0,l=0,p=0,pe=0,st=0,pl=0,bank=_b0,low=_b0,hi=_b0;
   days.slice().reverse().forEach(function(x){var s=Math.max(1,Math.round(bank*1.5)/100),dp=0;x.plays.forEach(function(q){if(q.result==='WIN'){w++;st+=stake;pl+=stake*(dec(q.odds)-1);dp+=s*(dec(q.odds)-1);}else if(q.result==='LOSS'){l++;st+=stake;pl-=stake;dp-=s;}else if(q.result==='PUSH'){p++;}else{pe++;}});bank+=dp;low=Math.min(low,bank);hi=Math.max(hi,bank);});
@@ -25170,18 +25191,20 @@ _SLG_UI = """
     var d=S.data,b=el('slgBody'),st=stake();
     if(!d){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">No data yet.</div>';return;}
     var tixN=0,riskTot=0;
-    (d.groups||[]).forEach(function(g){if(S.size&&g.size!==S.size)return;var ts=g.tickets||[];tixN+=ts.length;riskTot+=ts.length*window.MPA_BANK.stakeFor('slg',g.size,st);});
+    (d.groups||[]).forEach(function(g){if(S.size&&g.size!==S.size)return;var ts=window.MPA_BANK.filterTickets(g.tickets||[]);tixN+=ts.length;riskTot+=ts.length*window.MPA_BANK.stakeFor('slg',g.size,st);});
     var dowLabel=((S.scope==='dow')?(d.dow+' Top 3'):'All-Time Top 3')+(S.sort==='win'?' by Win %':' by ROI');
     var h='<div style="padding:10px 16px 0">'+window.MPA_BANK.todayStrip({id:'slg',date:d.date,tickets:tixN,risk:riskTot,flatDef:st,inputId:'slgStake'})+'</div>';
     h+='<div style="padding:4px 16px 2px;font-size:.78rem;color:#94a3b8">Comparing all Canadian sportsbooks on <b style="color:#f8fafc">'+esc(d.date)+' ('+esc(d.dow)+')</b> &middot; '+esc(dowLabel)+' &middot; '+esc(d.quotes_count)+' player-stat book quotes loaded. Picks the book with the best line gaps (highest line on Unders, lowest on Overs), full-ticket coverage, and best payout odds.</div>';
     (d.groups||[]).forEach(function(g){
       if(S.size&&g.size!==S.size)return;
-      h+='<div class="slg-sec"><div class="slg-sec-h"><b style="font-size:.95rem;color:#f8fafc">'+esc(g.label)+' &mdash; Top '+esc((g.tickets||[]).length)+'</b></div>';
-      if(!(g.tickets||[]).length){
-        h+='<div style="color:#64748b;font-size:.8rem;padding:8px 0">No qualifying '+esc(g.label)+' with full Canadian book coverage today.</div></div>';
+      var _ts=window.MPA_BANK.filterTickets(g.tickets||[]);
+      h+='<div class="slg-sec"><div class="slg-sec-h"><b style="font-size:.95rem;color:#f8fafc">'+esc(g.label)+' &mdash; Top '+esc(_ts.length)+'</b></div>';
+      if(!_ts.length){
+        var _em=(window.MPA_BANK.sweetSpot()&&(g.tickets||[]).length)?('No '+esc(g.label)+' tickets have all legs priced -150 to +120 today.'):('No qualifying '+esc(g.label)+' with full Canadian book coverage today.');
+        h+='<div style="color:#64748b;font-size:.8rem;padding:8px 0">'+_em+'</div></div>';
         return;
       }
-      g.tickets.forEach(function(t){
+      _ts.forEach(function(t){
         var tst=window.MPA_BANK.stakeFor('slg',g.size,st);
         var pay=(tst*Number(t.dec_mult||1)).toFixed(2),prof=(tst*(Number(t.dec_mult||1)-1)).toFixed(2);
         var gapBadge=Number(t.total_gap||0)>0?'<span class="slg-pill slg-gap">+'+Number(t.total_gap).toFixed(1)+' Line Gap</span>':'';
@@ -25205,8 +25228,9 @@ _SLG_UI = """
   }
   function paintGaps(){
     var d=S.data,b=el('slgBody');
-    var list=(d&&d.biggest_gaps)||[];
-    if(!list.length){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">No 0.5+ sportsbook line gaps found on today&#39;s boards yet.</div>';return;}
+    var _rawList=(d&&d.biggest_gaps)||[];
+    var list=window.MPA_BANK.sweetSpot()?_rawList.filter(function(g){return window.MPA_BANK.legOk(g.best_odds||g.best_over_odds||g.best_under_odds);}):_rawList;
+    if(!list.length){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">'+(window.MPA_BANK.sweetSpot()&&_rawList.length?'No 0.5+ line gaps are priced between -150 and +120 today.':'No 0.5+ sportsbook line gaps found on today&#39;s boards yet.')+'</div>';return;}
     var h='<div class="slg-sec"><div class="slg-sec-h"><b style="font-size:.95rem;color:#f8fafc">Top '+list.length+' Biggest Single-Leg Line Gaps Today ('+esc(d.date)+')</b></div><table class="slg-tbl"><thead><tr><th>Player</th><th>Play</th><th>Gap</th><th>Best Book</th><th>Worst Book</th><th>All Canadian Books</th></tr></thead><tbody>';
     list.forEach(function(g){
       h+='<tr><td><b>'+esc(g.player)+'</b> <span style="color:#64748b;font-size:.7rem">'+esc(g.team)+' vs '+esc(g.opp)+'</span></td><td style="color:'+(g.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(g.side)+' '+esc(g.category)+'</td><td><span class="slg-pill slg-gap">+'+Number(g.gap).toFixed(1)+'</span></td><td><b style="color:#86efac">'+esc(g.best_book)+'</b> '+esc(g.best_line)+' ('+esc(g.best_odds)+')</td><td style="color:#fca5a5">'+esc(g.worst_book)+' '+esc(g.worst_line)+' ('+esc(g.worst_odds)+')</td><td style="color:#94a3b8;font-size:.7rem">'+esc(g.all_books)+'</td></tr>';
@@ -25218,8 +25242,24 @@ _SLG_UI = """
     window.MPA_BANK.register('slg',slgPaint);
     var r=S.rec,b=el('slgBody'),st=stake();
     if(!r){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">Loading Track Record...</div>';return;}
+    var _fDays=window.MPA_BANK.filterDays(r.days||[]);
+    var _szMap={};[1,2,3,4,5].forEach(function(n){_szMap[n]={size:n,wins:0,losses:0,pushes:0,pending:0,net:0};});
+    var _bkMap={};
+    _fDays.forEach(function(dy){
+      (dy.tickets||[]).forEach(function(tk){
+        var sz=Number(tk.size||1),sm=_szMap[sz]||(_szMap[sz]={size:sz,wins:0,losses:0,pushes:0,pending:0,net:0});
+        var bk=String(tk.best_book||'Unknown'),bm=_bkMap[bk]||(_bkMap[bk]={book:bk,wins:0,losses:0,net:0});
+        var nu=Number(tk.net_units)||0;
+        if(tk.result==='WIN'){sm.wins++;sm.net+=nu;bm.wins++;bm.net+=nu;}
+        else if(tk.result==='LOSS'){sm.losses++;sm.net+=nu;bm.losses++;bm.net+=nu;}
+        else if(tk.result==='PUSH'){sm.pushes++;}
+        else{sm.pending++;}
+      });
+    });
+    var _bySize=[1,2,3,4,5].map(function(n){var s=_szMap[n],dec=s.wins+s.losses;return Object.assign({},s,{win_pct:dec?(s.wins/dec*100):0,roi:dec?(s.net/dec*100):0});});
+    var _byBook=Object.keys(_bkMap).map(function(k){var b=_bkMap[k],dec=b.wins+b.losses;return {book:b.book,wins:b.wins,losses:b.losses,win_pct:dec?(b.wins/dec*100):0,roi:dec?(b.net/dec*100):0};}).filter(function(b){return (b.wins+b.losses)>0;}).sort(function(a,b){return b.roi-a.roi||b.win_pct-a.win_pct;});
     var w=0,l=0,pu=0,pe=0,betNum=0,decBet=0,pendBet=0,retNum=0,netNum=0;
-    (r.by_size||[]).forEach(function(s){
+    _bySize.forEach(function(s){
       var ss=window.MPA_BANK.stakeFor('slg',s.size,st);
       var sw=Number(s.wins)||0,sl=Number(s.losses)||0,sp=Number(s.pushes)||0,spe=Number(s.pending)||0;
       var sn=Number(s.net||0)*ss;
@@ -25230,23 +25270,24 @@ _SLG_UI = """
     var h='<div style="padding:10px 16px 0">'+window.MPA_BANK.recordStrip({id:'slg',stake:st,w:w,l:l,pe:pe,bet:betNum,decBet:decBet,pendBet:pendBet,ret:retNum,net:netNum,roi:totRoi,flatDef:st,inputId:'slgStake'})+'</div>';
     h+='<div class="slg-sec"><div class="slg-sec-h"><b style="font-size:.95rem;color:#f8fafc">Sportsbook Line Gaps Track Record ('+(S.scope==='dow'?'Weekday Top 3':'All-Time Top 3')+')</b></div>';
     h+='<table class="slg-tbl"><thead><tr><th>Size</th><th>Stake</th><th>Record</th><th>Win %</th><th>ROI</th><th>Net</th><th>Pending</th></tr></thead><tbody>';
-    (r.by_size||[]).forEach(function(s){
+    _bySize.forEach(function(s){
       var ss=window.MPA_BANK.stakeFor('slg',s.size,st);
       h+='<tr><td><b>'+(s.size===1?'Singles':s.size+'-Leg')+'</b></td><td>$'+ss.toFixed(2)+'</td><td>'+s.wins+'-'+s.losses+'</td><td>'+Number(s.win_pct).toFixed(1)+'%</td><td style="color:'+(s.roi>=0?'#4ade80':'#f87171')+';font-weight:700">'+(s.roi>=0?'+':'')+Number(s.roi).toFixed(1)+'%</td><td>$'+(s.net*ss).toFixed(2)+'</td><td>'+s.pending+'</td></tr>';
     });
     h+='</tbody></table>';
-    if((r.by_book||[]).length){
+    if(_byBook.length){
       h+='<div style="margin-top:12px"><b style="font-size:.82rem;color:#cbd5e1">By Winning Sportsbook</b><div class="slg-comp">';
-      r.by_book.forEach(function(bk){
+      _byBook.forEach(function(bk){
         h+='<span class="slg-cchip">'+esc(bk.book)+': '+bk.wins+'-'+bk.losses+' ('+Number(bk.win_pct).toFixed(1)+'%, '+(bk.roi>=0?'+':'')+Number(bk.roi).toFixed(1)+'%)</span>';
       });
       h+='</div></div>';
     }
     h+='</div>';
-    (r.days||[]).forEach(function(dy){
+    _fDays.forEach(function(dy){
       var dnet=(dy.tickets||[]).reduce(function(a,tk){return a+(Number(tk.net_units)||0)*window.MPA_BANK.stakeFor('slg',tk.size||1,st);},0);
       var dnc=dnet>=0?'#4ade80':'#f87171';
-      h+='<details class="slg-day"><summary><span>'+esc(dy.date)+(dy.dow?' ('+esc(dy.dow)+')':'')+'</span><span>'+dy.wins+'-'+dy.losses+(dy.pending?' &middot; '+dy.pending+' pending':'')+' &middot; <span style="color:'+dnc+'">'+(dnet>=0?'+':'-')+'$'+Math.abs(dnet).toFixed(2)+'</span></span></summary><div style="padding:8px 12px 10px">';
+      var _dw=0,_dl=0,_dp=0;(dy.tickets||[]).forEach(function(tk){if(tk.result==='WIN')_dw++;else if(tk.result==='LOSS')_dl++;else if(tk.result!=='PUSH')_dp++;});
+      h+='<details class="slg-day"><summary><span>'+esc(dy.date)+(dy.dow?' ('+esc(dy.dow)+')':'')+'</span><span>'+_dw+'-'+_dl+(_dp?' &middot; '+_dp+' pending':'')+' &middot; <span style="color:'+dnc+'">'+(dnet>=0?'+':'-')+'$'+Math.abs(dnet).toFixed(2)+'</span></span></summary><div style="padding:8px 12px 10px">';
       (dy.tickets||[]).forEach(function(tk){
         var sz=tk.size||1,tkSt=window.MPA_BANK.stakeFor('slg',sz,st),net=(Number(tk.net_units)||0)*tkSt;
         var ret=tk.result==='WIN'?(tkSt+net):(tk.result==='PUSH'?tkSt:0);
