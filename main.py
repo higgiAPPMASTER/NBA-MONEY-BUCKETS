@@ -12957,10 +12957,10 @@ def _nba_live_save_plays(ds: str, plays: list) -> int:
     try:
         r = httpx.get(f"{url}/rest/v1/mpa_track_ledger",
                       params={"app": f"eq.{_nba_LIVE_LEDGER_APP}", "date": f"eq.{ds}",
-                              "category": f"eq.{_nba_LIVE_LEDGER_CAT}", "side": "eq.ALL", "select": "picks"},
+                              "category": f"eq.{_nba_LIVE_LEDGER_CAT}", "side": "eq.ALL", "select": "detail"},
                       headers=hdrs, timeout=12)
         if r.status_code == 200 and r.json():
-            raw_p = r.json()[0].get("picks")
+            raw_p = r.json()[0].get("detail")
             if isinstance(raw_p, str):
                 raw_p = json.loads(raw_p)
             if isinstance(raw_p, list):
@@ -12982,7 +12982,7 @@ def _nba_live_save_plays(ds: str, plays: list) -> int:
         return 0
     try:
         payload = [{"app": _nba_LIVE_LEDGER_APP, "date": ds, "category": _nba_LIVE_LEDGER_CAT,
-                     "side": "ALL", "picks": existing}]
+                     "side": "ALL", "detail": existing}]
         httpx.post(f"{url}/rest/v1/mpa_track_ledger?on_conflict=app,date,category,side",
                    headers=hdrs, json=payload, timeout=15)
     except Exception:
@@ -13043,7 +13043,7 @@ async def api_nba_live_plays_record(request: Request, _tok: str = ""):
             r = await c.get(f"{url}/rest/v1/mpa_track_ledger",
                             params={"app": f"eq.{_nba_LIVE_LEDGER_APP}",
                                     "category": f"eq.{_nba_LIVE_LEDGER_CAT}",
-                                    "side": "eq.ALL", "select": "date,picks", "order": "date.desc", "limit": "90"},
+                                    "side": "eq.ALL", "select": "date,detail", "order": "date.desc", "limit": "90"},
                             headers=hdrs)
             if r.status_code == 200:
                 rows = r.json() or []
@@ -13059,7 +13059,7 @@ async def api_nba_live_plays_record(request: Request, _tok: str = ""):
     profit = 0.0
     for rec in rows:
         ds = str(rec.get("date") or "")[:10]
-        picks = rec.get("picks")
+        picks = rec.get("detail")
         if isinstance(picks, str):
             try: picks = json.loads(picks)
             except Exception: picks = []
@@ -13105,7 +13105,7 @@ async def api_nba_live_plays_record(request: Request, _tok: str = ""):
                         await asyncio.to_thread(
                             lambda: httpx.post(f"{url}/rest/v1/mpa_track_ledger?on_conflict=app,date,category,side",
                                                headers=hdrs, json=[{"app": _nba_LIVE_LEDGER_APP, "date": ds,
-                                                                     "category": _nba_LIVE_LEDGER_CAT, "side": "ALL", "picks": picks}], timeout=12)
+                                                                     "category": _nba_LIVE_LEDGER_CAT, "side": "ALL", "detail": picks}], timeout=12)
                         )
                     except Exception:
                         pass
@@ -13125,7 +13125,7 @@ async def api_nba_live_plays_record(request: Request, _tok: str = ""):
                 pushes += 1
             else:
                 pending += 1
-        days_out.append({"date": ds, "picks": picks})
+        days_out.append({"date": ds, "detail": picks})
 
     decided = wins + losses
     win_pct = round(100.0 * wins / decided, 1) if decided else 0.0
