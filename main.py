@@ -16835,7 +16835,14 @@ def _t3_api_routes(app_obj, prefix: str = "/api/top3-roi"):
     async def t3_only1_today(month: str = "", dow: str = "", slate: str = "", start_rank: int = 1):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
         sr = 2 if int(start_rank or 1) == 2 else 1
-        return await reply(_t3_build, True, False, month, True, dow, slate, sr, False, True)
+        _o1_res = await reply(_t3_build, True, False, month, True, dow, slate, sr, False, True)
+        if not month and not slate:
+            _o1_sib = 1 if sr == 2 else 2
+            try:
+                __import__("threading").Thread(target=lambda _sr=_o1_sib: _t3_build(capture=True, win=True, start_rank=_sr, only1=True), daemon=True).start()
+            except Exception:
+                pass
+        return _o1_res
 
     @app_obj.get(prefix + "/only1/record")
     async def t3_only1_record(month: str = "", dow: str = "", slate: str = "", start_rank: int = 1):
@@ -25047,6 +25054,19 @@ async def api_slg_today(scope: str = "dow", sort_by: str = "roi", refresh: bool 
     from fastapi.responses import JSONResponse as _JR
     try:
         data = await asyncio.to_thread(_slg_build, scope, sort_by, True, refresh)
+        def _slg_sibs(_sc=scope, _sb=sort_by):
+            for _a in ("dow", "all"):
+                for _b in ("roi", "win"):
+                    if _a == _sc and _b == _sb:
+                        continue
+                    try:
+                        _slg_build(_a, _b, True, False)
+                    except Exception:
+                        pass
+        try:
+            __import__("threading").Thread(target=_slg_sibs, daemon=True).start()
+        except Exception:
+            pass
         return _JR(data, headers={"Cache-Control": "no-store"})
     except Exception as exc:
         return _JR({"error": str(exc)}, status_code=500)
@@ -25272,53 +25292,71 @@ for _old, _new in (
 ):
     MAIN_HTML = MAIN_HTML.replace(_old, _new, 1)
 
-# ─── Auto-capture Daily Master Plan (#1 & #2), Edge Angles, and Line Gaps ────
-_EXTRA_CAP_LOCK = __import__("threading").Lock()
-_EXTRA_CAP_STATE = {"last": 0.0, "running": False}
+# ─── Unified sequential post-run auto-capture (512 MB safe — 1 worker, all modes) ──
+_NBA_UNI_CAP_LOCK = __import__("threading").Lock()
+_NBA_UNI_CAP_STATE = {"last": 0.0, "running": False}
 
-def _extra_capture_bg():
-    import threading as _eth, time as _etm
-    with _EXTRA_CAP_LOCK:
-        _EXTRA_CAP_STATE["last"] = _etm.time()
-        if _EXTRA_CAP_STATE["running"]:
+
+def _t3_capture_bg():
+    """Single sequential low-RAM post-run capture worker for NBA so all Strategy
+    & Bank Systems (Top 3, Only #1's #1/#2, Banks, DOW, Parlays, Consensus,
+    Daily Master Plan #1/#2, Sportsbook Line Gaps, Edge Angles) save reliably
+    on 512 MB hosts without competing parallel threads."""
+    import threading as _uth, time as _utm
+    with _NBA_UNI_CAP_LOCK:
+        _NBA_UNI_CAP_STATE["last"] = _utm.time()
+        if _NBA_UNI_CAP_STATE["running"]:
             return
-        _EXTRA_CAP_STATE["running"] = True
+        _NBA_UNI_CAP_STATE["running"] = True
 
     def _go():
         try:
-            while _etm.time() - _EXTRA_CAP_STATE["last"] < 90:
-                _etm.sleep(10)
-            for _m in ("1", "2"):
+            while _utm.time() - _NBA_UNI_CAP_STATE["last"] < 25:
+                _utm.sleep(5)
+            jobs = [
+                ("Top 3 ROI #1", lambda: _t3_build(capture=True)),
+                ("Top 3 ROI Full", lambda: _t3_build(capture=True, full=True)),
+                ("Top 3 ROI #2", lambda: _t3_build(capture=True, start_rank=2)),
+                ("Top 3 ROI Mix", lambda: _t3_build(capture=True, mix=True)),
+                ("Top 3 Win #1", lambda: _t3_build(capture=True, win=True)),
+                ("Top 3 Win Full", lambda: _t3_build(capture=True, full=True, win=True)),
+                ("Top 3 Win #2", lambda: _t3_build(capture=True, win=True, start_rank=2)),
+                ("Top 3 Win Mix", lambda: _t3_build(capture=True, win=True, mix=True)),
+                ("Only #1s #1", lambda: _t3_build(capture=True, win=True, only1=True)),
+                ("Only #1s #2", lambda: _t3_build(capture=True, win=True, start_rank=2, only1=True)),
+                ("Bank Protocol top", lambda: _bp_build(capture=True, mode="top")),
+                ("Bank Protocol top2", lambda: _bp_build(capture=True, mode="top2")),
+                ("Bank Protocol mix", lambda: _bp_build(capture=True, mode="mix")),
+                ("New Bank Test mix", lambda: _nbtp_build(True, "mix")),
+                ("New Bank Test top", lambda: _nbtp_build(True, "top")),
+                ("New Bank Test top2", lambda: _nbtp_build(True, "top2")),
+                ("Consensus", lambda: _cp_build(True)),
+                ("DOW Win Bank top", lambda: _dw_build(capture=True, mode="top")),
+                ("DOW Win Bank top2", lambda: _dw_build(capture=True, mode="top2")),
+                ("DOW Win Bank mix", lambda: _dw_build(capture=True, mode="mix")),
+                ("DOW Singles top", lambda: _dws_build(capture=True, mode="top")),
+                ("DOW Singles top2", lambda: _dws_build(capture=True, mode="top2")),
+                ("DOW Singles mix", lambda: _dws_build(capture=True, mode="mix")),
+                ("Top Picks Parlays top", lambda: _tpp_build(capture=True, mode="top")),
+                ("Top Picks Parlays top2", lambda: _tpp_build(capture=True, mode="top2")),
+                ("Top Picks Parlays mix", lambda: _tpp_build(capture=True, mode="mix")),
+                ("Daily Master Plan #1", lambda: _dmp_build("1", True)),
+                ("Daily Master Plan #2", lambda: _dmp_build("2", True)),
+                ("SLG dow/roi", lambda: _slg_build("dow", "roi", True)),
+                ("SLG all/roi", lambda: _slg_build("all", "roi", True)),
+                ("SLG dow/win", lambda: _slg_build("dow", "win", True)),
+                ("SLG all/win", lambda: _slg_build("all", "win", True)),
+                ("Edge Angle fade", lambda: _ea_build_fade(True)),
+                ("Edge Angle stacks", lambda: _ea_build_stacks(True)),
+                ("Edge Angle rest_alt", lambda: _ea_build_rest_alt(True)),
+            ]
+            for _lbl, _fn in jobs:
                 try:
-                    _dmp_build(_m, True)
+                    _fn()
                 except Exception as _exc:
-                    print(f"[dmp] auto-capture mode={_m} failed: {_exc}")
-            for _fn_name, _fn in (
-                ("fade", _ea_build_fade),
-                ("stacks", _ea_build_stacks),
-                ("rest_alt", _ea_build_rest_alt),
-            ):
-                try:
-                    _fn(True)
-                except Exception as _exc:
-                    print(f"[ea] auto-capture {_fn_name} failed: {_exc}")
-            for _sc in ("dow", "all"):
-                for _sb in ("roi", "win"):
-                    try:
-                        _slg_build(_sc, _sb, True)
-                    except Exception as _exc:
-                        print(f"[slg] auto-capture {_sc}/{_sb} failed: {_exc}")
+                    print(f"[nba-uni-cap] {_lbl} failed: {_exc}")
         finally:
-            with _EXTRA_CAP_LOCK:
-                _EXTRA_CAP_STATE["running"] = False
+            with _NBA_UNI_CAP_LOCK:
+                _NBA_UNI_CAP_STATE["running"] = False
 
-    _eth.Thread(target=_go, daemon=True, name="nba-extra-cap").start()
-
-
-_extra_t3_capture_orig = _t3_capture_bg
-def _t3_capture_bg():
-    _extra_t3_capture_orig()
-    try:
-        _extra_capture_bg()
-    except Exception as _exc:
-        print(f"[extra-cap] capture not scheduled: {_exc}")
+    _uth.Thread(target=_go, daemon=True, name="nba-uni-cap").start()
