@@ -10190,48 +10190,83 @@ async function nbaCoachSearch(forceMode,presetQuery){
       box.style.display='block';return;
     }
     var isSafe=(mode==='safest'||mode==='safest_over'||mode==='safest_under'), isSo=mode==='starter_out'||mode==='starter_out_over'||mode==='starter_out_under', isDd=mode==='double_double', isTpf=mode==='true_prob'||mode==='true_prob_over'||mode==='true_prob_under'||mode==='true_prob_value'||mode==='true_prob_value_over'||mode==='true_prob_value_under', isBo=mode==='blowout_over'||mode==='blowout_under', isSit=(mode==='b2b_under'||mode==='rest_over'||mode==='shootout_over'||mode==='grinder_under'||mode==='usage_spike_over'||mode==='turnovers_over'||mode==='turnovers_under');
-    var rows=__nbaCoachRows.map(function(x,i){
-      var noEdge=x.edge==null,e=Number(x.edge*100),moved=x.base_line!=null&&Number(x.base_line)!==Number(x.line);
-      var formTxt=x.form_category?'<br><span style="color:'+(x.form==='HOT'?'#fb923c':'#7dd3fc')+';font-size:.6rem;font-weight:900">'+_nbaEsc(x.form_category)+(x.double_cold?' · DOUBLE COLD':'')+(x.double_hot?' · DOUBLE HOT':'')+' · '+_nbaEsc(String(x.recent_hits))+'/'+_nbaEsc(String(x.recent_total))+' L5</span>':'';
-      var fromTxt=x.base_line!=null?'<br><span style="color:#64748b;font-size:.62rem">'+(moved?'from book '+_nbaEsc(String(x.base_line))+' · ':'book line · ')+_nbaEsc(String(x.base_hits))+'/'+_nbaEsc(String(x.games))+'</span>':'';
-      return '<tr tabindex="0" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();nbaCoachDetail('+i+')}">'+
-       '<td>'+(i+1)+'</td><td><b style="color:#fff;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px">'+_nbaEsc(x.player)+'</b><br><span style="color:#64748b">'+_nbaEsc(x.team||'NBA')+(x.alternate?' · ALTERNATE':'')+'</span>'+(_nbaSoBadge(x)?'<br>'+_nbaSoBadge(x):'')+'</td>'+
-       '<td>'+_nbaEsc(x.category)+'<br><b style="color:'+(x.side==='OVER'?'#4ade80':'#f87171')+'">'+(x.stat==='DD'?'YES':_nbaEsc(x.side)+' '+_nbaEsc(String(x.line)))+'</b>'+fromTxt+formTxt+(x.stat==='DD'?'<br><span style="color:#facc15;font-size:.6rem;font-weight:900">'+_nbaEsc(x.venue==='HOME'?'HOME':'AWAY')+' '+_nbaEsc(String(x.dd_venue_hits))+'/'+_nbaEsc(String(x.dd_venue_total))+' · VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' '+_nbaEsc(String(x.dd_opp_hits))+'/'+_nbaEsc(String(x.dd_opp_total))+'</span>':'')+_nbaBoBadge(x)+_nbaSitBadge(x)+(x.star_player?'<br><span style="color:#fbbf24;font-size:.6rem;font-weight:900">STAR #'+_nbaEsc(String(x.star_rank))+(x.star_scorer_ppg!=null?' · '+_nbaEsc(String(x.star_scorer_ppg))+' PPG':'')+'</span>':'')+(x.true_prob_fav?'<br><span style="color:#2dd4bf;font-size:.6rem;font-weight:900">SEASON '+_nbaEsc(String(Math.round(Number(x.season_rate)*100)))+'% · VS '+_nbaEsc(String(x.opp||'OPP').toUpperCase())+' '+_nbaEsc(String(Math.round(Number(x.matchup_rate)*100)))+'%'+(x.def_rank!=null?' · DEF #'+_nbaEsc(String(x.def_rank))+'/'+_nbaEsc(String(x.def_teams)):'')+'</span>':'')+'</td>'+
-       '<td>'+_nbaEsc((Number(x.odds)>0?'+':'')+String(x.odds))+'<br><span style="color:#64748b;font-size:.6rem">'+_nbaEsc(x.source||'Sportsbook')+'</span></td>'+
-       '<td'+(isSafe&&x.exact_app?' style="color:#fbbf24!important;font-weight:900"':'')+'>'+(x.model_probability==null?'—':Number(x.model_probability*100).toFixed(1)+'%')+(isSafe&&x.games?'<br><span style="color:#64748b;font-size:.6rem">'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+' at line</span>':'')+(x.true_pct!=null?'<br><span style="color:#64748b;font-size:.58rem">'+_nbaEsc(_nbaTpBreak(x))+'</span>':'')+'</td><td>'+Number(x.implied_probability*100).toFixed(1)+'%</td>'+
-       '<td style="color:'+(noEdge?'#64748b':(e>=0?'#4ade80':'#f87171'))+'!important;font-weight:700">'+(noEdge?'—':(e>=0?'+':'')+e.toFixed(2)+' pts')+'</td></tr>';
+    var probLbl=isBo?'Blowout Prob':(isDd?'DD Prob':(mode==='b2b_under'||mode==='rest_over'?'Rest Prob':(mode==='shootout_over'||mode==='grinder_under'?'Pace Prob':(mode==='usage_spike_over'?'Spike Prob':'True Prob'))));
+    var edgeLbl=isTpf?'Gap':(mode==='season_consistency'?'Edge vs Price':'Edge');
+    var cards=__nbaCoachRows.map(function(x,i){
+      var isOv=x.side==='OVER', isUnder=x.side==='UNDER', isDD=x.stat==='DD';
+      var accent=isDD?'#eab308':(isUnder?'#f87171':'#10b981');
+      var playClr=isDD?'#facc15':(isUnder?'#f87171':'#34d399');
+      var oddsNum=Number(String(x.odds!=null?x.odds:'').replace('+',''));
+      var oddsStr=isFinite(oddsNum)?(oddsNum>0?'+'+oddsNum:String(oddsNum)):String(x.odds||'--');
+      var bdg=x.alternate
+        ?'<span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">ALT</span>'
+        :'<span style="background:#0f766e;color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">STD</span>';
+      var playTxt=isDD?'DOUBLE DOUBLE · YES':(_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' '+_nbaEsc(x.category||x.stat));
+      var oppPart=x.opp?(' vs '+_nbaEsc(x.opp)):'';
+      var bookTxt=_nbaEsc(x.book||x.source||'');
+      var badges='';
+      if(_nbaSoBadge(x))badges+=' '+_nbaSoBadge(x);
+      if(x.star_player)badges+=' <span style="background:#78350f;color:#fde68a;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:4px">STAR #'+_nbaEsc(String(x.star_rank))+(x.star_scorer_ppg!=null?' · '+_nbaEsc(String(x.star_scorer_ppg))+' PPG':'')+'</span>';
+      if(x.form_category)badges+=' <span style="background:'+(x.form==='HOT'?'#7c2d12':'#0c4a6e')+';color:'+(x.form==='HOT'?'#fdba74':'#7dd3fc')+';padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:4px">'+_nbaEsc(x.form_category)+(x.double_cold?' · DOUBLE COLD':'')+(x.double_hot?' · DOUBLE HOT':'')+' · '+_nbaEsc(String(x.recent_hits))+'/'+_nbaEsc(String(x.recent_total))+' L5</span>';
+      var boB=_nbaBoBadge(x), sitB=_nbaSitBadge(x);
+      if(boB)badges+=' '+boB;
+      if(sitB)badges+=' '+sitB;
+
+      var stats=[];
+      if(mode==='season_consistency'){
+        var sPct=x.season_rate!=null?(Number(x.season_rate)*100).toFixed(1):(Number(x.model_probability||0)*100).toFixed(1);
+        var eNum=Number(x.coach_edge!=null?x.coach_edge:(Number(x.edge||0)*100));
+        var avgStr=x.recent_average!=null?Number(x.recent_average).toFixed(1):'--';
+        stats.push('<span>Season: <b style="color:#10b981">'+_nbaEsc(String(x.season_hits||0))+'/'+_nbaEsc(String(x.season_games||0))+' ('+_nbaEsc(sPct)+'%)</b></span>');
+        stats.push('<span>L10: <b>'+_nbaEsc(String(x.l10_hits||0))+'/'+_nbaEsc(String(x.l10_games||0))+'</b></span>');
+        stats.push('<span>Season Avg: <b>'+_nbaEsc(avgStr)+'</b></span>');
+        stats.push('<span>Edge vs Price: <b style="color:'+(eNum>=0?'#4ade80':'#fbbf24')+'">'+(eNum>=0?'+':'')+eNum.toFixed(1)+'%</b></span>');
+      }else{
+        var mp=x.model_probability==null?null:Number(x.model_probability)*100;
+        var imp=x.implied_probability==null?null:Number(x.implied_probability)*100;
+        var noEdge=x.edge==null, eVal=noEdge?null:Number(x.edge)*100;
+        var mpClr=(isSafe&&x.exact_app)?'#fbbf24':accent;
+        if(mp!=null)stats.push('<span>'+_nbaEsc(probLbl)+': <b style="color:'+mpClr+'">'+mp.toFixed(1)+'%</b></span>');
+        if(imp!=null)stats.push('<span>Implied: <b>'+imp.toFixed(1)+'%</b></span>');
+        if(eVal!=null)stats.push('<span>'+_nbaEsc(edgeLbl)+': <b style="color:'+(eVal>=0?'#4ade80':'#f87171')+'">'+(eVal>=0?'+':'')+eVal.toFixed(1)+'%</b></span>');
+        if(x.season_hits!=null&&x.season_games){
+          var sr=Math.round((Number(x.season_hits)/Number(x.season_games))*100);
+          stats.push('<span>Season: <b style="color:#e2e8f0">'+_nbaEsc(String(x.season_hits))+'/'+_nbaEsc(String(x.season_games))+' ('+sr+'%)</b></span>');
+        }else if(x.season_rate!=null){
+          stats.push('<span>Season: <b style="color:#e2e8f0">'+Math.round(Number(x.season_rate)*100)+'%</b></span>');
+        }
+        if(isSafe&&x.games){
+          var moved=x.base_line!=null&&Number(x.base_line)!==Number(x.line);
+          stats.push('<span>At Line: <b>'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+'</b>'+(moved?' (from '+_nbaEsc(String(x.base_line))+')':'')+'</span>');
+        }
+        if(isDD){
+          stats.push('<span>'+_nbaEsc(x.venue==='HOME'?'Home':'Away')+': <b style="color:#facc15">'+_nbaEsc(String(x.dd_venue_hits))+'/'+_nbaEsc(String(x.dd_venue_total))+'</b></span>');
+          stats.push('<span>vs '+_nbaEsc(String(x.opp||'OPP').toUpperCase())+': <b style="color:#facc15">'+_nbaEsc(String(x.dd_opp_hits))+'/'+_nbaEsc(String(x.dd_opp_total))+'</b></span>');
+        }
+        if(x.recent_average!=null){
+          stats.push('<span>Avg: <b>'+Number(x.recent_average).toFixed(1)+'</b></span>');
+        }
+        if(x.true_prob_fav&&x.def_rank!=null){
+          stats.push('<span>Opp Def: <b style="color:#2dd4bf">#'+_nbaEsc(String(x.def_rank))+'/'+_nbaEsc(String(x.def_teams))+'</b></span>');
+        }
+      }
+      var subTxt=(mode!=='season_consistency'&&x.true_pct!=null)?_nbaTpBreak(x):'';
+      var subHtml=subTxt?'<div style="margin-top:4px;font-size:.7rem;color:#64748b">'+_nbaEsc(subTxt)+'</div>':'';
+      return '<div tabindex="0" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();nbaCoachDetail('+i+')}" style="cursor:pointer;border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_nbaEsc(x.player)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_nbaEsc(x.team||'NBA')+oppPart+')</span>'+bdg+badges+'</div>'
+        +'<div style="font-weight:800;color:'+playClr+'">'+playTxt+' &middot; '+_nbaEsc(oddsStr)+(bookTxt?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
+        +'</div>'
+        +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'+stats.join('')+'</div>'
+        +subHtml+'</div>';
     }).join('');
-    var summary='<div style="margin-top:11px;color:#e5e7eb;font-size:.76rem;line-height:1.5">'+_nbaEsc(d.message||(isSafe
+    var summary=mode==='season_consistency'
+      ?'<div class="nba-coach-summary">Players clearing one specific OVER line in <b>70%+ of their games this full season</b> (10+ games), priced <b>-200 or better</b> (standard + alternate lines, 1 best category per player). Tracked automatically before tipoff in Edge Coach Record.</div>'
+      :'<div style="margin-top:11px;color:#e5e7eb;font-size:.76rem;line-height:1.5">'+_nbaEsc(d.message||(isSafe
       ?('I found '+__nbaCoachRows.length+' players who hit the book line 80%+ against today’s opponent at this venue, then moved each to the safer line with the best hit rate. Ranked by True Prob.')
       :(isSo?('I found '+__nbaCoachRows.length+' backups whose regular starter (24+ MPG) is Out or Doubtful today ('+(mode==='starter_out_over'?'Top 10 Over':mode==='starter_out_under'?'Top 10 Under':'Top 10')+'). Each shows his best '+(mode==='starter_out_over'?'OVER':mode==='starter_out_under'?'UNDER':'side')+' at the book line, '+(mode==='starter_out_under'?'no Blocks or Steals, any odds':'any market or odds')+', ranked by True Prob, with no edge filter.')
       :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+(isBo||isSit?'':isDd?' DD Prob = (double-double rate in his last 5 home/away games + rate in his last 5 vs today’s opponent) ÷ 2.':' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2; under 4 meetings the season rate counts more, no meetings = season rate only.')+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
-    if(mode==='season_consistency'){
-      var scCards=__nbaCoachRows.map(function(p,i){
-        var oddsNum=Number(String(p.odds||'').replace('+',''));
-        var oddsStr=isFinite(oddsNum)?(oddsNum>0?'+'+oddsNum:String(oddsNum)):String(p.odds||'--');
-        var bdg=p.alternate?'<span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-size:.68rem;font-weight:800;margin-left:6px">ALT</span>':'<span style="background:#0f766e;color:#fff;padding:1px 6px;border-radius:4px;font-size:.68rem;font-weight:800;margin-left:6px">STD</span>';
-        var sPct=p.season_rate!=null?(Number(p.season_rate)*100).toFixed(1):(Number(p.model_probability||0)*100).toFixed(1);
-        var edgeNum=Number(p.coach_edge!=null?p.coach_edge:(Number(p.edge||0)*100));
-        var edgeStr=(edgeNum>=0?'+':'')+edgeNum.toFixed(1)+'%';
-        var avgStr=p.recent_average!=null?Number(p.recent_average).toFixed(1):'--';
-        var oppPart=p.opp?(' vs '+_nbaEsc(p.opp)):'';
-        return '<div onclick="nbaCoachDetail('+i+')" style="cursor:pointer;border-left:3px solid #10b981;padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
-          +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-          +'<div><b style="color:#f8fafc">#'+(i+1)+' '+_nbaEsc(p.player)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_nbaEsc(p.team||'--')+oppPart+')</span>'+bdg+'</div>'
-          +'<div style="font-weight:800;color:#34d399">OVER '+_nbaEsc(String(p.line))+' '+_nbaEsc(p.category||p.stat)+' &middot; '+_nbaEsc(oddsStr)+' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+_nbaEsc(p.book||p.source||'')+'</span></div>'
-          +'</div>'
-          +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'
-          +'<span>Season: <b style="color:#10b981">'+_nbaEsc(String(p.season_hits||0))+'/'+_nbaEsc(String(p.season_games||0))+' ('+_nbaEsc(sPct)+'%)</b></span>'
-          +'<span>L10: <b>'+_nbaEsc(String(p.l10_hits||0))+'/'+_nbaEsc(String(p.l10_games||0))+'</b></span>'
-          +'<span>Season Avg: <b>'+_nbaEsc(avgStr)+'</b></span>'
-          +'<span>Edge vs Price: <b style="color:'+(edgeNum>=0?'#4ade80':'#fbbf24')+'">'+_nbaEsc(edgeStr)+'</b></span>'
-          +'</div></div>';
-      }).join('');
-      var scSummary='<div class="nba-coach-summary">Players clearing one specific OVER line in <b>70%+ of their games this full season</b> (10+ games), priced <b>-200 or better</b> (standard + alternate lines, 1 best category per player). Tracked automatically before tipoff in Edge Coach Record.</div>';
-      box.innerHTML=questionHtml+scSummary+scCards;
-    }else{
-      box.innerHTML=questionHtml+summary+'<div class="nba-coach-table-wrap"><table class="nba-coach-table"><thead><tr><th>#</th><th>Player</th><th>Play</th><th>Odds</th><th>'+(isBo?'Blowout Prob':(isDd?'DD Prob':(mode==='b2b_under'||mode==='rest_over'?'Rest Prob':(mode==='shootout_over'||mode==='grinder_under'?'Pace Prob':(mode==='usage_spike_over'?'Spike Prob':'True Prob')))))+'</th><th>Implied</th><th>'+(isTpf?'Gap':(isSafe||isSo||isDd||isBo||isSit?'Edge':'Coach Edge'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
-    }
+    box.innerHTML=questionHtml+summary+cards;
     box.style.display='block';
    }catch(e){
      var text=e&&e.name==='AbortError'?'Coach Edge timed out while warming archived data.':(e.message||'Coach Edge unavailable.');
