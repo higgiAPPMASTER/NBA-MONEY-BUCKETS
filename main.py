@@ -9449,6 +9449,7 @@ NBA_COACH_HTML = r"""
 .nba-coach-table td{padding:9px;border-top:1px solid #222;color:#e5e7eb;vertical-align:top}
 .nba-coach-table tbody tr{cursor:pointer}
 .nba-coach-table tbody tr:hover{background:rgba(245,158,11,.06)}
+#nba-coach .ncx-grid[hidden],#nba-coach .ncx-rows[hidden]{display:none!important}
 #nba-coach .ncx-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 @media(max-width:780px){#nba-coach .ncx-rows{grid-template-columns:1fr}}
 #nba-coach .ncx-prow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#101828;border:1px solid #1e293b;border-left:3px solid var(--c,#38bdf8);border-radius:11px;padding:10px 13px}
