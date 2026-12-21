@@ -12542,7 +12542,11 @@ async def nba_coach_edge(request: Request):
             from fastapi import HTTPException
             raise HTTPException(status_code=404, detail="No saved NBA run for this date yet. Run picks once for this date; after that Coach reads the saved run.")
         std_rows = (board.get("props_picks") or []) + (board.get("props_nopick") or [])
-        alt_rows = await asyncio.to_thread(_nba_coach_alternates, ds)
+        if ds >= _nba_today().isoformat():
+            alt_doc = await _nba_ensure_live_alternates(ds)
+        else:
+            alt_doc = _cache_get("nba_alternates", ds, ignore_ttl=True)
+        alt_rows = (alt_doc.get("props") if isinstance(alt_doc, dict) else None) or []
         stat_f = str(body.get("stat") or "").upper() or None
         rows = _nba_coach_season_consistency_rows(std_rows, alt_rows,
                                                   min(10, int(body.get("count", 10) or 10)),
