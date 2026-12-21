@@ -20966,7 +20966,7 @@ function fallback(i){
   if(i.r&&i.r!=='PENDING')rows.push(['Result',i.r+(i.a!=null?' (actual '+i.a+')':'')]);
   var ov=document.createElement('div');ov.id='mpaPlOv';
   ov.onclick=function(ev){if(ev.target===ov)closeFb();};
-  ov.innerHTML='<div class="box"><div class="hd"><div><b>'+e(i.n)+'</b><small>'+e(i.t)+(i.o?' vs '+e(i.o):'')+'</small></div><button type="button" class="x" onclick="mpaPlClose()">&times;</button></div>'
+  ov.innerHTML='<div class="box"><div class="hd"><div><b>'+e(i.n)+'</b><small>'+e(i.t)+(i.o?' vs '+e(i.o):'')+'</small></div><button type="button" class="x" style="width:auto;height:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" onclick="mpaPlClose()" aria-label="Close">&#10005; Close</button></div>'
     +'<div class="bd">'+rows.map(function(r){return '<div class="rw"><span>'+e(r[0])+'</span><b>'+e(r[1])+'</b></div>';}).join('')
     +'<div class="nt">This player is not on the board currently loaded in the app. Load or run that date to open the full player card.</div></div></div>';
   document.body.appendChild(ov);
@@ -21127,7 +21127,7 @@ window.mpaPlOpen=function(i){
         // Still not in today's saved board — show clean fallback notice
         var ov=document.createElement('div');ov.id='mpaPlOv';
         ov.onclick=function(e){if(e.target===ov)ov.remove();};
-        ov.innerHTML='<div class="box"><div class="hd"><div><b>'+String(i.n||'').replace(/[<>&"]/g,'')+'</b></div><button type="button" class="x" onclick="var e=document.getElementById(&quot;mpaPlOv&quot;);if(e)e.remove();">&times;</button></div><div class="bd"><div class="nt">No saved game-day profile found for this player on the selected date. Load that date to view the full player card.</div></div></div>';
+        ov.innerHTML='<div class="box"><div class="hd"><div><b>'+String(i.n||'').replace(/[<>&"]/g,'')+'</b></div><button type="button" class="x" style="width:auto;height:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" onclick="var e=document.getElementById(&quot;mpaPlOv&quot;);if(e)e.remove();" aria-label="Close">&#10005; Close</button></div><div class="bd"><div class="nt">No saved game-day profile found for this player on the selected date. Load that date to view the full player card.</div></div></div>';
         document.body.appendChild(ov);
       }
     })
@@ -24113,7 +24113,7 @@ _DMP_UI = r"""
       <span id="dmpTitle">&#128203; Daily Master Plan (NBA)</span>
       <button type="button" class="t3-tab" id="dmpGetResultsBtn" onclick="dmpGetResults()">Get Results</button>
       <button type="button" class="t3-tab" onclick="dmpRefresh()">Refresh</button>
-      <button type="button" class="t3-x" onclick="closeDailyMasterPlan()" aria-label="Close">&times;</button>
+      <button type="button" class="t3-x mpa-close-btn" style="margin-left:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" onclick="closeDailyMasterPlan()" aria-label="Close">&#10005; Close</button>
     </div>
     <div class="t3-tabs" role="tablist" style="flex-wrap:wrap;gap:6px">
       <button type="button" class="t3-tab on" id="dmpMode1" role="tab" onclick="dmpSetMode('1')">Start at #1 (Plays #1&ndash;#4)</button>
@@ -25092,7 +25092,7 @@ _SLG_UI = """
       <span id="slgTitle">&#128269; Sportsbook Line Gaps (NBA Canada)</span>
       <button type="button" class="t3-tab" id="slgGetResBtn" onclick="slgGetResults()">Get Results</button>
       <button type="button" class="t3-tab" onclick="slgRefresh()">Refresh</button>
-      <button type="button" class="t3-x" onclick="closeSportsbookGaps()" aria-label="Close">&times;</button>
+      <button type="button" class="t3-x mpa-close-btn" style="margin-left:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" onclick="closeSportsbookGaps()" aria-label="Close">&#10005; Close</button>
     </div>
     <div class="slg-bar">
       <button type="button" class="slg-btn on" id="slgTabToday" onclick="slgTab('today')">Best Book Top 3 (1-5 Legs)</button>
