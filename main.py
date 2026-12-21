@@ -6836,7 +6836,7 @@ function _nbaOvClose(){
     <label>Date</label>
     <input type="date" id="datePicker" value="__TODAY__" min="__TODAY__" max="__TOMORROW__">
   </div>
-  <div style="text-align:center"><button class="btn btn-run" id="getBtn" onclick="getPicks()">🎯 Get Picks</button><button class="btn btn-run admin-only" id="runBtn" onclick="runPicks()" style="margin-left:10px">Run Picks</button><button class="btn btn-force admin-only" id="forceBtn" onclick="runPicks(true)" style="margin-left:10px" title="Bypass cache and rebuild today's picks from scratch">Force Refresh</button></div>
+  <div style="text-align:center"><button class="btn btn-run" id="getBtn" onclick="getPicks()">🎯 Get Picks</button><button class="btn btn-run admin-only" id="runBtn" onclick="runPicks()" style="margin-left:10px">Run Picks</button><button class="btn btn-run" id="nbaLivePlaysBtn" onclick="askNbaLivePlays()" style="margin-left:8px;background:linear-gradient(135deg,#059669,#0284c7)" title="Scan currently live NBA games for the strongest live Over/Under edges">&#9889; Gather Best Live Plays Now</button><button class="btn btn-force admin-only" id="forceBtn" onclick="runPicks(true)" style="margin-left:10px" title="Bypass cache and rebuild today's picks from scratch">Force Refresh</button></div>
 </div>
 <div class="card" id="parlayCard" style="text-align:center;max-width:600px;margin:0 auto 20px">
   <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff;margin-bottom:6px">🎰 Auto Parlay Builder <span style="font-size:.7rem;color:#777;font-family:sans-serif">admin only</span></h2>
@@ -9587,6 +9587,7 @@ NBA_COACH_HTML = r"""
     </div>
 
     <div class="ncx-grid ncx-rows" data-ncx-panel="specials" hidden>
+      <div class="ncx-prow" style="--c:#06b6d4"><div class="ncx-prow-info"><b>&#9889; Gather Best Live Plays Now</b><small>Live NBA box scores + fresh in-game odds · 100% isolated</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="askNbaLivePlays()">Live Now</button></div></div>
       <div class="ncx-prow" style="--c:#10b981"><div class="ncx-prow-info"><b>&#127919; Season Consistency 70%+ · Top 10</b><small>70%+ full-season Overs · -200 max · 1 per player</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('season_consistency')">Top 10</button></div></div>
       <div class="ncx-prow" style="--c:#fbbf24"><div class="ncx-prow-info"><b>&#11088; Star Players · Top 10</b><small>Top scorers ranked by True Prob</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="nbaCoachPreset('star_players')">All</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('star_players_over')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('star_players_under')">Unders</button></div></div>
       <div class="ncx-prow" style="--c:#22c55e"><div class="ncx-prow-info"><b>&#128165; Blowout Plays · Top 10</b><small>Projected blowout minutes swing</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="nbaCoachPreset('blowout_over')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="nbaCoachPreset('blowout_under')">Unders</button></div></div>
@@ -10276,6 +10277,66 @@ async function nbaCoachSearch(forceMode,presetQuery){
      if(retry) retry.addEventListener('click',function(){nbaCoachSearch(mode,q);});
      box.style.display='block';
    }finally{if(timer)clearTimeout(timer);}
+}
+var _nbaLiveRowsAll=[],_nbaLiveSide='ALL',_nbaLiveMeta={};
+function renderNbaLivePlays(side){
+  _nbaLiveSide=side||'ALL';
+  var box=document.getElementById('nbaCoachResults'),msg=document.getElementById('nbaCoachMsg');
+  if(msg)msg.textContent='';
+  if(!box)return;
+  box.style.display='block';
+  var list=_nbaLiveSide==='ALL'?_nbaLiveRowsAll.slice(0,10):_nbaLiveRowsAll.filter(function(p){return p.side===_nbaLiveSide;}).slice(0,10);
+  var tabs=[['ALL','All Top 10'],['OVER','Overs'],['UNDER','Unders']];
+  var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 10px">'+tabs.map(function(it){
+    var on=_nbaLiveSide===it[0];
+    return '<button type="button" onclick="renderNbaLivePlays(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#cbd5e1')+'">'+it[1]+'</button>';
+  }).join('')+'<button type="button" onclick="askNbaLivePlays()" style="margin-left:auto;padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid #10b981;background:#064e3b;color:#6ee7b7">&#8635; Refresh Live Now</button></div>';
+  var gCount=Number(_nbaLiveMeta.liveGames||0);
+  var html='<div class="nba-coach-question">&#9889; Best Live NBA Plays Now ('+gCount+' live game'+(gCount===1?'':'s')+')</div>'
+    +'<div style="margin-top:8px;color:#cbd5e1;font-size:.78rem;line-height:1.5">Combines live NBA box scores (current stat, quarter/clock, live minutes), your app&#39;s pregame True Prob, and fresh live in-game odds. <b>100% isolated</b> — never modifies pregame picks or records.</div>'+bar;
+  if(!list.length){
+    html+='<div style="margin-top:10px;color:#94a3b8;font-size:.82rem">'+_nbaEsc(_nbaLiveMeta.message||'No qualifying live NBA plays right now (check during a live game or halftime).')+'</div>';
+  }else{
+    html+=list.map(function(p,i){
+      var isUnder=p.side==='UNDER',accent=isUnder?'#f87171':'#10b981',playClr=isUnder?'#f87171':'#34d399';
+      var oddsStr=p.odds!=null?(Number(p.odds)>0?'+'+p.odds:String(p.odds)):'--';
+      var tagBg=p.spotTag==='Buy the Dip'?'#7c2d12':(p.spotTag==='Almost There'?'#064e3b':(p.spotTag==='Pace Fade'?'#1e3a8a':'#312e81'));
+      var tagFg=p.spotTag==='Buy the Dip'?'#fdba74':(p.spotTag==='Almost There'?'#6ee7b7':(p.spotTag==='Pace Fade'?'#93c5fd':'#c7d2fe'));
+      return '<div style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_nbaEsc(p.player)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_nbaEsc(p.team)+' vs '+_nbaEsc(p.opponent)+' &middot; '+_nbaEsc(p.clock||'')+' &middot; '+_nbaEsc(p.score||'')+')</span><span style="background:'+tagBg+';color:'+tagFg+';padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">'+_nbaEsc(p.spotTag||'Live Edge')+'</span></div>'
+        +'<div style="font-weight:800;color:'+playClr+'">'+_nbaEsc(p.side)+' '+_nbaEsc(String(p.line))+' '+_nbaEsc(p.market)+' &middot; '+_nbaEsc(oddsStr)+(p.book?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+_nbaEsc(p.book)+'</span>':'')+'</div>'
+        +'</div>'
+        +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'
+        +'<span>Now: <b style="color:#38bdf8">'+_nbaEsc(String(p.current))+' / '+_nbaEsc(String(p.line))+'</b>'+(p.mins!=null?' ('+_nbaEsc(String(p.mins))+' min)':'')+'</span>'
+        +'<span>Pregame Prob: <b>'+_nbaEsc(String(p.pregameProb))+'%</b></span>'
+        +'<span>Live Prob: <b style="color:'+accent+'">'+_nbaEsc(String(p.liveProb))+'%</b></span>'
+        +'<span>Live Implied: <b>'+_nbaEsc(String(p.implied))+'%</b></span>'
+        +'<span>Live Edge: <b style="color:#4ade80">+'+_nbaEsc(String(p.liveEdge))+'%</b></span>'
+        +'</div></div>';
+    }).join('');
+  }
+  box.innerHTML=html;
+  try{box.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}
+}
+async function askNbaLivePlays(){
+  var btn=document.getElementById('nbaLivePlaysBtn'),box=document.getElementById('nbaCoachResults'),msg=document.getElementById('nbaCoachMsg');
+  if(btn){btn.disabled=true;btn.textContent='⚡ Scanning Live NBA…';}
+  if(msg)msg.textContent='';
+  if(box){box.style.display='block';box.innerHTML='<div style="padding:12px;color:#cbd5e1;font-size:.84rem">&#9889; Fetching live NBA box scores &amp; fresh in-game prop odds&#8230;</div>';try{box.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}}
+  try{
+    var tok=localStorage.getItem('__mpa_token')||'',dp=document.getElementById('datePicker'),ds=(dp&&dp.value)||'__TODAY__';
+    var res=await fetch('/api/nba/live-plays?date_str='+encodeURIComponent(ds)+'&_tok='+encodeURIComponent(tok),{cache:'no-store'});
+    var data=await res.json();
+    if(!res.ok||data.error)throw new Error((data&&(data.detail||data.error))||('HTTP '+res.status));
+    _nbaLiveRowsAll=Array.isArray(data.plays)?data.plays:[];
+    _nbaLiveMeta={liveGames:data.liveGames||0,message:data.message||''};
+    renderNbaLivePlays('ALL');
+  }catch(e){
+    if(box){box.innerHTML='<div style="padding:12px;color:#f87171">'+_nbaEsc((e&&e.message)||String(e))+'</div>';box.style.display='block';}
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='⚡ Gather Best Live Plays Now';}
+  }
 }
 function openNbaCoachTrack(){
  var panel=_nbaOvOpen('nbaCoachTrackPanel');if(!panel)return;
@@ -12513,6 +12574,280 @@ def _nba_coach_sit_message(kind, rows):
         return msgs.get(kind, f"No qualifying {lbl} plays on this slate.")
     return (f"{lbl} Top {len(rows)}: isolated Edge Coach category (does not alter any other board). "
             f"Genuine standard line and price (-700 or longer), one play per player, no edge filter.")
+
+def _nba_live_norm_sf(x: float) -> float:
+    return 0.5 * math.erfc(x / math.sqrt(2.0))
+
+
+def _nba_live_poisson_ge(lam: float, k: int) -> float:
+    if k <= 0:
+        return 1.0
+    if lam <= 0:
+        return 0.0
+    term = math.exp(-lam)
+    cdf = term
+    for i in range(1, k):
+        term *= lam / i
+        cdf += term
+    return max(0.0, min(1.0, 1.0 - cdf))
+
+
+def _nba_live_rem_minutes(period: int, clock_str: str, status_detail: str) -> float:
+    sd = str(status_detail or "").lower()
+    if "halftime" in sd:
+        return 24.0
+    try:
+        p = int(period or 1)
+    except (TypeError, ValueError):
+        p = 1
+    if p > 4:
+        return 3.0
+    rem_q = 12.0
+    try:
+        parts = str(clock_str or "12:00").split(":")
+        if len(parts) == 2:
+            rem_q = int(parts[0]) + float(parts[1]) / 60.0
+        elif "." in str(clock_str):
+            rem_q = float(clock_str) / 60.0
+    except Exception:
+        pass
+    return max(0.0, (4 - p) * 12.0 + rem_q)
+
+
+@app.get("/api/nba/live-plays")
+async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = ""):
+    """On-demand Live In-Game NBA Plays: combines ESPN live box scores,
+    pregame True Prob, and fresh live Odds API prop lines. 100% isolated."""
+    from fastapi import HTTPException
+    from fastapi.responses import JSONResponse
+    from datetime import timezone
+    if not get_user(request):
+        raise HTTPException(status_code=401, detail="Subscription required — please log in via moneypicksarena.com")
+    ds = (date_str or _nba_today().isoformat())[:10]
+    api_key = os.environ.get("ODDS_API_KEY", "").strip()
+    if not api_key:
+        return JSONResponse({"plays": [], "liveGames": 0, "message": "Odds API key not configured."})
+
+    def _l_norm(x):
+        return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]+", "", str(x or "").lower())).strip()
+
+    live_events_espn = []
+    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
+        try:
+            sb = await c.get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard")
+            if sb.status_code == 200:
+                for ev in (sb.json().get("events") or []):
+                    st = ((ev.get("status") or {}).get("type") or {}).get("state") or ""
+                    if str(st).lower() == "in":
+                        live_events_espn.append(ev)
+        except Exception as exc:
+            return JSONResponse({"plays": [], "liveGames": 0, "message": f"Could not reach ESPN live scoreboard: {exc}"})
+
+        if not live_events_espn:
+            return JSONResponse({"plays": [], "liveGames": 0,
+                                 "message": "No NBA games are currently live right now. Press this button during a live game or halftime."})
+
+        # Load today's pregame board (read-only)
+        board = await asyncio.to_thread(_nba_coach_board, ds)
+        pregame_map = {}
+        if isinstance(board, dict):
+            for r in ((board.get("props_picks") or []) + (board.get("props_nopick") or [])):
+                if not isinstance(r, dict):
+                    continue
+                nm = _l_norm(r.get("player") or r.get("name"))
+                sk = str(r.get("stat") or r.get("stat_key") or "").upper()
+                if not nm or not sk:
+                    continue
+                sv = _nba_tp_nums(r.get("season_vals"))
+                s_avg = (sum(sv) / len(sv)) if sv else _nba_season_avg(r.get("recent_glog"))
+                ln_pg = r.get("dk_line") if r.get("dk_line") is not None else r.get("line")
+                for sd in ("OVER", "UNDER"):
+                    tp = _nba_true_prob(r, sd, ln_pg) if ln_pg is not None else None
+                    prob = float(tp["prob"]) * 100.0 if (tp and tp.get("prob") is not None) else 55.0
+                    pregame_map.setdefault((nm, sk, sd), {"prob": prob, "avg": s_avg, "mpg": r.get("mpg")})
+
+        # Fetch live ESPN box scores concurrently
+        box_resps = await asyncio.gather(*[
+            c.get(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event={ev['id']}")
+            for ev in live_events_espn if ev.get("id")
+        ], return_exceptions=True)
+
+        live_stats = {}
+        for ev, br in zip(live_events_espn, box_resps):
+            if isinstance(br, Exception) or br.status_code != 200:
+                continue
+            bx = br.json() or {}
+            st_obj = ev.get("status") or {}
+            period = st_obj.get("period") or 1
+            disp_clk = st_obj.get("displayClock") or "12:00"
+            short_det = ((st_obj.get("type") or {}).get("shortDetail") or f"Q{period} {disp_clk}")
+            rem_min = _nba_live_rem_minutes(period, disp_clk, short_det)
+            if rem_min < 3.0:
+                continue
+            comp = (ev.get("competitions") or [{}])[0]
+            comps = comp.get("competitors") or []
+            ht = at = ""
+            hs = as_ = "0"
+            for cm in comps:
+                ab = str((cm.get("team") or {}).get("abbreviation") or "").upper()
+                if cm.get("homeAway") == "home":
+                    ht, hs = ab, str(cm.get("score") or "0")
+                else:
+                    at, as_ = ab, str(cm.get("score") or "0")
+            score_lbl = f"{at} {as_}-{hs} {ht}"
+            for tm_blk in ((bx.get("boxscore") or {}).get("players") or []):
+                tm_ab = str((tm_blk.get("team") or {}).get("abbreviation") or "").upper()
+                opp_ab = at if tm_ab == ht else ht
+                for st_grp in (tm_blk.get("statistics") or []):
+                    labels = [str(x).upper() for x in (st_grp.get("labels") or [])]
+                    idx = {lbl: i for i, lbl in enumerate(labels)}
+                    for ath in (st_grp.get("athletes") or []):
+                        nm_raw = ((ath.get("athlete") or {}).get("displayName") or "")
+                        vals = ath.get("stats") or []
+                        if not nm_raw or not vals:
+                            continue
+                        def _g(k):
+                            j = idx.get(k)
+                            if j is None or j >= len(vals):
+                                return 0.0
+                            raw_v = str(vals[j]).split("-")[0]
+                            try:
+                                return float(raw_v)
+                            except ValueError:
+                                return 0.0
+                        mins = _g("MIN")
+                        if mins <= 0.1:
+                            continue
+                        pts, reb, ast = _g("PTS"), _g("REB"), _g("AST")
+                        t3 = _g("3PT")
+                        stl, blk = _g("STL"), _g("BLK")
+                        live_stats[_l_norm(nm_raw)] = {
+                            "name": nm_raw, "team": tm_ab, "opp": opp_ab,
+                            "clock": short_det, "score": score_lbl, "rem_min": rem_min,
+                            "mins": int(round(mins)),
+                            "PTS": pts, "REB": reb, "AST": ast, "3PM": t3,
+                            "STL": stl, "BLK": blk,
+                            "PRA": pts + reb + ast, "PR": pts + reb,
+                            "PA": pts + ast, "RA": reb + ast,
+                        }
+
+        if not live_stats:
+            return JSONResponse({"plays": [], "liveGames": len(live_events_espn),
+                                 "message": "Live NBA game(s) are under 3 minutes remaining or box scores are not populated yet."})
+
+        # Fetch fresh LIVE Odds API prop odds ONLY for live NBA events
+        ev_r = await c.get("https://api.the-odds-api.com/v4/sports/basketball_nba/events",
+                           params={"apiKey": api_key, "dateFormat": "iso"})
+        live_odds_evs = []
+        if ev_r.status_code == 200:
+            now_utc = datetime.now(timezone.utc)
+            for ev in (ev_r.json() or []):
+                try:
+                    dt = datetime.fromisoformat(str(ev.get("commence_time") or "").replace("Z", "+00:00"))
+                except Exception:
+                    continue
+                if dt <= now_utc and (now_utc - dt).total_seconds() < 5 * 3600:
+                    live_odds_evs.append(ev)
+
+        odds_resps = await asyncio.gather(*[
+            c.get(f"https://api.the-odds-api.com/v4/sports/basketball_nba/events/{ev['id']}/odds",
+                  params={"apiKey": api_key, "regions": "us,us2,ca",
+                          "markets": "player_points,player_rebounds,player_assists,player_threes,player_points_rebounds_assists,player_points_rebounds,player_points_assists,player_rebounds_assists,player_steals,player_blocks",
+                          "oddsFormat": "american"})
+            for ev in live_odds_evs
+        ], return_exceptions=True)
+
+    _mkt_map = {
+        "player_points": ("PTS", "Points", False),
+        "player_rebounds": ("REB", "Rebounds", True),
+        "player_assists": ("AST", "Assists", True),
+        "player_threes": ("3PM", "3-Pointers", True),
+        "player_points_rebounds_assists": ("PRA", "Pts+Reb+Ast", False),
+        "player_points_rebounds": ("PR", "Pts+Reb", False),
+        "player_points_assists": ("PA", "Pts+Ast", False),
+        "player_rebounds_assists": ("RA", "Reb+Ast", True),
+        "player_steals": ("STL", "Steals", True),
+        "player_blocks": ("BLK", "Blocks", True),
+    }
+    best_per_player = {}
+    for orsp in odds_resps:
+        if isinstance(orsp, Exception) or orsp.status_code != 200:
+            continue
+        ev_data = orsp.json() or {}
+        for bm in (ev_data.get("bookmakers") or []):
+            btitle = bm.get("title") or bm.get("key") or ""
+            for mkt in (bm.get("markets") or []):
+                mkey = mkt.get("key") or ""
+                if mkey not in _mkt_map:
+                    continue
+                skey, mlbl, is_disc = _mkt_map[mkey]
+                for oc in (mkt.get("outcomes") or []):
+                    sd = str(oc.get("name") or "").upper()
+                    if sd not in ("OVER", "UNDER"):
+                        continue
+                    pname = oc.get("description") or ""
+                    try:
+                        ln = float(oc.get("point"))
+                        odds_i = int(round(float(oc.get("price"))))
+                    except (TypeError, ValueError):
+                        continue
+                    if odds_i < -350 or odds_i > 400:
+                        continue
+                    nm = _l_norm(pname)
+                    ls = live_stats.get(nm)
+                    if not ls or skey not in ls:
+                        continue
+                    cur = float(ls[skey])
+                    if cur > ln:
+                        continue
+                    pg = pregame_map.get((nm, skey, sd)) or pregame_map.get((nm, skey, "OVER" if sd == "UNDER" else "UNDER"))
+                    rem_frac = max(0.05, min(0.95, ls["rem_min"] / 48.0))
+                    elapsed_frac = max(0.05, 1.0 - rem_frac)
+                    mu = float(pg["avg"]) if (pg and pg.get("avg") and pg["avg"] > 0) else max(1.0, ln * 0.96)
+                    exp_mpg = float(pg["mpg"]) if (pg and pg.get("mpg") and float(pg["mpg"]) > 5) else 28.0
+                    usage = max(0.75, min(1.25, ls["mins"] / max(2.0, exp_mpg * elapsed_frac)))
+                    exp_rem = max(0.1, mu * rem_frac * usage)
+                    if is_disc:
+                        need = int(math.floor(ln)) + 1 - int(round(cur))
+                        p_over = _nba_live_poisson_ge(exp_rem, need)
+                    else:
+                        need_f = (ln + 0.5) - cur
+                        sigma = max(1.8, math.sqrt(exp_rem * 1.45))
+                        p_over = _nba_live_norm_sf((need_f - exp_rem) / sigma)
+                    raw_live_p = (p_over if sd == "OVER" else (1.0 - p_over)) * 100.0
+                    pg_prob = float(pg["prob"]) if pg else 55.0
+                    live_prob = round(max(5.0, min(95.0, 0.75 * raw_live_p + 0.25 * pg_prob)), 1)
+                    imp = round(((-odds_i / (-odds_i + 100.0)) if odds_i < 0 else (100.0 / (odds_i + 100.0))) * 100.0, 1)
+                    edge = round(live_prob - imp, 1)
+                    if edge <= 0:
+                        continue
+                    if sd == "OVER" and pg_prob >= 70.0 and cur <= ln * 0.45 and odds_i >= -150:
+                        spot = "Buy the Dip"
+                    elif sd == "OVER" and cur >= ln * 0.5 and rem_frac >= 0.25:
+                        spot = "Almost There"
+                    elif sd == "UNDER" and cur <= ln * 0.45 * elapsed_frac:
+                        spot = "Pace Fade"
+                    else:
+                        spot = "Live Edge"
+                    row = {
+                        "player": pname, "team": ls["team"], "opponent": ls["opp"],
+                        "clock": ls["clock"], "score": ls["score"], "mins": ls["mins"],
+                        "market": mlbl, "side": sd, "line": ln, "odds": odds_i, "book": btitle,
+                        "current": int(cur) if cur.is_integer() else round(cur, 1),
+                        "pregameProb": round(pg_prob, 1), "liveProb": live_prob,
+                        "implied": imp, "liveEdge": edge, "spotTag": spot,
+                    }
+                    prev = best_per_player.get(nm)
+                    if prev is None or (row["liveEdge"], row["liveProb"]) > (prev["liveEdge"], prev["liveProb"]):
+                        best_per_player[nm] = row
+
+    ranked = sorted(best_per_player.values(), key=lambda x: (x["liveEdge"], x["liveProb"]), reverse=True)
+    return JSONResponse({
+        "plays": ranked[:20],
+        "liveGames": len(live_events_espn),
+        "message": "" if ranked else f"Checked {len(live_events_espn)} live NBA game(s) — no positive live-edge props posted right now.",
+    })
+
 
 @app.post("/api/nba/coach-edge")
 async def nba_coach_edge(request: Request):
