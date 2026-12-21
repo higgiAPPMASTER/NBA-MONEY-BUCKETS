@@ -17870,6 +17870,8 @@ _EA_UI = r"""
 .ea-body{padding:14px 18px 22px}
 .ea-note{color:#94a3b8;font-size:.82rem;margin:0 0 12px;line-height:1.45}
 .ea-card{background:#111827;border:1px solid #1f2a44;border-radius:10px;padding:11px 13px;margin-bottom:10px}
+.ea-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
+.ea-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;color:#e2e8f0;display:flex;justify-content:space-between;gap:8px}
 .ea-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .ea-tag{font-size:.75rem;color:#fbbf24;font-weight:700}
 .ea-kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
@@ -17938,13 +17940,15 @@ function paint(){
       +'<div class="ea-kpi"><span>ROI</span><b class="'+nc+'">'+(dec?((d.roi>0?'+':'')+d.roi+'%'):'—')+'</b></div></div>';
     if(!(d.days||[]).length){body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center">No saved pregame plays yet. Open Today&#39;s Plays on a game day to start tracking.</div>';return;}
     (d.days||[]).forEach(function(day){
-      h+='<div style="font-weight:800;color:#93c5fd;margin:10px 0 6px;font-size:.86rem">'+esc(day.date)+'</div>';
+      var dw=0,dl=0,dn=0;(day.tickets||[]).forEach(function(t){if(t.result==='WIN')dw++;else if(t.result==='LOSS')dl++;if(t.net!=null)dn+=Number(t.net)||0;});
+      h+='<details class="ea-day"><summary><span>'+esc(day.date)+'</span><span>'+dw+'-'+dl+' &middot; <span style="color:'+(dn>=0?'#4ade80':'#f87171')+'">'+money(dn)+'</span></span></summary><div style="padding:6px 10px 8px">';
       (day.tickets||[]).forEach(function(t){
         h+='<div class="ea-card"><div class="ea-hdr"><b>'+esc(t.board||t.section||'Play')+'</b>'
           +'<span class="ea-res ea-'+esc(t.result||'PENDING')+'">'+esc(t.result||'PENDING')+(t.net!=null?' ('+money(t.net)+')':'')+'</span></div>'
           +(t.tag?'<div class="ea-tag" style="margin-bottom:6px">'+esc(t.tag)+'</div>':'')
           +legsTbl(t.legs,true)+'</div>';
       });
+      h+='</div></details>';
     });
     body.innerHTML=h;
   }
@@ -24265,7 +24269,7 @@ _DMP_UI = r"""
     // Day-by-Day Tickets
     _days.forEach(function(day){
       var ds=tally(day.tickets||[],st);
-      h+='<div class="t3-size"><div class="t3-size-h"><b>'+esc(day.date)+(day.dow?' ('+esc(day.dow)+')':'')+'</b><span>'+ds.w+'-'+ds.l+' &middot; <span class="'+cls(ds.net)+'">'+smoney(ds.net)+'</span></span></div>';
+      h+='<details class="t3-day"><summary><span>'+esc(day.date)+(day.dow?' ('+esc(day.dow)+')':'')+'</span><span>'+ds.w+'-'+ds.l+' &middot; <span class="'+cls(ds.net)+'">'+smoney(ds.net)+'</span></span></summary><div style="padding:6px 12px 10px">';
       (day.tickets||[]).forEach(function(t){
         var _ts=dstake(t,st),net=t.result==='WIN'?_ts*((Number(t.dec)||1)-1):(t.result==='LOSS'?-_ts:0);
         h+='<div class="dmp-tkt"><div class="dmp-tkt-h"><b>'+esc(t.name)+' &middot; '+t.legs_n+'-Leg</b>'
@@ -24278,7 +24282,7 @@ _DMP_UI = r"""
         });
         h+='</tbody></table></div>';
       });
-      h+='</div>';
+      h+='</div></details>';
     });
     return h;
   }
@@ -25091,6 +25095,15 @@ _SLG_UI = """
 .slg-btn{background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:8px;padding:6px 12px;font-size:.76rem;font-weight:700;cursor:pointer}
 .slg-btn.on{background:#16a34a;border-color:#22c55e;color:#fff}
 .slg-sec{margin:14px 16px;background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px 14px}
+.slg-day{margin:0 16px 8px;background:#0f172a;border:1px solid #1f2a44;border-radius:10px}
+.slg-day summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:.84rem;color:#e2e8f0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.slg-rtkt{background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.slg-rtkt-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid rgba(30,41,59,.7);font-size:.82rem;color:#f8fafc}
+.slg-rleg{display:grid;grid-template-columns:minmax(130px,1.4fr) minmax(110px,1.1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(30,41,59,.45);font-size:.78rem}
+.slg-rbadge{display:inline-block;font-weight:800;font-size:.66rem;border-radius:6px;padding:2px 7px}
+.slg-rfoot{text-align:right;font-size:.74rem;color:#94a3b8;padding-top:6px}
+.slg-rfoot b{color:#e2e8f0}
+@media(max-width:680px){.slg-rleg{grid-template-columns:1fr auto}}
 .slg-sec-h{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .slg-tcard{background:#090f1c;border:1px solid #1e293b;border-radius:10px;padding:11px 13px;margin-bottom:10px}
 .slg-th{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -25231,12 +25244,31 @@ _SLG_UI = """
     }
     h+='</div>';
     (r.days||[]).forEach(function(dy){
-      h+='<div class="slg-sec"><div class="slg-sec-h"><b>'+esc(dy.date)+' ('+esc(dy.dow)+')</b><span>'+dy.wins+'-'+dy.losses+' &middot; '+dy.pending+' pending &middot; $'+(dy.tickets||[]).reduce(function(a,tk){return a+(Number(tk.net_units)||0)*window.MPA_BANK.stakeFor('slg',tk.size||1,st);},0).toFixed(2)+'</span></div>';
+      var dnet=(dy.tickets||[]).reduce(function(a,tk){return a+(Number(tk.net_units)||0)*window.MPA_BANK.stakeFor('slg',tk.size||1,st);},0);
+      var dnc=dnet>=0?'#4ade80':'#f87171';
+      h+='<details class="slg-day"><summary><span>'+esc(dy.date)+(dy.dow?' ('+esc(dy.dow)+')':'')+'</span><span>'+dy.wins+'-'+dy.losses+(dy.pending?' &middot; '+dy.pending+' pending':'')+' &middot; <span style="color:'+dnc+'">'+(dnet>=0?'+':'-')+'$'+Math.abs(dnet).toFixed(2)+'</span></span></summary><div style="padding:8px 12px 10px">';
       (dy.tickets||[]).forEach(function(tk){
-        var rc=tk.result==='WIN'?'#4ade80':(tk.result==='LOSS'?'#f87171':'#fbbf24');
-        h+='<div style="font-size:.76rem;padding:4px 0;border-bottom:1px solid rgba(30,41,59,.45)"><b>'+(tk.size===1?'1L':tk.size+'L')+' #'+tk.rank+' '+esc(tk.category)+'</b> &middot; <span style="color:#86efac">'+esc(tk.best_book)+' ('+esc(tk.comb_odds_str)+')</span> &middot; <b style="color:'+rc+'">'+esc(tk.result||'PENDING')+'</b></div>';
+        var sz=tk.size||1,tkSt=window.MPA_BANK.stakeFor('slg',sz,st),net=(Number(tk.net_units)||0)*tkSt;
+        var ret=tk.result==='WIN'?(tkSt+net):(tk.result==='PUSH'?tkSt:0);
+        var res=tk.result||'PENDING';
+        var rb=res==='WIN'?'background:#064e3b;color:#6ee7b7':(res==='LOSS'?'background:#7f1d1d;color:#fca5a5':'background:#334155;color:#fde68a');
+        var nc=net>=0?'#4ade80':'#f87171';
+        var szLbl=sz===1?'Single':(sz+'-Leg');
+        h+='<div class="slg-rtkt"><div class="slg-rtkt-h"><span><b>'+szLbl+' &middot; '+esc(tk.category)+'</b> <small style="color:#94a3b8">#'+esc(tk.rank)+' &middot; '+esc(tk.best_book||'')+'</small></span>'
+          +'<span><span class="slg-rbadge" style="'+rb+'">'+esc(res)+'</span>'+(res==='WIN'||res==='LOSS'?' <b style="color:'+nc+'">'+(net>=0?'+':'-')+'$'+Math.abs(net).toFixed(2)+'</b>':'')+'</span></div>';
+        (tk.legs||[]).forEach(function(lg){
+          var lr=lg.result||'PENDING';
+          var lrb=lr==='WIN'?'background:#064e3b;color:#6ee7b7':(lr==='LOSS'?'background:#7f1d1d;color:#fca5a5':'background:#334155;color:#fde68a');
+          var sd=(lg.side||'').toUpperCase()==='UNDER'?'U':'O';
+          var mu=lg.matchup||((lg.team&&lg.opp)?(lg.team+' vs '+lg.opp):(lg.team||''));
+          h+='<div class="slg-rleg"><div><b style="color:#f8fafc">'+esc(lg.player||lg.name||'')+'</b>'+(mu?'<div style="font-size:.7rem;color:#64748b">'+esc(mu)+'</div>':'')+'</div>'
+            +'<div style="color:#e2e8f0">'+esc(lg.stat||lg.category||'')+' <b>'+sd+' '+esc(lg.line!=null?lg.line:'')+'</b></div>'
+            +'<div style="text-align:right"><div style="color:#cbd5e1;font-weight:700">'+esc(lg.odds||'')+'</div><div style="font-size:.68rem;color:#64748b">'+esc(tk.best_book||'')+'</div></div>'
+            +'<div style="text-align:right"><span class="slg-rbadge" style="'+lrb+'">'+esc(lr)+'</span>'+(lg.actual!=null&&lg.actual!==''?'<div style="font-size:.68rem;color:#94a3b8;margin-top:2px">actual '+esc(lg.actual)+'</div>':'')+'</div></div>';
+        });
+        h+='<div class="slg-rfoot">Parlay odds <b>'+esc(tk.comb_odds_str||'')+'</b> &nbsp; Bet <b>$'+tkSt.toFixed(2)+'</b> &nbsp; Return <b>$'+ret.toFixed(2)+'</b></div></div>';
       });
-      h+='</div>';
+      h+='</div></details>';
     });
     b.innerHTML=h;
   }
