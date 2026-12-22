@@ -113,9 +113,9 @@ LIVE_ODDS_REGIONS = "us,us2,ca"
 # Same sportsbook order as the MLB/NFL apps. Live NBA props use the
 # highest-priority book that posts the market; its exact line and both side
 # prices stay together (never mixed with another book's line).
-_NBA_PRIORITY_BOOKS = ("draftkings", "fanduel", "betmgm", "williamhill_us", "caesars",
-                       "betrivers", "ballybet", "bet365", "espnbet",
-                       "bet99", "thescore", "fliff", "mybookieag", "betonlineag", "bovada")
+_NBA_PRIORITY_BOOKS = ("bet99", "thescore", "bet365", "draftkings", "fanduel", "betmgm",
+                       "williamhill_us", "caesars", "betrivers", "ballybet",
+                       "sportsinteraction", "northstarbets", "pointsbet", "pointsbetca", "betway")
 _NBA_BOOK_PRIORITY = {b: i for i, b in enumerate(_NBA_PRIORITY_BOOKS)}
 # Odds pulled by a run that stopped on ESPN are reused by the automatic retry
 # so a slow ESPN response never costs a second Odds API pull.
@@ -12808,7 +12808,7 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
 
         odds_resps = await asyncio.gather(*[
             c.get(f"https://api.the-odds-api.com/v4/sports/basketball_nba/events/{ev['id']}/odds",
-                  params={"apiKey": api_key, "regions": "us,us2,ca",
+                  params={"apiKey": api_key, "regions": "ca,us,us2", "bookmakers": "bet99,thescore,bet365,draftkings,fanduel,betmgm,williamhill_us,caesars,betrivers,ballybet,sportsinteraction,northstarbets,pointsbet,pointsbetca,betway",
                           "markets": "player_points,player_rebounds,player_assists,player_threes,player_points_rebounds_assists,player_points_rebounds,player_points_assists,player_rebounds_assists,player_steals,player_blocks",
                           "oddsFormat": "american"})
             for ev in live_odds_evs
@@ -12831,7 +12831,10 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
         if isinstance(orsp, Exception) or orsp.status_code != 200:
             continue
         ev_data = orsp.json() or {}
+        _ca_live_books = {"bet99", "thescore", "bet365", "draftkings", "fanduel", "betmgm", "williamhill_us", "caesars", "betrivers", "ballybet", "sportsinteraction", "northstarbets", "pointsbet", "pointsbetca", "betway"}
         for bm in (ev_data.get("bookmakers") or []):
+            if str(bm.get("key") or "").lower() not in _ca_live_books:
+                continue
             btitle = bm.get("title") or bm.get("key") or ""
             for mkt in (bm.get("markets") or []):
                 mkey = mkt.get("key") or ""
