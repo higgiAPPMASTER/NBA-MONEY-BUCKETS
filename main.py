@@ -26089,6 +26089,9 @@ def _slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False) 
                                 if _ln is None or len(_gk) < 4 or round(float(_gk[3]), 2) == _ln:
                                     lr, act = _gv[0], _gv[1]
                                     break
+                    if lr == "PENDING" and all_fin and d and d < _t3_today():
+                        lr = "PUSH"
+                        act = "DNP"
                     lg["result"] = lr
                     if act is not None:
                         lg["actual"] = act
