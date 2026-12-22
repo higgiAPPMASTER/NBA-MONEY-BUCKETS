@@ -26143,7 +26143,7 @@ def _slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False) 
             else:
                 totals["pending"] += 1; day_p += 1; by_size[sz]["pending"] += 1; bstat["pending"] += 1
             graded_t.append(t)
-        if changed and settle:
+        if changed:
             all_done = all((t.get("result") in ("WIN", "LOSS", "PUSH")) for t in graded_t)
             try:
                 _t3_upsert([{
