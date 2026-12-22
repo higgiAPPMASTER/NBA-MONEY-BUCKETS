@@ -17543,7 +17543,7 @@ def _t3_box_fallback_leg(date_str: str, leg: dict, box_cache: dict):
     st_row = by_nm.get(nm)
     if st_row is None:
         # Confirmed DNP on a completely final past slate -> void/PUSH leg
-        return ("PUSH", None) if all_fin else None
+        return ("PUSH", "DNP") if all_fin else None
     if not st_row.get("final"):
         return None
     mkt = str(leg.get("market") or leg.get("stat") or "").strip().lower()
@@ -22611,6 +22611,7 @@ def _cp_grade_saved(snaps: list, hist: dict) -> list:
             snap_by_day[d] = pl
     all_dates = sorted(set(hist_by_day) | set(snap_by_day), reverse=True)
     out = []
+    _cp_box_fb = {}
     for d in all_dates:
         h_plays = hist_by_day.get(d) or []
         s_plays = snap_by_day.get(d) or []
@@ -22641,6 +22642,14 @@ def _cp_grade_saved(snaps: list, hist: dict) -> list:
                 merged.append(hp)
         merged.sort(key=lambda x: (-int(x.get("boards_n") or 0), int(x.get("best_rank") or 99), int(x.get("odds") or 0)))
         if merged:
+            if d and d < _t3_today() and "_t3_box_fallback_leg" in globals():
+                for _mp in merged:
+                    if str(_mp.get("result") or "PENDING").upper() not in ("WIN", "LOSS", "PUSH"):
+                        _fb = _t3_box_fallback_leg(d, _mp, _cp_box_fb)
+                        if _fb:
+                            _mp["result"] = _fb[0]
+                            if _fb[1] is not None:
+                                _mp["actual"] = _fb[1]
             out.append({"date": d, "plays": merged})
     return out
 
