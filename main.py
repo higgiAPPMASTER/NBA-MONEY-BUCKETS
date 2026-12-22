@@ -12711,10 +12711,15 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
                     sv = _nba_tp_nums(r.get("season_vals"))
                     s_avg = (sum(sv) / len(sv)) if sv else _nba_season_avg(r.get("recent_glog"))
                     ln_pg = r.get("dk_line") if r.get("dk_line") is not None else r.get("line")
+                    if not s_avg or s_avg <= 0:
+                        try:
+                            s_avg = float(ln_pg) if ln_pg is not None else 0.0
+                        except (TypeError, ValueError):
+                            s_avg = 0.0
                     for sd in ("OVER", "UNDER"):
                         tp = _nba_true_prob(r, sd, ln_pg) if ln_pg is not None else None
-                        prob = float(tp["prob"]) * 100.0 if (tp and tp.get("prob") is not None) else 55.0
-                        pregame_map.setdefault((nm, sk, sd), {"prob": prob, "avg": s_avg, "mpg": r.get("mpg")})
+                        prob = float(tp["prob"]) * 100.0 if (tp and tp.get("prob") is not None) else 52.0
+                        pregame_map.setdefault((nm, sk, sd), {"prob": prob, "avg": s_avg, "mpg": r.get("mpg"), "pg_line": ln_pg})
         except Exception:
             pass
 
@@ -12843,7 +12848,7 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
                         odds_i = int(round(float(oc.get("price"))))
                     except (TypeError, ValueError):
                         continue
-                    if odds_i < -350 or odds_i > 400:
+                    if odds_i < -350 or odds_i > 200:
                         continue
                     nm = _l_norm(pname)
                     ls = live_stats.get(nm)
@@ -12853,12 +12858,20 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
                     if cur > ln:
                         continue
                     pg = pregame_map.get((nm, skey, sd)) or pregame_map.get((nm, skey, "OVER" if sd == "UNDER" else "UNDER"))
+                    # Mean-reversion: require a genuine pregame baseline (never invent avg from an inflated live/alt line)
+                    if not pg or not pg.get("avg") or float(pg["avg"]) <= 0:
+                        continue
+                    mu = float(pg["avg"])
                     rem_frac = max(0.05, min(0.95, ls["rem_min"] / 48.0))
                     elapsed_frac = max(0.05, 1.0 - rem_frac)
-                    mu = float(pg["avg"]) if (pg and pg.get("avg") and pg["avg"] > 0) else max(1.0, ln * 0.96)
-                    exp_mpg = float(pg["mpg"]) if (pg and pg.get("mpg") and float(pg["mpg"]) > 5) else 28.0
-                    usage = max(0.75, min(1.25, ls["mins"] / max(2.0, exp_mpg * elapsed_frac)))
-                    exp_rem = max(0.1, mu * rem_frac * usage)
+                    exp_mpg = float(pg["mpg"]) if (pg.get("mpg") and float(pg["mpg"]) > 5) else 28.0
+                    # Cap usage at 1.05 so a hot early burst regresses back to normal season pace
+                    usage = max(0.70, min(1.05, ls["mins"] / max(2.0, exp_mpg * elapsed_frac)))
+                    # Blowout / bench-rest factor
+                    _sc_nums = re.findall(r"\d+", str(ls.get("score") or ""))
+                    _diff = abs(int(_sc_nums[0]) - int(_sc_nums[1])) if len(_sc_nums) >= 2 else 0
+                    blowout_mult = 0.72 if (_diff >= 25 and rem_frac <= 0.65) else (0.82 if (_diff >= 18 and rem_frac <= 0.65) else 1.0)
+                    exp_rem = max(0.1, mu * rem_frac * usage * blowout_mult)
                     if is_disc:
                         need = int(math.floor(ln)) + 1 - int(round(cur))
                         p_over = _nba_live_poisson_ge(exp_rem, need)
@@ -12867,18 +12880,23 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
                         sigma = max(1.8, math.sqrt(exp_rem * 1.45))
                         p_over = _nba_live_norm_sf((need_f - exp_rem) / sigma)
                     raw_live_p = (p_over if sd == "OVER" else (1.0 - p_over)) * 100.0
-                    pg_prob = float(pg["prob"]) if pg else 55.0
-                    live_prob = round(max(5.0, min(95.0, 0.75 * raw_live_p + 0.25 * pg_prob)), 1)
+                    pg_prob = float(pg["prob"]) if pg else 52.0
+                    live_prob = round(max(5.0, min(95.0, 0.80 * raw_live_p + 0.20 * pg_prob)), 1)
                     imp = round(((-odds_i / (-odds_i + 100.0)) if odds_i < 0 else (100.0 / (odds_i + 100.0))) * 100.0, 1)
                     edge = round(live_prob - imp, 1)
                     if edge <= 0:
                         continue
-                    if sd == "OVER" and pg_prob >= 70.0 and cur <= ln * 0.45 and odds_i >= -150:
-                        spot = "Buy the Dip"
-                    elif sd == "OVER" and cur >= ln * 0.5 and rem_frac >= 0.25:
-                        spot = "Almost There"
-                    elif sd == "UNDER" and cur <= ln * 0.45 * elapsed_frac:
+                    hot_inflated = (ln >= mu * 1.15 and cur >= mu * elapsed_frac * 1.25)
+                    if sd == "UNDER" and hot_inflated:
+                        spot = "Inflated Line Fade"
+                    elif sd == "UNDER" and blowout_mult < 1.0:
+                        spot = "Blowout Fade"
+                    elif sd == "UNDER" and cur <= mu * 0.55 * elapsed_frac:
                         spot = "Pace Fade"
+                    elif sd == "OVER" and pg_prob >= 70.0 and cur <= mu * 0.45 and odds_i >= -150 and blowout_mult == 1.0:
+                        spot = "Buy the Dip"
+                    elif sd == "OVER" and cur >= ln * 0.65 and rem_frac >= 0.25 and blowout_mult == 1.0:
+                        spot = "Almost There"
                     else:
                         spot = "Live Edge"
                     row = {
@@ -12886,6 +12904,7 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
                         "clock": ls["clock"], "score": ls["score"], "mins": ls["mins"],
                         "market": mlbl, "side": sd, "line": ln, "odds": odds_i, "book": btitle,
                         "current": int(cur) if cur.is_integer() else round(cur, 1),
+                        "avg": round(mu, 1),
                         "pregameProb": round(pg_prob, 1), "liveProb": live_prob,
                         "implied": imp, "liveEdge": edge, "spotTag": spot,
                     }
