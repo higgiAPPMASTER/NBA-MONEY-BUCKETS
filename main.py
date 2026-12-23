@@ -9443,12 +9443,14 @@ function renderNbaTrackDay(record){
     var pct = total>0 ? (g.w/total*100).toFixed(1)+'%' : '0%';
     var color = g.net>0 ? '#4ade80' : g.net<0 ? '#f87171' : '#cbd5e1';
     var pendStr = g.pend ? ' · '+g.pend+' pending' : '';
-    html += '<div class="nba-acc-row '+nbaTrkCatClass(g.cat)+'">'+
+    var roi = g.staked>0 ? g.net/g.staked*100 : null;
+    html += '<div class="nba-acc-row '+nbaTrkCatClass(g.cat)+'" data-win="'+(total>0?g.w/total*100:'')+'" data-roi="'+(roi==null?'':roi)+'">'+
       '<div class="nba-acc-head" onclick="toggleTrkAcc(this)">'+
         '<div class="nba-acc-title"><span style="color:#64748b;font-weight:800;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em">Category</span> '+nbaTrkEsc(g.cat)+' <span class="nba-acc-side '+(g.side==='OVER'?'over':'under')+'">'+g.side+'</span></div>'+
         '<div class="nba-acc-stats">'+
           '<span>'+g.w+'W · '+g.l+'L'+pendStr+'</span>'+
           '<span style="color:#fcd34d">'+pct+'</span>'+
+          '<span style="color:'+color+'">'+(roi==null?'—':(roi>=0?'+':'')+roi.toFixed(1)+'%')+' ROI</span>'+
           '<span style="color:'+color+';width:80px;text-align:right">'+(g.net>=0?'+':'')+'$'+g.net.toFixed(2)+'</span>'+
           '<button class="nba-acc-btn">+</button>'+
         '</div>'+
@@ -10615,10 +10617,121 @@ function renderNbaCoachTrackRecord(){
    list.forEach(function(x){var r=String(x.result||'PENDING').toUpperCase();if(r==='WIN'){w++;priced++;net+=nbaProfit(x.odds,stake,r)}else if(r==='LOSS'){l++;priced++;net-=stake}else if(r==='PUSH')p++;else pend++;});
    var rate=w+l?w/(w+l)*100:null,roi=priced?net/(priced*stake)*100:null,color=net>=0?'#4ade80':'#f87171';
    var detail=list.map(function(x){var r=String(x.result||'PENDING').toUpperCase(),pl=(r==='WIN'||r==='LOSS')?nbaProfit(x.odds,stake,r):null;return '<tr><td>'+_nbaEsc(x.date)+'</td><td><b>'+_nbaEsc(x.name||x.player)+'</b><br><small>'+_nbaEsc(x.team||'')+'</small></td><td>'+_nbaEsc(x.category||x.stat||'')+'<br><b>'+_nbaEsc(x.side)+' '+_nbaEsc(x.line)+'</b></td><td>'+_nbaEsc(x.odds)+'<br><small>'+_nbaEsc(x.book||'')+'</small></td><td>'+_nbaEsc(x.actual)+'</td><td style=\"color:'+(r==='WIN'?'#4ade80':r==='LOSS'?'#f87171':'#fbbf24')+'\">'+r+'<br><small>'+(pl==null?'—':(pl>=0?'+$':'-$')+Math.abs(pl).toFixed(2))+'</small></td><td><small>True '+Number((x.model_probability||0)*((x.model_probability||0)<=1?100:1)).toFixed(1)+'%<br>Implied '+Number((x.implied_probability||0)*((x.implied_probability||0)<=1?100:1)).toFixed(1)+'%<br>Edge '+Number(x.coach_edge!=null?x.coach_edge:(x.edge||0)*100).toFixed(1)+' pts</small></td></tr>';}).join('');
-   html+='<details class=\"nba-acc-row\"><summary class=\"nba-acc-head\"><b>'+_nbaEsc(k)+'</b><span class=\"nba-acc-stats\">'+w+'W · '+l+'L'+(p?' · '+p+'P':'')+(pend?' · '+pend+' pending':'')+' · '+(rate==null?'—':rate.toFixed(1)+'%')+' · <b style=\"color:'+color+'\">'+(net>=0?'+$':'-$')+Math.abs(net).toFixed(2)+'</b> · '+(roi==null?'—':roi.toFixed(1)+'% ROI')+'</span></summary><div class=\"nba-acc-body\" style=\"display:block\"><div style=\"overflow-x:auto\"><table class=\"nba-trk-tbl\"><thead><tr><th>Date</th><th>Player</th><th>Play</th><th>Odds/Book</th><th>Actual</th><th>Result/P&L</th><th>Probabilities</th></tr></thead><tbody>'+detail+'</tbody></table></div></div></details>';
+   html+='<details class=\"nba-acc-row\" data-win=\"'+(rate==null?'':rate)+'\" data-roi=\"'+(roi==null?'':roi)+'\"><summary class=\"nba-acc-head\"><b>'+_nbaEsc(k)+'</b><span class=\"nba-acc-stats\">'+w+'W · '+l+'L'+(p?' · '+p+'P':'')+(pend?' · '+pend+' pending':'')+' · '+(rate==null?'—':rate.toFixed(1)+'%')+' · <b style=\"color:'+color+'\">'+(net>=0?'+$':'-$')+Math.abs(net).toFixed(2)+'</b> · '+(roi==null?'—':roi.toFixed(1)+'% ROI')+'</span></summary><div class=\"nba-acc-body\" style=\"display:block\"><div style=\"overflow-x:auto\"><table class=\"nba-trk-tbl\"><thead><tr><th>Date</th><th>Player</th><th>Play</th><th>Odds/Book</th><th>Actual</th><th>Result/P&L</th><th>Probabilities</th></tr></thead><tbody>'+detail+'</tbody></table></div></div></details>';
  });
  box.innerHTML=html||_nbaRecordEmpty('No Coach results for this selection','For historical dates, run the NBA historical replay first.');
 }
+</script>
+"""
+
+# Click-to-sort by Win % / ROI for every NBA track record (Top 30 has its own).
+NBA_SORT_HTML = r"""
+<style>
+th.nba-sortable{cursor:pointer;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;user-select:none}
+th.nba-sortable:hover,th.nba-sortable.on{color:#fcd34d!important}
+.nba-sortbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;color:#94a3b8;font-size:.72rem;font-weight:800}
+.nba-sortbar button{background:#111827;color:#cbd5e1;border:1px solid #334155;border-radius:999px;padding:6px 12px;font-weight:900;font-size:.72rem;cursor:pointer}
+.nba-sortbar button.on{background:#f59e0b;border-color:#f59e0b;color:#111827}
+</style>
+<script>
+(function(){
+'use strict';
+var STATE={};
+function pctOf(t){
+  var m=String(t==null?'':t).replace(/\u2212/g,'-').replace(/,/g,'').match(/([+-]?\d+(?:\.\d+)?)\s*%/);
+  return m?parseFloat(m[1]):-Infinity;
+}
+function headerRow(table){
+  var rows=table.rows;
+  for(var i=0;i<rows.length&&i<3;i++){if(rows[i].querySelector('th'))return rows[i];}
+  return null;
+}
+function colIndex(tr,th){var n=0;for(var i=0;i<tr.cells.length;i++){if(tr.cells[i]===th)return n;n+=tr.cells[i].colSpan||1;}return -1;}
+function cellAt(tr,col){var n=0;for(var i=0;i<tr.cells.length;i++){n+=tr.cells[i].colSpan||1;if(col<n)return tr.cells[i];}return null;}
+function sortTable(table,head,col){
+  var bodies=Array.prototype.slice.call(table.tBodies);
+  bodies.forEach(function(body){
+    var groups=[];
+    Array.prototype.slice.call(body.rows).forEach(function(tr){
+      if(tr===head||!tr.querySelector('td'))return;
+      var detail=tr.cells.length===1&&(tr.cells[0].colSpan||1)>1;
+      if(detail&&groups.length){groups[groups.length-1].rows.push(tr);return;}
+      var first=(tr.cells[0].textContent||'').trim();
+      var cell=cellAt(tr,col);
+      groups.push({rows:[tr],pin:/^(total|all\b|overall)/i.test(first),top:groups.length===0,
+        v:pctOf(cell?cell.textContent:''),i:groups.length});
+    });
+    var free=groups.filter(function(g){return !g.pin;}).sort(function(a,b){return (b.v===a.v?0:(b.v>a.v?1:-1))||a.i-b.i;});
+    var order=groups.filter(function(g){return g.pin&&g.top;}).concat(free,groups.filter(function(g){return g.pin&&!g.top;}));
+    order.forEach(function(g){g.rows.forEach(function(tr){body.appendChild(tr);});});
+  });
+}
+function enhanceTable(table){
+  if(table.getAttribute('data-nsort')||table.classList.contains('r30-table'))return;
+  var head=headerRow(table);if(!head||table.rows.length<2)return;
+  var ths=Array.prototype.filter.call(head.cells,function(th){
+    return /^(win\s*%|win rate|roi)$/i.test((th.textContent||'').trim())&&!th.querySelector('button');});
+  if(!ths.length)return;
+  table.setAttribute('data-nsort','1');
+  var sig=Array.prototype.map.call(head.cells,function(c){return (c.textContent||'').trim();}).join('|');
+  ths.forEach(function(th){
+    var label=(th.textContent||'').trim();
+    th.classList.add('nba-sortable');th.title='Sort by '+label+' (highest first)';
+    function apply(){
+      STATE[sig]=label;
+      ths.forEach(function(o){var on=o===th;o.classList.toggle('on',on);o.textContent=o.textContent.replace(/\s*\u25BC$/,'')+(on?' \u25BC':'');});
+      sortTable(table,head,colIndex(head,th));
+    }
+    th.addEventListener('click',apply);
+    if(STATE[sig]===label)apply();
+  });
+}
+function sortList(parent,key){
+  var rows=Array.prototype.filter.call(parent.children,function(c){return c.classList.contains('nba-acc-row');});
+  if(!rows.length)return;
+  var after=rows[rows.length-1].nextSibling;
+  rows.sort(function(a,b){
+    var i=+a.getAttribute('data-ord')-+b.getAttribute('data-ord');
+    if(key==='default')return i;
+    var x=parseFloat(a.getAttribute('data-'+key)),y=parseFloat(b.getAttribute('data-'+key));
+    if(isNaN(x))x=-Infinity;if(isNaN(y))y=-Infinity;
+    return (y===x?0:(y>x?1:-1))||i;
+  });
+  rows.forEach(function(r){parent.insertBefore(r,after);});
+}
+function enhanceList(parent){
+  if(!parent||parent.querySelector(':scope > .nba-sortbar'))return;
+  var rows=Array.prototype.filter.call(parent.children,function(c){return c.classList.contains('nba-acc-row')&&c.hasAttribute('data-win');});
+  if(rows.length<2)return;
+  rows.forEach(function(r,i){r.setAttribute('data-ord',i);});
+  var key=parent.id||'list',bar=document.createElement('div');
+  bar.className='nba-sortbar';bar.appendChild(document.createTextNode('Sort by:'));
+  [['win','Win %'],['roi','ROI'],['default','Default']].forEach(function(o){
+    var b=document.createElement('button');b.type='button';b.textContent=o[1];b.setAttribute('data-k',o[0]);
+    if((STATE[key]||'default')===o[0])b.className='on';
+    b.addEventListener('click',function(){
+      STATE[key]=o[0];
+      Array.prototype.forEach.call(bar.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b);});
+      sortList(parent,o[0]);
+    });
+    bar.appendChild(b);
+  });
+  parent.insertBefore(bar,rows[0]);
+  if(STATE[key]&&STATE[key]!=='default')sortList(parent,STATE[key]);
+}
+var queued=false;
+function scan(){
+  queued=false;
+  Array.prototype.forEach.call(document.querySelectorAll('table'),enhanceTable);
+  var seen=[];
+  Array.prototype.forEach.call(document.querySelectorAll('.nba-acc-row[data-win]'),function(r){
+    if(seen.indexOf(r.parentNode)<0){seen.push(r.parentNode);}
+  });
+  seen.forEach(enhanceList);
+}
+new MutationObserver(function(){if(!queued){queued=true;setTimeout(scan,60);}}).observe(document.documentElement,{childList:true,subtree:true});
+scan();
+})();
 </script>
 """
 
@@ -10779,12 +10892,14 @@ function nbaHistRenderAll() {
     var pct = total>0 ? (g.w/total*100).toFixed(1)+'%' : '0%';
     var color = g.net>0 ? '#4ade80' : g.net<0 ? '#f87171' : '#cbd5e1';
     var pendStr = g.pend ? ' · '+g.pend+' pending' : '';
-    html += '<div class="nba-acc-row '+nbaHistCatClass(g.cat)+'">'+
+    var roi = g.staked>0 ? g.net/g.staked*100 : null;
+    html += '<div class="nba-acc-row '+nbaHistCatClass(g.cat)+'" data-win="'+(total>0?g.w/total*100:'')+'" data-roi="'+(roi==null?'':roi)+'">'+
       '<div class="nba-acc-head" onclick="toggleHistAcc(this)">'+
         '<div class="nba-acc-title"><span style="color:#64748b;font-weight:800;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em">Category</span> '+nbaHistEsc(g.cat)+' <span class="nba-acc-side '+(g.side==='OVER'?'over':'under')+'">'+g.side+'</span></div>'+
         '<div class="nba-acc-stats">'+
           '<span>'+g.w+'W · '+g.l+'L'+pendStr+'</span>'+
           '<span style="color:#fcd34d">'+pct+'</span>'+
+          '<span style="color:'+color+'">'+(roi==null?'—':(roi>=0?'+':'')+roi.toFixed(1)+'%')+' ROI</span>'+
           '<span style="color:'+color+';width:80px;text-align:right">'+(g.net>=0?'+':'')+'$'+g.net.toFixed(2)+'</span>'+
           '<button class="nba-acc-btn">+</button>'+
         '</div>'+
@@ -16086,7 +16201,7 @@ async def index(request: Request, admin: str = "", token: str = ""):
     html = (MAIN_HTML.replace("__TODAY__", today_iso).replace("__TOMORROW__", tomorrow_iso)
             .replace('<div class="card" id="parlayCard"', coach_html + '<div class="card" id="parlayCard"', 1)
             .replace('<div id="allPicksWrap"', gp_html + sim_html + '<div id="allPicksWrap"', 1)
-            .replace("</body>", historical_html + "</body>", 1)
+            .replace("</body>", historical_html + NBA_SORT_HTML + "</body>", 1)
             .replace("</head>", f"<script>window.IS_ADMIN = {js_flag};</script></head>", 1))
     return HTMLResponse(html)
 
