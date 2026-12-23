@@ -1673,11 +1673,63 @@ def _nba_normal_ranked(rows):
 _NBA_ALL_STATS_EXCLUDE = ("BLK", "STL")
 
 
+_NBA_ODDS_CAP = -700   # NBA never shows or picks a price shorter than this
+
+
+def _nba_too_short(odds) -> bool:
+    try:
+        return float(str(odds).replace("+", "")) < _NBA_ODDS_CAP
+    except (TypeError, ValueError):
+        return False
+
+
+def _nba_card_side(p):
+    """The side the normal card shows (same rule as the page)."""
+    if p.get("has_consistency"):
+        return "OVER"
+    votes = [p.get(k) for k in ("line_rec", "streak_rec", "alt_rec")]
+    over, under = votes.count("OVER"), votes.count("UNDER")
+    return "OVER" if over > under else "UNDER" if under > over else None
+
+
+def _nba_cap_row(p, side):
+    """(row with short prices blanked, True if the picked side is over the cap)."""
+    if not isinstance(p, dict):
+        return p, False
+    book = "dk" if p.get("dk_line") is not None else "fd"
+    capped = side in ("OVER", "UNDER") and _nba_too_short(p.get(f"{book}_{side.lower()}_odds"))
+    short = [k for k in ("dk_over_odds", "dk_under_odds", "fd_over_odds", "fd_under_odds")
+             if _nba_too_short(p.get(k))]
+    if short:
+        p = {**p, **{k: "" for k in short}}
+    return p, capped
+
+
+def _nba_apply_odds_cap(result):
+    """Drop picks priced shorter than the cap so the next player moves up."""
+    out = dict(result)
+    for key in ("all_picks", "picks"):
+        if isinstance(out.get(key), list):
+            checked = [_nba_cap_row(p, _nba_card_side(p) if isinstance(p, dict) else None)
+                       for p in out[key]]
+            out[key] = [p for p, capped in checked if not capped]
+    if isinstance(out.get("props_picks"), list):
+        kept, moved = [], []
+        for p in out["props_picks"]:
+            row, capped = _nba_cap_row(p, p.get("pick") if isinstance(p, dict) else None)
+            (moved if capped else kept).append({**row, "pick": None} if capped else row)
+        out["props_picks"] = kept
+        out["props_nopick"] = [_nba_cap_row(p, None)[0]
+                               for p in out.get("props_nopick") or []] + moved
+    return out
+
+
 def _nba_annotate_normal(result):
     """Add True Prob fields to every all_picks row and build the normal top cards.
     all_picks keeps its original rows and order for every other feature."""
     if not isinstance(result, dict) or result.get("historical_replay"):
         return result
+    result = _nba_apply_odds_cap(result)
     rows = []
     for p in result.get("all_picks") or []:
         rows.append({**p, **_nba_normal_blend(p)} if isinstance(p, dict) else p)
@@ -18600,7 +18652,7 @@ def _ea_build_stacks(capture: bool = True) -> dict:
         if _t3_started(p, now_utc):
             continue
         o = _t3_odds(p.get("odds"))
-        if o is None or o < -1000 or o > 500:
+        if o is None or o < _NBA_ODDS_CAP or o > 500:
             continue
         tm = str(p.get("team") or "").upper()
         if not tm or tm in locked_teams:
@@ -18733,7 +18785,7 @@ def _ea_build_rest_alt(capture: bool = True) -> dict:
         if _t3_started(p, now_utc):
             continue
         o = _t3_odds(p.get("odds"))
-        if o is None or o < -1000 or o > 400:
+        if o is None or o < _NBA_ODDS_CAP or o > 400:
             continue
         tm = str(p.get("team") or "").upper()
         opp = str(p.get("opp") or "").upper()
