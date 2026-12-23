@@ -17160,72 +17160,141 @@ def _t3_hist_saved_get(today: str):
     return _t3_hist_restore(saved)
 
 
-def _t3_history(force: bool = False, month: str = "", dow: str = "", slate: str = "") -> dict:
-    month = _roi_month(month)
-    dow = _roi_dow(dow)
-    slate = _roi_slate(slate)
-    key = "hist" if not (month or dow or slate) else "hist:" + month + ":" + dow + ":" + slate
-    today = _t3_today()
+def _t3_history_compute(key: str, month: str, dow: str, slate: str, today: str) -> dict:
+    boards = _t3_history_boards()
+    months = _roi_month_options(d for days in boards.values() for d in days)
+    slate_counts = _roi_slate_counts(boards)
+    boards = _roi_filter_boards(boards, month, dow, slate)
+    mn = _roi_min_tickets(month, dow)  # a selected month has no minimum
+    ranked = {n: _t3_rank(boards, n, min_n=mn) for n in _T3_SIZES}
+    ranked_full = {n: _t3_rank(boards, n, True, min_n=mn) for n in _T3_SIZES}
+    ranked_win = {n: _t3_rank(boards, n, False, True, min_n=mn) for n in _T3W_SIZES}
+    ranked_winfull = {n: _t3_rank(boards, n, True, True, min_n=mn) for n in _T3W_SIZES}
+    ranked_top2 = {n: _t3_rank(boards, n, False, False, min_n=mn, start_rank=2) for n in _T3_SIZES}
+    ranked_win_top2 = {n: _t3_rank(boards, n, False, True, min_n=mn, start_rank=2) for n in _T3W_SIZES}
+    results = {}
+    for k, days in boards.items():
+        for d, rows in days.items():
+            for p in rows:
+                if p.get("result"):
+                    results.setdefault(k, {}).setdefault(d, {})[_t3_gkey(p)] = (
+                        p["result"], p.get("actual"))
+    ent = {"ts": _t3_time.time(), "as_of": today, "month": month, "dow": dow,
+           "slate": slate, "slate_counts": slate_counts, "months": months, "ranked": ranked, "ranked_full": ranked_full, "ranked_win": ranked_win, "ranked_winfull": ranked_winfull, "ranked_top2": ranked_top2, "ranked_win_top2": ranked_win_top2,
+           "results": results}
+    if not month:
+        try:
+            ent["bank_core"] = _bp_core_from(boards)
+        except Exception as exc:
+            print(f"[bank-protocol] category list failed: {exc!r}")
+            ent["bank_core_error"] = "The Bank Protocol category list could not be built. Please retry."
+    if not month and not dow and not slate:
+        try:
+            ent["cp_days"] = _cp_days(boards)
+        except Exception as exc:
+            print(f"[consensus] record failed: {exc!r}")
+            ent["cp_error"] = "The Consensus Record could not be built. Please retry."
+    return ent
+
+
+def _t3_history_store(key: str, ent: dict) -> None:
     with _T3_LOCK:
-        if force:
-            _T3_CACHE.clear()
-            globals().get("_R30_CACHE", {}).clear()
-            globals().get("_RC_STATE", {}).clear()
-        ent = _T3_CACHE.get(key)
-        if (ent and ent.get("as_of") == today
-                and _t3_time.time() - ent.get("_loaded", ent["ts"]) < _T3_CACHE_TTL):
-            return ent
-        if key == "hist" and not force and ent is None:
-            saved = _t3_hist_saved_get(today)
-            if (saved is not None
-                    and saved.get("as_of") == today
-                    and bool(saved.get("results"))
-                    and (_t3_time.time() - float(saved.get("ts") or 0)) < 1800):
-                saved["_loaded"] = _t3_time.time()
-                _T3_CACHE[key] = saved
-                return saved
-        boards = _t3_history_boards()
-        months = _roi_month_options(d for days in boards.values() for d in days)
-        slate_counts = _roi_slate_counts(boards)
-        boards = _roi_filter_boards(boards, month, dow, slate)
-        mn = _roi_min_tickets(month, dow)  # a selected month has no minimum
-        ranked = {n: _t3_rank(boards, n, min_n=mn) for n in _T3_SIZES}
-        ranked_full = {n: _t3_rank(boards, n, True, min_n=mn) for n in _T3_SIZES}
-        ranked_win = {n: _t3_rank(boards, n, False, True, min_n=mn) for n in _T3W_SIZES}
-        ranked_winfull = {n: _t3_rank(boards, n, True, True, min_n=mn) for n in _T3W_SIZES}
-        ranked_top2 = {n: _t3_rank(boards, n, False, False, min_n=mn, start_rank=2) for n in _T3_SIZES}
-        ranked_win_top2 = {n: _t3_rank(boards, n, False, True, min_n=mn, start_rank=2) for n in _T3W_SIZES}
-        results = {}
-        for k, days in boards.items():
-            for d, rows in days.items():
-                for p in rows:
-                    if p.get("result"):
-                        results.setdefault(k, {}).setdefault(d, {})[_t3_gkey(p)] = (
-                            p["result"], p.get("actual"))
-        ent = {"ts": _t3_time.time(), "as_of": today, "month": month, "dow": dow,
-               "slate": slate, "slate_counts": slate_counts, "months": months, "ranked": ranked, "ranked_full": ranked_full, "ranked_win": ranked_win, "ranked_winfull": ranked_winfull, "ranked_top2": ranked_top2, "ranked_win_top2": ranked_win_top2,
-               "results": results}
-        if not month:
-            try:
-                ent["bank_core"] = _bp_core_from(boards)
-            except Exception as exc:
-                print(f"[bank-protocol] category list failed: {exc!r}")
-                ent["bank_core_error"] = "The Bank Protocol category list could not be built. Please retry."
-        if not month and not dow and not slate:
-            try:
-                ent["cp_days"] = _cp_days(boards)
-            except Exception as exc:
-                print(f"[consensus] record failed: {exc!r}")
-                ent["cp_error"] = "The Consensus Record could not be built. Please retry."
         # Bound the month cache on the low-memory sport hosts; keep All Time.
         monthly = [k for k in _T3_CACHE if k.startswith("hist:")]
         if len(monthly) >= 4 and key not in _T3_CACHE:
             oldest = min(monthly, key=lambda k: _T3_CACHE[k]["ts"])
             _T3_CACHE.pop(oldest, None)
         _T3_CACHE[key] = ent
-        if key == "hist":
-            _r30_saved_put("t3_history", ent)
+    if key == "hist":
+        _r30_saved_put("t3_history", ent)
+
+
+_T3_BUILD_LOCK = _t3_th.Lock()
+_T3_REFRESHING = {"on": False}
+
+
+def _t3_history_refresh_bg() -> None:
+    """Rebuild All Time behind an already-served copy, one rebuild at a time."""
+    with _T3_LOCK:
+        if _T3_REFRESHING["on"]:
+            return
+        _T3_REFRESHING["on"] = True
+
+    def _go():
+        try:
+            with _T3_BUILD_LOCK:
+                _t3_history_store("hist", _t3_history_compute("hist", "", "", "", _t3_today()))
+        except Exception as exc:
+            print(f"[t3] background refresh failed: {exc!r}")
+        finally:
+            _T3_REFRESHING["on"] = False
+
+    _t3_th.Thread(target=_go, daemon=True, name="t3-refresh").start()
+
+
+def _t3_history(force: bool = False, month: str = "", dow: str = "", slate: str = "") -> dict:
+    """Saved rankings. A copy built earlier today opens at once; when it is past
+    its refresh age the rebuild runs in the background. force=True always
+    rebuilds before returning."""
+    month = _roi_month(month)
+    dow = _roi_dow(dow)
+    slate = _roi_slate(slate)
+    key = "hist" if not (month or dow or slate) else "hist:" + month + ":" + dow + ":" + slate
+    today = _t3_today()
+
+    def _fresh(e):
+        return bool(e) and e.get("as_of") == today and _t3_time.time() - e.get("_loaded", e["ts"]) < _T3_CACHE_TTL
+
+    with _T3_LOCK:
+        if force:
+            _T3_CACHE.clear()
+            globals().get("_R30_CACHE", {}).clear()
+            globals().get("_RC_STATE", {}).clear()
+        ent = _T3_CACHE.get(key)
+    if _fresh(ent):
         return ent
+    if key == "hist" and not force:
+        if ent is None:
+            saved = _t3_hist_saved_get(today)
+            if saved is not None and saved.get("results"):
+                # Older than 30 minutes: serve it now and refresh behind it.
+                old = (_t3_time.time() - float(saved.get("ts") or 0)) >= 1800
+                saved["_loaded"] = 0 if old else _t3_time.time()
+                with _T3_LOCK:
+                    ent = _T3_CACHE.setdefault(key, saved)
+                if _fresh(ent):
+                    return ent
+        if ent and ent.get("as_of") == today:
+            _t3_history_refresh_bg()
+            return ent
+    with _T3_BUILD_LOCK:
+        if not force:
+            with _T3_LOCK:
+                ent = _T3_CACHE.get(key)
+            if _fresh(ent):
+                return ent
+        ent = _t3_history_compute(key, month, dow, slate, today)
+        _t3_history_store(key, ent)
+        return ent
+
+
+def _t3_prewarm_loop() -> None:
+    """Have today's rankings ready before the first Strategy/Bank open."""
+    _t3_time.sleep(15)
+    while True:
+        try:
+            with _T3_LOCK:
+                ent = _T3_CACHE.get("hist")
+            if not ent or ent.get("as_of") != _t3_today():
+                _t3_history()
+        except Exception as exc:
+            print(f"[t3] prewarm failed: {exc!r}")
+        _t3_time.sleep(600)
+
+
+@app.on_event("startup")
+async def _t3_start_prewarm():
+    _t3_th.Thread(target=_t3_prewarm_loop, daemon=True, name="t3-prewarm").start()
 
 
 def _t3_leg_out(p, now_utc) -> dict:
@@ -26535,6 +26604,10 @@ def _t3_capture_bg():
                 ("Edge Angle stacks", lambda: _ea_build_stacks(True)),
                 ("Edge Angle rest_alt", lambda: _ea_build_rest_alt(True)),
             ]
+            try:
+                _t3_history(force=True)  # capture from rankings that include this run
+            except Exception as _exc:
+                print(f"[nba-uni-cap] ranking refresh failed: {_exc}")
             for _lbl, _fn in jobs:
                 try:
                     _fn()
