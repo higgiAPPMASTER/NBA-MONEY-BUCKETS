@@ -6523,16 +6523,16 @@ img{max-width:100%;height:auto}
 body{background:#0f0f0f;color:#fff;font-family:'Source Sans Pro',sans-serif;min-height:100vh}
 .bg-glow{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 20%,rgba(245,158,11,.05),transparent 65%);pointer-events:none;z-index:0}
 nav{position:fixed;top:0;width:100%;background:rgba(10,10,10,.95);backdrop-filter:blur(12px);border-bottom:1px solid #1c1c1c;z-index:100;padding:0 32px;height:80px;display:flex;align-items:center}
-.logo{font-family:'Playfair Display',serif;font-size:36px;font-weight:900;color:#f59e0b;letter-spacing:.02em;line-height:1}
-.logo span{color:#fff}
+.logo{font-family:'Playfair Display',serif;font-size:40px;font-weight:900;color:#fff;letter-spacing:.02em;line-height:1}
+.logo span{color:#f59e0b}
 .page{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:104px 24px 40px}
 .app-hdr{text-align:center;margin-bottom:32px}
-.app-hdr h1{font-family:'Playfair Display',serif;font-size:2.6rem;font-weight:900;color:#fff;margin-bottom:6px}
+.app-hdr h1{font-family:'Playfair Display',serif;font-size:32px;font-weight:900;color:#fff;margin-bottom:6px}
 .app-hdr h1 span{color:#f59e0b}
-.app-hdr p{font-size:.85rem;color:#6b7280;letter-spacing:.15em;text-transform:uppercase}
+.app-hdr p{font-size:.85rem;color:#fff;letter-spacing:.15em;text-transform:uppercase}
 .card{background:#161616;border:1px solid #262626;border-radius:20px;padding:24px;margin-bottom:16px}
 .date-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:20px}
-.date-row label{color:#9ca3af;font-weight:600;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+.date-row label{color:#fff;font-weight:600;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
 .date-row input[type=date]{background:#0a0a0a;color:#fff;border:1px solid #2a2a2a;border-radius:10px;padding:10px 16px;font-size:.95rem;font-family:'Source Sans Pro',sans-serif;cursor:pointer;outline:none;transition:border .2s}
 .date-row input[type=date]:focus{border-color:#f59e0b}
 input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7;cursor:pointer}
@@ -6829,10 +6829,11 @@ function _nbaOvClose(){
 <div class="page">
 <div class="app-hdr">
   <h1>NBA <span>Money Buckets</span></h1>
-  <p>Pts &middot; Reb &middot; Ast &middot; 3PM &middot; Daily Picks</p>
+  <p>Coach Edge &nbsp;·&nbsp; All Player Props &nbsp;·&nbsp; Top 30 ROI &nbsp;·&nbsp; Game Predictor &nbsp;·&nbsp; 10K Sim &nbsp;·&nbsp; Parlay Builder &nbsp;·&nbsp; Track Record</p>
 </div>
 <div class="card" style="text-align:center;max-width:600px;margin:0 auto 20px">
-  <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:20px">Run Today's Picks</h2>
+  <h2 style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:6px">Get NBA <span style="color:#f59e0b">Picks</span></h2>
+  <p style="color:#fff;font-size:.88rem;margin-bottom:22px">Click Get Picks to load today&#39;s NBA player props, Coach Edge plays, and live sportsbook odds.</p>
   <div class="date-row">
     <label>Date</label>
     <input type="date" id="datePicker" value="__TODAY__" min="__TODAY__" max="__TOMORROW__">
@@ -9503,7 +9504,7 @@ NBA_COACH_HTML = r"""
 .ncx-badge{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;background:radial-gradient(circle at 30% 25%,rgba(56,189,248,.35),rgba(124,58,237,.25));border:1px solid rgba(125,211,252,.4);box-shadow:0 0 22px rgba(56,189,248,.18)}
 .ncx-kicker{color:#38bdf8;font-size:.62rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
 .ncx-title{font-family:'Playfair Display',serif;color:#fff;font-size:1.5rem;margin:2px 0 0;line-height:1.15}
-.ncx-sub{color:#94a3b8;font-size:.74rem;margin-top:3px}
+.ncx-sub{color:#fff;font-size:.74rem;margin-top:3px}
 .ncx-side{display:flex;flex-direction:column;gap:7px;align-items:stretch;min-width:190px}
 .ncx-noinv{align-self:flex-end;border:1px solid rgba(74,222,128,.38);background:rgba(74,222,128,.09);color:#86efac;border-radius:999px;padding:4px 9px;font-size:.6rem;font-weight:900;letter-spacing:.06em}
 .ncx-trk{background:#0f1726;color:#7dd3fc;border:1px solid rgba(56,189,248,.45);border-radius:10px;padding:8px 12px;font-size:.72rem;font-weight:900;cursor:pointer;white-space:nowrap}
