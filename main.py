@@ -19521,6 +19521,9 @@ MAIN_HTML = (lambda h, i: h[:i] + COACH_BELOW_FOLD_JS + h[i:])(MAIN_HTML, MAIN_H
 
 # Edge Coach a bit wider on computers (phones unchanged)
 COACH_BIGGER = """<style>
+#coachBig .nba-record-hero,#coachBig .nba-record-tools{background:#2c261d!important;border-color:rgba(245,158,11,.35)!important}
+#coachBig .nba-view-btn,#coachBig .nba-record-control{background:#17140f!important;border-color:rgba(245,158,11,.45)!important}
+#coachBig .nba-view-btn.active{background:#3d3426!important;border-color:#d99a2b!important;color:#ffffff!important}
 /* calm clicked look: soft brown with a thin gold edge, no orange fills */
 #nba-coach#nba-coach#nba-coach .frank-tab.on,#nba-coach#nba-coach#nba-coach .ncx-tab.active,#nba-coach#nba-coach#nba-coach .frank-ai-side-btn.active,#nba-coach#nba-coach#nba-coach .ncx-side-btn.active,#nba-coach#nba-coach#nba-coach .frank-ai-preset.is-on,#nba-coach#nba-coach#nba-coach .ncx-pbtn.is-on,#nba-coach#nba-coach#nba-coach .ncx-pbtn.active,#nba-coach#nba-coach#nba-coach .ncx-mk.is-on,#nba-coach#nba-coach#nba-coach .ncx-prow.is-on,#nba-coach#nba-coach#nba-coach .frank-ai-system.active,#nba-coach#nba-coach#nba-coach .ncx-wx button.on,#nba-coach#nba-coach#nba-coach .ncx-hcb.active,#nba-coach#nba-coach#nba-coach .nfl-coach-preset.is-on,#nba-coach#nba-coach#nba-coach .nba-coach-preset.is-on,#nba-coach#nba-coach#nba-coach .ncx-gen,#nba-coach#nba-coach#nba-coach .ncx-parlay,#nba-coach#nba-coach#nba-coach .nfl-coach-send,#nba-coach#nba-coach#nba-coach .nba-coach-send,#nba-coach#nba-coach#nba-coach .frank-ai-send,#nba-coach#nba-coach#nba-coach #frankGeneratePicks,#nba-coach#nba-coach#nba-coach #nflCoachGenerateCategories{background:#3d3426!important;color:#ffffff!important;border:1px solid #d99a2b!important;box-shadow:none!important}
 #nba-coach#nba-coach#nba-coach .frank-tab.on *,#nba-coach#nba-coach#nba-coach .ncx-tab.active *,#nba-coach#nba-coach#nba-coach .frank-ai-side-btn.active *,#nba-coach#nba-coach#nba-coach .ncx-side-btn.active *,#nba-coach#nba-coach#nba-coach .frank-ai-preset.is-on *,#nba-coach#nba-coach#nba-coach .ncx-pbtn.is-on *,#nba-coach#nba-coach#nba-coach .ncx-pbtn.active *,#nba-coach#nba-coach#nba-coach .ncx-mk.is-on *,#nba-coach#nba-coach#nba-coach .ncx-prow.is-on *,#nba-coach#nba-coach#nba-coach .frank-ai-system.active *,#nba-coach#nba-coach#nba-coach .ncx-wx button.on *,#nba-coach#nba-coach#nba-coach .ncx-hcb.active *,#nba-coach#nba-coach#nba-coach .nfl-coach-preset.is-on *,#nba-coach#nba-coach#nba-coach .nba-coach-preset.is-on *{color:#ffffff!important;background:transparent!important}
@@ -19550,6 +19553,71 @@ COACH_BIGGER = """<style>
 </script>
 """
 MAIN_HTML = (lambda h, i: h[:i] + COACH_BIGGER + h[i:])(MAIN_HTML, MAIN_HTML.rindex("</body>"))
+
+COACH_NO_BLUE = """<script>
+/* Edge Coach: every blue shade becomes soft brown. Sport banners keep their colour. */
+(function(){
+  var COACH=/ncx|frank|nfl-coach|nflCoach|nba-coach|nbaCoach|coachBig/i, HEAD=/ncx-head|frank-ai-head/;
+  var COL=/rgba?[(][^)]*[)]|#[0-9a-fA-F]{8}|#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3}(?![0-9a-fA-F])/g;
+  function swap(c){
+    var r,g,b,a=1,h=c.slice(1);
+    if(c.charAt(0)==='#'){
+      if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);
+      r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16);
+      if(h.length===8)a=parseInt(h.slice(6),16)/255;
+    }else{
+      var v=c.match(/[0-9.]+/g);if(!v||v.length<3)return c;
+      r=+v[0];g=+v[1];b=+v[2];if(v.length>3)a=+v[3];
+    }
+    var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/510;
+    if(!d||l>.95)return c;
+    var hue=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;hue*=60;
+    var sat=d/(255-Math.abs(mx+mn-255));
+    if(hue<185||hue>265||sat<.2)return c;
+    var n=l<.11?'23,20,15':l<.3?'44,38,29':l<.55?'61,52,38':'232,213,176';
+    return a<1?'rgba('+n+','+a+')':'rgb('+n+')';
+  }
+  function fix(style){
+    var t=style.cssText;if(!t)return;
+    var n=t.replace(COL,swap);if(n!==t)style.cssText=n;
+  }
+  function rules(list){
+    for(var i=0;i<list.length;i++){
+      var r=list[i];
+      if(r.cssRules&&!r.selectorText){rules(r.cssRules);continue;}
+      if(r.selectorText&&COACH.test(r.selectorText)&&!HEAD.test(r.selectorText))fix(r.style);
+    }
+  }
+  function sheets(){
+    for(var i=0;i<document.styleSheets.length;i++){try{rules(document.styleSheets[i].cssRules);}catch(e){}}
+  }
+  function inCoach(el){
+    for(;el&&el.nodeType===1;el=el.parentNode){
+      var k=(el.id||'')+' '+(el.getAttribute('class')||'');
+      if(HEAD.test(k))return false;
+      if(COACH.test(k))return true;
+    }
+    return false;
+  }
+  function el(e){
+    if(e.nodeType!==1)return;
+    var list=[e].concat([].slice.call(e.querySelectorAll('[style]')));
+    list.forEach(function(x){if(x.getAttribute('style')&&inCoach(x))fix(x.style);});
+  }
+  function start(){
+    sheets();el(document.body);
+    new MutationObserver(function(ms){
+      ms.forEach(function(m){
+        if(m.type==='attributes'){var x=m.target;if(x.getAttribute('style')&&inCoach(x))fix(x.style);return;}
+        [].forEach.call(m.addedNodes,function(n){if(n.nodeName==='STYLE')sheets();else el(n);});
+      });
+    }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style']});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+"""
+MAIN_HTML = (lambda h, i: h[:i] + COACH_NO_BLUE + h[i:])(MAIN_HTML, MAIN_HTML.rindex("</body>"))
 # NBA white lettering
 _NBA_WHITE_UI = r"""<style>[data-wt],[data-wt]::placeholder{color:#fff!important}</style>
 <script>
