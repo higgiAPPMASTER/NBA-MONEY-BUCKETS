@@ -6635,7 +6635,8 @@ body.nba-rec-open{overflow:hidden}
 .game-chip.active{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.1);color:#f59e0b}
 .game-chip.active b{color:#f59e0b}
 .game-chip b{color:#fff;font-weight:700}
-.game-chip .sep{color:#374151;margin:0 5px}
+.game-chip .sep{color:#fff;font-weight:700;margin:0 6px}
+.game-chip.active .sep{color:#f59e0b}
 .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
 .filter-btn{padding:9px 18px;border-radius:999px;border:1px solid #3f3f46;background:#161616;color:#fff;font-size:.82rem;cursor:pointer;transition:all .2s;font-weight:700;font-family:inherit}
 .filter-btn.active,.filter-btn:hover{background:rgba(245,158,11,.1);color:#f59e0b;border-color:rgba(245,158,11,.3)}
