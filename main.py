@@ -16615,6 +16615,7 @@ def _app_theme(page):
 
 
 _TH_FINISH = """<style>
+#nbaTip#nbaTip{background:#27272a!important;color:#ffffff!important}
 .logo span{color:#f59e0b!important}
 .btn-run:hover{background:#e0b552}
 .gp{background:#1b1b1d!important;border:2px solid #d4a53a!important}
