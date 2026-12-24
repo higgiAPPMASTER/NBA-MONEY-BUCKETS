@@ -6636,6 +6636,24 @@ body.nba-rec-open{overflow:hidden}
 .game-chip.active b{color:#f59e0b}
 .game-chip b{color:#fff;font-weight:700}
 .game-chip .sep{color:#fff;font-weight:700;margin:0 6px}
+.games-bar .game-chip{position:relative;display:flex;align-items:center;gap:10px;background:#181818;border:1px solid #2a2a2a;border-radius:12px;padding:8px 10px;text-align:left}
+.games-bar .game-chip:hover{border-color:#f59e0b}
+.games-bar .game-chip.active{border-color:#f59e0b;background:rgba(245,158,11,.12);box-shadow:0 0 0 1px rgba(245,158,11,.35) inset}
+.games-bar .game-chip .tms{display:flex;flex-direction:column;gap:3px}
+.games-bar .game-chip .tm{display:flex;align-items:center;gap:6px;font-size:.8rem;line-height:1}
+.games-bar .game-chip .tm img{width:18px;height:18px;object-fit:contain}
+.games-bar .game-chip .tm b{color:#fff;font-weight:800;min-width:30px}
+.games-bar .game-chip .when{color:#fbbf24;font-size:.68rem;font-weight:800;align-self:flex-start}
+.games-bar .game-chip .when small{display:block;color:#fbbf24;font-size:.58rem}
+.games-bar .game-chip .cnt{background:#262626;color:#e5e7eb;border-radius:999px;padding:2px 8px;font-size:.68rem;font-weight:800;align-self:flex-end}
+.games-bar .game-chip .cnt:empty{display:none}
+.games-bar .game-chip.active .cnt{background:#f59e0b;color:#111}
+.games-bar .game-chip.all{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-width:104px}
+.games-bar{padding:7px 2px 6px 7px}
+.games-bar .game-chip.active:not(.all)::before{content:"\\2713";position:absolute;top:-7px;left:-7px;width:18px;height:18px;border-radius:50%;background:#f59e0b;color:#111;font-size:.66rem;font-weight:900;display:flex;align-items:center;justify-content:center}
+.games-bar .game-chip.zero{opacity:.5}
+.games-bar .game-chip.all b{color:#fff;font-size:.86rem}
+.games-bar .game-chip.all small{color:#9ca3af;font-size:.66rem}
 .game-chip.active .sep{color:#f59e0b}
 .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
 .filter-btn{padding:9px 18px;border-radius:999px;border:1px solid #3f3f46;background:#161616;color:#fff;font-size:.82rem;cursor:pointer;transition:all .2s;font-weight:700;font-family:inherit}
@@ -7694,6 +7712,14 @@ function _nbaPickInGame(p,gk){
   const tm=String(p.team||'').toUpperCase(),op=String(p.opp||'').toUpperCase();
   return (tm===a&&op===h)||(tm===h&&op===a)||((tm===a||tm===h)&&!op);
 }
+function _nbaGameCounts(){
+  const rows=_nbaNormalRows(allPicksData||[]).filter(p=>(activeTopStat==='ALL'?(p.stat!=='BLK'&&p.stat!=='STL'):p.stat===activeTopStat)&&(activeTopSide==='ALL'||_nbaTopSideOf(p)===activeTopSide));
+  document.querySelectorAll('#gamesBar .game-chip[data-game]').forEach(b=>{
+    const c=b.querySelector('.cnt'),gk=b.dataset.game;if(!c||!gk)return;
+    const n=Math.min(24,new Set(rows.filter(p=>_nbaPickInGame(p,gk)).map(p=>p.player)).size);
+    c.textContent=n;b.classList.toggle('zero',!n);
+  });
+}
 function selectGame(gk){
   const next=(gk&&gk===activeGameKey)?'':(gk||'');
   activeGameKey=next;
@@ -7702,6 +7728,7 @@ function selectGame(gk){
   applyAllFilters();
 }
 function renderTopCategory(){
+  _nbaGameCounts();
   let source;
   // All Stats boards never include Steals or Blocks; their own tabs keep them.
   const _allOk=p=>p.stat!=='BLK'&&p.stat!=='STL';
@@ -7758,6 +7785,7 @@ function renderTop10Cards(picks){
   // Group picks by player so each player gets ONE trading-card; first occurrence wins rank order.
   const byPlayer={},order=[];
   picks.forEach(p=>{ if(!byPlayer[p.player]){byPlayer[p.player]=[];order.push(p.player);} byPlayer[p.player].push(p); });
+  _nbaGameCounts();
   const dirColor=d=>d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#9ca3af';
   const dirBg=d=>d==='OVER'?'rgba(74,222,128,.14)':d==='UNDER'?'rgba(239,68,68,.14)':'rgba(156,163,175,.1)';
   const _statTitle={PTS:'Points',REB:'Rebounds',AST:'Assists',FG3M:'3-Pointers',PRA:'Pts+Reb+Ast',PTS_REB:'Pts+Reb',PTS_AST:'Pts+Ast',REB_AST:'Reb+Ast',BLK:'Blocks',STL:'Steals'};
@@ -8288,9 +8316,13 @@ function renderGames(games){
   const _keys=games.map(g=>`${g.away}@${g.home}`);
   if(activeGameKey&&!_keys.includes(activeGameKey)) activeGameKey='';
   gb.style.display='flex';
-  gb.innerHTML=`<button type="button" class="game-chip${!activeGameKey?' active':''}" data-game="" onclick="selectGame('')"><b>All Games</b></button>`+games.map(g=>{
+  gb.innerHTML=`<button type="button" class="game-chip all${!activeGameKey?' active':''}" data-game="" onclick="selectGame('')"><b>All Games</b><small>${games.length} game${games.length!==1?'s':''}</small></button>`+games.map(g=>{
     const gk=`${g.away}@${g.home}`;
-    return `<button type="button" class="game-chip${activeGameKey===gk?' active':''}" data-game="${gk}" onclick="selectGame('${gk}')"><b>${g.away}</b><span class="sep">@</span><b>${g.home}</b>${Number(g.season_type)===1?'<small style="color:#fbbf24;font-weight:800;margin-left:6px">PRESEASON</small>':![2,3].includes(Number(g.season_type))?'<small style="color:#fbbf24;margin-left:6px">UNVERIFIED</small>':''}</button>`;
+    const tm=t=>`<span class="tm"><img src="https://a.espncdn.com/i/teamlogos/nba/500/${String(t||'').toLowerCase()}.png" alt="" onerror="this.style.visibility='hidden'"><b>${t}</b></span>`;
+    const d=g.tipoff?new Date(g.tipoff):null;
+    const when=d&&!isNaN(d)?d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'TBD';
+    const note=Number(g.season_type)===1?'<small class="pre">PRESEASON</small>':![2,3].includes(Number(g.season_type))?'<small class="pre">UNVERIFIED</small>':'';
+    return `<button type="button" class="game-chip${activeGameKey===gk?' active':''}" data-game="${gk}" title="${g.away} @ ${g.home}" onclick="selectGame('${gk}')"><span class="tms">${tm(g.away)}${tm(g.home)}</span><span class="when">${when}${note}</span><span class="cnt"></span></button>`;
   }).join('');
 }
 
