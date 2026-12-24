@@ -19521,6 +19521,11 @@ MAIN_HTML = (lambda h, i: h[:i] + COACH_BELOW_FOLD_JS + h[i:])(MAIN_HTML, MAIN_H
 
 # Edge Coach a bit wider on computers (phones unchanged)
 COACH_BIGGER = """<style>
+/* pick cards use the same soft brown as the filter boxes */
+#nbaCoachResults [style*="background:#0f172a"],#nbaCoachResults [style*="background:#111827"],#nbaCoachResults [style*="background:#0b1220"],#nbaCoachResults [style*="background:linear-gradient(170deg,#111827"]{background:#2c261d!important;border-top-color:rgba(245,158,11,.35)!important;border-right-color:rgba(245,158,11,.35)!important;border-bottom-color:rgba(245,158,11,.35)!important}
+#nbaCoachResults [style*="background:#0f172a"]:not([style*="border-left"]),#nbaCoachResults [style*="background:#111827"]:not([style*="border-left"]),#nbaCoachResults [style*="background:#0b1220"]:not([style*="border-left"]),#nbaCoachResults [style*="background:linear-gradient(170deg,#111827"]:not([style*="border-left"]){border-left-color:rgba(245,158,11,.35)!important}
+/* bigger tab words */
+@media(min-width:700px){#nba-coach#nba-coach#nba-coach .frank-tab,#nba-coach#nba-coach#nba-coach .ncx-tab{font-size:.85rem!important;padding-top:11px!important;padding-bottom:11px!important}}
 @media(min-width:700px){
 #coachBig{width:min(1080px,calc(100vw - 32px));margin-left:calc(50% - min(540px,50vw - 16px))}
 #coachBig #nba-coach#nba-coach#nba-coach{max-width:none!important;width:auto!important;margin-left:0!important;margin-right:0!important}
