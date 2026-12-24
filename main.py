@@ -6593,6 +6593,8 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7;
 .btn-run:hover{background:#fbbf24;transform:translateY(-1px);box-shadow:0 4px 20px rgba(245,158,11,.35)}
 .btn-run:disabled{background:#2a2a2a;color:#4b5563;cursor:not-allowed;transform:none;box-shadow:none}
 .admin-only{display:none !important}
+body:not(.is-admin) .nba-how,body:not(.is-admin) .ncx-how,body:not(.is-admin) .ngp-how,body:not(.is-admin) .ncx-prow-info small,body:not(.is-admin) .nba-record-sub,body:not(.is-admin) .ngp-sub,body:not(.is-admin) .ea-note{display:none !important}
+body.is-admin .nba-user{display:none !important}
 body.is-admin .admin-only{display:inline-block !important}
 .nba-menu{position:relative}
 .nba-nav-btn{background:#1d4ed8;color:#fff;border:1px solid #3b82f6;border-radius:10px;padding:9px 16px;font-weight:800;font-size:.82rem;cursor:pointer;white-space:nowrap}
@@ -6894,7 +6896,7 @@ function _nbaOvClose(){
 </div>
 <div class="card" id="parlayCard" style="text-align:center;max-width:600px;margin:0 auto 20px">
   <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff;margin-bottom:6px">🎰 Auto Parlay Builder <span style="font-size:.7rem;color:#777;font-family:sans-serif">admin only</span></h2>
-  <div style="font-size:.74rem;color:#888;margin-bottom:16px">Pulls from any strong pick today — Pick, Line, Streak, MPA — best available odds priced in</div>
+  <div class="nba-how" style="font-size:.74rem;color:#888;margin-bottom:16px">Pulls from any strong pick today — Pick, Line, Streak, MPA — best available odds priced in</div>
   <div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap">
     <label style="color:#999;font-weight:700">Legs</label>
     <select id="parlayLegs">
@@ -6956,7 +6958,7 @@ function _nbaOvClose(){
       <div class="tb-ico">📋</div>
       <div>
         <div class="tb-title">All Qualifying Picks</div>
-        <div class="tb-sub">Every player hitting 70%+ · Grouped by game</div>
+        <div class="tb-sub"><span class="nba-how">Every player hitting 70%+ · </span>Grouped by game</div>
       </div>
     </div>
     <div class="tb-count" id="totalCount">0</div>
@@ -7017,7 +7019,7 @@ function _nbaOvClose(){
 <div id="nba-hotcold-section" style="display:none;max-width:1400px;margin:28px auto 0;padding:0 24px 10px">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px">
     <div><div style="font-size:.78rem;font-weight:700;color:#f97316;text-transform:uppercase;letter-spacing:.15em">&#128293; Hot / &#129482; Cold Players</div>
-    <div style="font-size:.7rem;color:#94a3b8;margin-top:4px;max-width:900px;line-height:1.5">Hot = OVER in 80%+ of the last 5 current-season games (2+ games in October) with the average above the genuine sportsbook line. Double Hot = Hot plus 70%+ Over in 3+ of the last 5 meetings vs today&#39;s opponent (any venue). Cold = the same as Hot for UNDER. Double Cold = Cold plus 70%+ Under in 3+ of the last 5 meetings vs today&#39;s opponent. Top 10 per form and market, ranks 11-20 as overflow; every play is saved pre-tip and tracked in the Hot / Cold Record. Edge appears only when the app has a same-line estimate and a genuine price.</div></div>
+    <div class="nba-how" style="font-size:.7rem;color:#94a3b8;margin-top:4px;max-width:900px;line-height:1.5">Hot = OVER in 80%+ of the last 5 current-season games (2+ games in October) with the average above the genuine sportsbook line. Double Hot = Hot plus 70%+ Over in 3+ of the last 5 meetings vs today&#39;s opponent (any venue). Cold = the same as Hot for UNDER. Double Cold = Cold plus 70%+ Under in 3+ of the last 5 meetings vs today&#39;s opponent. Top 10 per form and market, ranks 11-20 as overflow; every play is saved pre-tip and tracked in the Hot / Cold Record. Edge appears only when the app has a same-line estimate and a genuine price.</div></div>
     <button type="button" class="nba-hc-btn" onclick="openNbaHotColdRecord()">&#128202; Hot / Cold Record</button>
   </div>
   <div id="nbaHcControls"></div>
@@ -7041,7 +7043,7 @@ function _nbaOvClose(){
 <div id="nba-funnel-section" style="display:none;max-width:1400px;margin:28px auto 0;padding:0 24px 10px">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px">
     <div><div style="font-size:.78rem;font-weight:700;color:#22c55e;text-transform:uppercase;letter-spacing:.15em">&#127919; Funnel Plays &middot; Defense Matchups</div>
-    <div style="font-size:.7rem;color:#94a3b8;margin-top:4px;max-width:900px;line-height:1.5">Every defense is ranked on Points, Rebounds, Assists and 3-Pointers allowed per game this regular season, overall and to Guards / Forwards / Centers. #1 = allows the fewest (toughest), #30 = allows the most (softest). Bottom 10 (softest) defenses = OVER funnels; Top 10 (toughest) = UNDER funnels. Position Funnels use starters at the matching position; Team Funnels use every player with a genuine line. Ranked by Funnel Score (40% matchup size vs league average, 35% last-10 hit rate at today&#39;s line, 25% season hit rate). Top 10 per board, market and side, ranks 11-20 as overflow; every play is saved pre-tip and tracked in the Funnel Record.</div></div>
+    <div class="nba-how" style="font-size:.7rem;color:#94a3b8;margin-top:4px;max-width:900px;line-height:1.5">Every defense is ranked on Points, Rebounds, Assists and 3-Pointers allowed per game this regular season, overall and to Guards / Forwards / Centers. #1 = allows the fewest (toughest), #30 = allows the most (softest). Bottom 10 (softest) defenses = OVER funnels; Top 10 (toughest) = UNDER funnels. Position Funnels use starters at the matching position; Team Funnels use every player with a genuine line. Ranked by Funnel Score (40% matchup size vs league average, 35% last-10 hit rate at today&#39;s line, 25% season hit rate). Top 10 per board, market and side, ranks 11-20 as overflow; every play is saved pre-tip and tracked in the Funnel Record.</div></div>
     <button type="button" class="nba-hc-btn" onclick="openNbaFunnelRecord()">&#128202; Funnel Record</button>
   </div>
   <div id="nbaFnControls"></div>
@@ -7050,7 +7052,7 @@ function _nbaOvClose(){
 <div id="nba-locks-section" style="display:none;max-width:1400px;margin:28px auto 0;padding:0 24px 10px">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px">
     <div><div style="font-size:.78rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:.15em">&#128274; 80-100% Locks &middot; Over Top 10 &amp; Under Top 10</div>
-    <div style="font-size:.7rem;color:#94a3b8;margin-top:4px;max-width:900px;line-height:1.5">Every standard-line play with a True Prob of 80% or higher at the board&#39;s side and line (same side verdict, season check and under-12-MPG rule as the normal boards), highest True Prob first, one play per player, market and side. Ranks 11-20 per side are Locks Overflow. Saved pre-tip and tracked in its own 80-100% Locks record.</div></div>
+    <div class="nba-how" style="font-size:.7rem;color:#94a3b8;margin-top:4px;max-width:900px;line-height:1.5">Every standard-line play with a True Prob of 80% or higher at the board&#39;s side and line (same side verdict, season check and under-12-MPG rule as the normal boards), highest True Prob first, one play per player, market and side. Ranks 11-20 per side are Locks Overflow. Saved pre-tip and tracked in its own 80-100% Locks record.</div></div>
     <button type="button" class="nba-hc-btn" onclick="openNbaLocksRecord()">&#128202; 80-100% Locks Record</button>
   </div>
   <div id="nbaLkControls"></div>
@@ -7658,7 +7660,7 @@ function _nbaTpBreak(x){
   var m=x.opp_games?(x.opp_hits+'/'+x.opp_games+(x.opp_src==='venue'?' (H/A only)':'')):'—';
   var h=x.ha_games?(x.ha_hits+'/'+x.ha_games):'—';
   var ow=x.opp_weight==null?null:Number(x.opp_weight);
-  var w=ow===0?' · season only (no meetings vs opp)':((ow!=null&&ow!==50&&ow!==100)?' · weighted season '+(100-ow)+'% / vs Opp '+ow+'% (under 4 meetings)':'');
+  var w=!document.body.classList.contains('is-admin')?'':ow===0?' · season only (no meetings vs opp)':((ow!=null&&ow!==50&&ow!==100)?' · weighted season '+(100-ow)+'% / vs Opp '+ow+'% (under 4 meetings)':'');
   return _nbaSeasonLabel(x)+' '+s+' · vs Opp H+A '+m+' · vs Opp H/A '+h+w;
 }
 // Starter out: the season half uses games without him, or a capped bump.
@@ -7873,7 +7875,7 @@ function renderTop10Cards(picks){
     if(_nbaTruePct(s)!=null){
       const _bs=s.normal_side||'';
       const _tp=_nbaTruePct(s);
-      tile(`True Prob ${_bs} (season + vs opp) ÷ 2`,`<span style="color:${pctClr(_tp)}">${_tp}%</span> <small>${s.true_pct!=null?_nbaTpBreak(s):''}</small>`);
+      tile(`True Prob ${_bs}<span class="nba-how"> (season + vs opp) ÷ 2</span>`,`<span style="color:${pctClr(_tp)}">${_tp}%</span> <small>${s.true_pct!=null?_nbaTpBreak(s):''}</small>`);
       if(s.true_pct!=null){
         tile(`vs ${p.opp} home + away · ${_bs} ${s.dk_line!=null?s.dk_line:(s.fd_line!=null?s.fd_line:'')}`,s.opp_games?`${s.opp_hits}/${s.opp_games} <small>${s.opp_pct}%</small>`:'—');
         tile(`vs ${p.opp} ${loc} only · ${_bs}`,s.ha_games?`${s.ha_hits}/${s.ha_games} <small>${s.ha_pct}%</small>`:'—');
@@ -8478,7 +8480,7 @@ async function runPicks(force=false){
       // Card minutes floor filtered everyone off the cards, but there are still 70%+ plays
       // for the all-by-game list / parlay builder below — surface those, not a dead page.
       document.getElementById('filterBar').style.display='none';
-      document.getElementById('content').innerHTML=`<div class="msg-card"><span class="ico"></span><h2>No Cards Today</h2><p>No starters or 6th-man players cleared the minutes floor for cards. All 70%+ plays and the parlay builder are below.</p></div>`;
+      document.getElementById('content').innerHTML=`<div class="msg-card"><span class="ico"></span><h2>No Cards Today</h2><p>No starters or 6th-man players cleared the minutes floor for cards. All <span class="nba-how">70%+ </span>plays and the parlay builder are below.</p></div>`;
     }
     const lb=document.createElement('div');
     lb.className='log-box';
@@ -8534,7 +8536,7 @@ async function getPicks(){
       renderTop10Cards(top10);
     } else {
       document.getElementById('filterBar').style.display='none';
-      document.getElementById('content').innerHTML=`<div class="msg-card"><span class="ico"></span><h2>No Cards Today</h2><p>All 70%+ plays and the parlay builder are below.</p></div>`;
+      document.getElementById('content').innerHTML=`<div class="msg-card"><span class="ico"></span><h2>No Cards Today</h2><p>All <span class="nba-how">70%+ </span>plays and the parlay builder are below.</p></div>`;
     }
     if(top10.length||allPicksData.length){
       document.getElementById('totalCount').textContent=_nbaNormalRows(allPicksData).length;
@@ -10243,7 +10245,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
     __nbaCoachRows=(d.results||[]).slice(0,10); msg.textContent='';
     var questionHtml='<div class="nba-coach-question">'+_nbaEsc(question)+'</div>';
     if(!__nbaCoachRows.length){
-      box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.')+'</div>'+'';
+      box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(document.body.classList.contains('is-admin')?(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.'):'No plays for this list right now.')+'</div>'+'';
       box.style.display='block';return;
     }
     var isSafe=(mode==='safest'||mode==='safest_over'||mode==='safest_under'), isSo=mode==='starter_out'||mode==='starter_out_over'||mode==='starter_out_under', isDd=mode==='double_double', isTpf=mode==='true_prob'||mode==='true_prob_over'||mode==='true_prob_under'||mode==='true_prob_value'||mode==='true_prob_value_over'||mode==='true_prob_value_under', isBo=mode==='blowout_over'||mode==='blowout_under', isSit=(mode==='b2b_under'||mode==='rest_over'||mode==='shootout_over'||mode==='grinder_under'||mode==='usage_spike_over'||mode==='turnovers_over'||mode==='turnovers_under');
@@ -10317,12 +10319,12 @@ async function nbaCoachSearch(forceMode,presetQuery){
         +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'+stats.join('')+'</div>'
         +subHtml+'</div>';
     }).join('');
-    var summary=mode==='season_consistency'
+    var summary='<div class="nba-coach-summary nba-user">Here are '+__nbaCoachRows.length+' plays.</div><div class="nba-how">'+(mode==='season_consistency'
       ?'<div class="nba-coach-summary">Players clearing one specific OVER line in <b>70%+ of their games this full season</b> (10+ games), priced <b>-200 or better</b> (standard + alternate lines, 1 best category per player). Tracked automatically before tipoff in Edge Coach Record.</div>'
       :'<div style="margin-top:11px;color:#e5e7eb;font-size:.76rem;line-height:1.5">'+_nbaEsc(d.message||(isSafe
       ?('I found '+__nbaCoachRows.length+' players who hit the book line 80%+ against today’s opponent at this venue, then moved each to the safer line with the best hit rate. Ranked by True Prob.')
       :(isSo?('I found '+__nbaCoachRows.length+' backups whose regular starter (24+ MPG) is Out or Doubtful today ('+(mode==='starter_out_over'?'Top 10 Over':mode==='starter_out_under'?'Top 10 Under':'Top 10')+'). Each shows his best '+(mode==='starter_out_over'?'OVER':mode==='starter_out_under'?'UNDER':'side')+' at the book line, '+(mode==='starter_out_under'?'no Blocks or Steals, any odds':'any market or odds')+', ranked by True Prob, with no edge filter.')
-      :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+(isBo||isSit?'':isDd?' DD Prob = (double-double rate in his last 5 home/away games + rate in his last 5 vs today’s opponent) ÷ 2.':' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2; under 4 meetings the season rate counts more, no meetings = season rate only.')+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>';
+      :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+(isBo||isSit?'':isDd?' DD Prob = (double-double rate in his last 5 home/away games + rate in his last 5 vs today’s opponent) ÷ 2.':' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2; under 4 meetings the season rate counts more, no meetings = season rate only.')+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>')+'</div>';
     box.innerHTML=questionHtml+summary+cards;
     box.style.display='block';
    }catch(e){
@@ -10351,7 +10353,7 @@ function renderNbaLivePlays(side){
   var html='<div class="nba-coach-question">&#9889; Best Live NBA Plays Now ('+gCount+' live game'+(gCount===1?'':'s')+')</div>'
     +'<div style="margin-top:8px;color:#cbd5e1;font-size:.78rem;line-height:1.5">Combines live NBA box scores (current stat, quarter/clock, live minutes), your app&#39;s pregame True Prob, and fresh live in-game odds. <b>100% isolated</b> — never modifies pregame picks or records.</div>'+bar;
   if(!list.length){
-    html+='<div style="margin-top:10px;color:#94a3b8;font-size:.82rem">'+_nbaEsc(_nbaLiveMeta.message||'No qualifying live NBA plays right now (check during a live game or halftime).')+'</div>';
+    html+='<div style="margin-top:10px;color:#94a3b8;font-size:.82rem">'+_nbaEsc(document.body.classList.contains('is-admin')&&_nbaLiveMeta.message||'No live NBA plays right now (check during a live game or halftime).')+'</div>';
   }else{
     html+=list.map(function(p,i){
       var isUnder=p.side==='UNDER',accent=isUnder?'#f87171':'#10b981',playClr=isUnder?'#f87171':'#34d399';
@@ -10545,7 +10547,7 @@ function nbaCoachDetail(i){
   '<div style="color:'+sideColor+';font-size:1.3rem;font-weight:900">&#8594;</div>'+
   '<div style="flex:1;text-align:center"><div style="color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em">SAFER LINE</div><div style="color:'+sideColor+';font-weight:900;font-size:1.05rem;margin-top:2px">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+'</div><div style="color:'+(x.exact_app?'#fbbf24':'#94a3b8')+';font-size:.72rem;font-weight:800">'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+' · '+(Number(x.games)?Math.round(Number(x.hits)/Number(x.games)*100):0)+'%</div></div></div>':'')+
  '<div style="'+secCss+'"><div style="display:flex;justify-content:space-between;font-size:.7rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">'+(isBo?'BLOWOUT PROB ':(isDd?'DD PROB ':'TRUE PROB '))+(x.model_probability==null?'— (no same-line app estimate)':(model*100).toFixed(1)+'%')+'</span><span style="color:#94a3b8">BOOK IMPLIED '+(implied*100).toFixed(1)+'%</span></div>'+
-  (x.true_pct!=null?'<div style="color:#94a3b8;font-size:.64rem;margin-bottom:7px">(season hit rate + hit rate vs opponent, home and away) ÷ 2 · '+_nbaEsc(_nbaTpBreak(x))+'</div>':'')+
+  (x.true_pct!=null?'<div class="nba-how" style="color:#94a3b8;font-size:.64rem;margin-bottom:7px">(season hit rate + hit rate vs opponent, home and away) ÷ 2 · '+_nbaEsc(_nbaTpBreak(x))+'</div>':'')+
   '<div style="position:relative;height:12px;background:#1e293b;border-radius:999px;overflow:visible">'+
    '<div style="position:absolute;left:0;top:0;bottom:0;width:'+(model*100).toFixed(1)+'%;background:linear-gradient(90deg,#4338ca,#818cf8);border-radius:999px"></div>'+
    '<div title="Book implied" style="position:absolute;top:-4px;bottom:-4px;left:calc('+(implied*100).toFixed(1)+'% - 1px);width:3px;background:#f8fafc;border-radius:2px;box-shadow:0 0 6px rgba(255,255,255,.6)"></div>'+
@@ -10557,7 +10559,7 @@ function nbaCoachDetail(i){
  '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+(games.length||10)+' GAMES · THIS SEASON · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#64748b;font-weight:700;letter-spacing:0">(newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(games.length?_chips(games):'<span style="color:#64748b;font-size:.78rem">No current-season games saved for this play. Run the date again to load them.</span>')+'</div>'+
   '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">OPPONENT HISTORY'+(x.opp?' · VS '+_nbaEsc(String(x.opp).toUpperCase()):'')+(x.opp_venue==='HOME'||x.opp_venue==='AWAY'?' · '+_nbaEsc(x.opp_venue):'')+' <span style="color:#64748b;font-weight:700;letter-spacing:0">(all seasons, newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(oppList.length?_chips(oppList):'<span style="color:#64748b;font-size:.78rem">'+_nbaEsc(String(x.opponent_history||'No qualifying opponent history'))+'</span>')+'</div>'+
   '<div style="color:#64748b;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>'))+
- '<div style="margin-top:10px;color:#94a3b8;font-size:.76rem;line-height:1.5">'+_nbaEsc(x.selection_reason||'Positive Coach Edge based on opponent history and the exact sportsbook price.')+'</div>'+
+ '<div class="nba-how" style="margin-top:10px;color:#94a3b8;font-size:.76rem;line-height:1.5">'+_nbaEsc(x.selection_reason||'Positive Coach Edge based on opponent history and the exact sportsbook price.')+'</div>'+
  '<button onclick="_nbaCoachOpenBet()" style="width:100%;margin-top:14px;padding:12px 14px;background:linear-gradient(90deg,#4338ca,#6366f1);color:#fff;border:0;border-radius:11px;font-weight:900;cursor:pointer;letter-spacing:.02em">Open exact bet form</button>'+
  '</div></div>';
  document.body.appendChild(ov);
@@ -11350,7 +11352,7 @@ function _ngpCard(g){
     +'</div>'
     +'<div class="ngp-ml">'+ml+bpi+'</div>'
     +res
-    +'<details class="ngp-sec"><summary>Why this pick · factor breakdown</summary><div style="overflow-x:auto"><table class="ngp-tbl"><thead><tr><th>Factor</th><th>'+_ngpEsc(g.away)+'</th><th>'+_ngpEsc(g.home)+'</th></tr></thead><tbody>'+fx+'</tbody></table></div></details>'
+    +'<details class="ngp-sec nba-how"><summary>Why this pick · factor breakdown</summary><div style="overflow-x:auto"><table class="ngp-tbl"><thead><tr><th>Factor</th><th>'+_ngpEsc(g.away)+'</th><th>'+_ngpEsc(g.home)+'</th></tr></thead><tbody>'+fx+'</tbody></table></div></details>'
     +'<details class="ngp-sec" open><summary>Teams · points for/against, last 10 &amp; rest</summary><div class="ngp-teams">'+_ngpTeamPanel(g,'a')+_ngpTeamPanel(g,'h')+'</div></details>'
     +'<details class="ngp-sec"><summary>Last 10 meetings · today highlighted</summary>'+_ngpMeetings(g)+'</details>'
     +'<details class="ngp-sec"><summary>Injuries'+((g.lostHome||g.lostAway)?' · '+_ngpEsc(g.away)+' -'+(g.lostAway||0)+' / '+_ngpEsc(g.home)+' -'+(g.lostHome||0)+' pts':'')+'</summary>'+_ngpInj(g.injAway,g.away)+_ngpInj(g.injHome,g.home)+'</details>'
@@ -11494,7 +11496,7 @@ function _nsmCard(g){
   if(s.marginDist)detail+='<details class="ngp-sec"><summary>Winning margin distribution</summary>'+_nsmDist(s.marginDist,'m')+(s.marginMed!=null?'<div class="ngp-note">Median margin '+_ngpEsc(g.home)+' '+_ngpSigned(s.marginMed,0)+' · 80% range '+_ngpSigned(s.marginP10,0)+' to '+_ngpSigned(s.marginP90,0)+' (home view)</div>':'')+'</details>';
   if(s.totalDist)detail+='<details class="ngp-sec"><summary>Total points distribution</summary>'+_nsmDist(s.totalDist,'t')+'<div class="ngp-note">Median total '+s.medTotal+'.</div></details>';
   if(s.topScores)detail+='<details class="ngp-sec"><summary>Most common final scores</summary><table class="ngp-tbl"><thead><tr><th>Final</th><th>Winner</th><th>Share of sims</th></tr></thead><tbody>'+s.topScores.map(function(t){return '<tr><td>'+_ngpEsc(g.away)+' '+t.away+' – '+t.home+' '+_ngpEsc(g.home)+'</td><td>'+_ngpEsc(t.home>t.away?g.home:g.away)+'</td><td>'+_nsmPct(t.pct)+'</td></tr>';}).join('')+'</tbody></table><div class="ngp-note">Exact scores are spread thin across 10,000 games, so even the most common one is rare.</div></details>';
-  if(s.factors)detail+='<details class="ngp-sec"><summary>Sim inputs</summary><table class="ngp-tbl"><thead><tr><th>Factor</th><th>'+_ngpEsc(g.away)+'</th><th>'+_ngpEsc(g.home)+'</th></tr></thead><tbody>'+s.factors.map(function(f,i){
+  if(s.factors)detail+='<details class="ngp-sec nba-how"><summary>Sim inputs</summary><table class="ngp-tbl"><thead><tr><th>Factor</th><th>'+_ngpEsc(g.away)+'</th><th>'+_ngpEsc(g.home)+'</th></tr></thead><tbody>'+s.factors.map(function(f,i){
       var base=i===0;return '<tr><td><b>'+_ngpEsc(f.name)+'</b><div style="color:#8b93a7;font-weight:500">'+_ngpEsc(f.note||'')+'</div></td><td class="'+(base?'':_ngpCls(f.away))+'">'+(base?f.away:_ngpSigned(f.away))+'</td><td class="'+(base?'':_ngpCls(f.home))+'">'+(base?f.home:_ngpSigned(f.home))+'</td></tr>';
     }).join('')+'<tr><td><b>Expected points</b></td><td><b>'+s.expAway+'</b></td><td><b>'+s.expHome+'</b></td></tr></tbody></table></details>';
   return '<div class="ngp-card'+(g.completed?' final':'')+'">'+head
@@ -18573,7 +18575,7 @@ function legsTable(legs,graded){
 }
 function renderFullToday(d){
   var _bs=t3TodayBankStrip(d);
-  var h=d.mode==='winfull'?'<p class="t3-note">Top 3 Categories by Win % &middot; Full Category: for singles and each parlay size (2-5 legs), the 3 categories whose WHOLE Top 10, bet in fixed groups (singles: every pick; 2 legs: picks 1-2, 3-4, 5-6, 7-8, 9-10; 3 legs: 1-3, 4-6, 7-9; 4 legs: 1-4, 5-8; 5 legs: 1-5, 6-10), has won most often in this app\'s own graded records, positive ROI only (ties broken by ROI). One play per player; Overs and Unders never mixed; only categories with '+esc(d.min_parlays)+'+ graded tickets qualify. Groups with too few plays are never shortened; a group with an unpriced or started play is skipped. No play repeats inside the same size. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>':'<p class="t3-note">Full Category Tickets: for each parlay size, the 3 categories with the best ROI from betting their WHOLE Top 10 in fixed groups (2 legs: picks 1-2, 3-4, 5-6, 7-8, 9-10; 3 legs: 1-3, 4-6, 7-9; 4 legs: 1-4, 5-8; 5 legs: 1-5, 6-10), from this app\'s own graded records. One play per player, Bet sizes: '+window.MPA_BANK.desc('t3')+'; Overs and Unders never mixed; only categories with '+esc(d.min_parlays)+'+ graded tickets qualify. Groups with too few plays are never shortened; a group with an unpriced or started play is skipped. No play repeats inside the same size. Saved pregame and frozen once a game starts.</p>';
+  var h=d.mode==='winfull'?'<p class="t3-note nba-how">Top 3 Categories by Win % &middot; Full Category: for singles and each parlay size (2-5 legs), the 3 categories whose WHOLE Top 10, bet in fixed groups (singles: every pick; 2 legs: picks 1-2, 3-4, 5-6, 7-8, 9-10; 3 legs: 1-3, 4-6, 7-9; 4 legs: 1-4, 5-8; 5 legs: 1-5, 6-10), has won most often in this app\'s own graded records, positive ROI only (ties broken by ROI). One play per player; Overs and Unders never mixed; only categories with '+esc(d.min_parlays)+'+ graded tickets qualify. Groups with too few plays are never shortened; a group with an unpriced or started play is skipped. No play repeats inside the same size. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>':'<p class="t3-note nba-how">Full Category Tickets: for each parlay size, the 3 categories with the best ROI from betting their WHOLE Top 10 in fixed groups (2 legs: picks 1-2, 3-4, 5-6, 7-8, 9-10; 3 legs: 1-3, 4-6, 7-9; 4 legs: 1-4, 5-8; 5 legs: 1-5, 6-10), from this app\'s own graded records. One play per player, Bet sizes: '+window.MPA_BANK.desc('t3')+'; Overs and Unders never mixed; only categories with '+esc(d.min_parlays)+'+ graded tickets qualify. Groups with too few plays are never shortened; a group with an unpriced or started play is skipped. No play repeats inside the same size. Saved pregame and frozen once a game starts.</p>';
   h=_bs+h;
   (d.groups||[]).forEach(function(g){
     if((d.groups||[]).length>1)h+='<div class="t3-group">'+esc(g.label)+'</div>';
@@ -18603,7 +18605,7 @@ function rankBadge(d,h){
 }
 function renderWinToday(d){
   var _isO1=(d.mode==='only1'||d.mode==='only1_2');
-  var h=t3TodayBankStrip(d)+(_isO1?'<p class="t3-note">Only #1&#39;s ('+esc(dowName(d.dow))+'): ONLY the #1 category with the highest Win % (3+ weekday tickets, 10%+ ROI minimum, ties broken by ROI) for each ticket size (1 through 5 legs) &mdash; 5 total plays per day'+(d.mode==='only1_2'?' (Start at #2)':'')+'. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>':'<p class="t3-note">Top 3 Categories by Win %: for singles and each parlay size (2-5 legs), the 3 categories with a positive ROI whose tickets have won most often in this app\'s own graded records (each day the category\'s top priced plays in its Top 10, one play per player; ties broken by ROI). Only categories with '+esc(d.min_parlays)+'+ graded tickets qualify; Overs and Unders never mixed. Today\'s ticket = each category\'s top priced plays that have not started. No play repeats inside the same size. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>');
+  var h=t3TodayBankStrip(d)+(_isO1?'<p class="t3-note nba-how">Only #1&#39;s ('+esc(dowName(d.dow))+'): ONLY the #1 category with the highest Win % (3+ weekday tickets, 10%+ ROI minimum, ties broken by ROI) for each ticket size (1 through 5 legs) &mdash; 5 total plays per day'+(d.mode==='only1_2'?' (Start at #2)':'')+'. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>':'<p class="t3-note nba-how">Top 3 Categories by Win %: for singles and each parlay size (2-5 legs), the 3 categories with a positive ROI whose tickets have won most often in this app\'s own graded records (each day the category\'s top priced plays in its Top 10, one play per player; ties broken by ROI). Only categories with '+esc(d.min_parlays)+'+ graded tickets qualify; Overs and Unders never mixed. Today\'s ticket = each category\'s top priced plays that have not started. No play repeats inside the same size. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>');
   (d.groups||[]).forEach(function(g){
     if((d.groups||[]).length>1)h+='<div class="t3-group">'+esc(g.label)+'</div>';
     g.sizes.forEach(function(sz){
@@ -18622,7 +18624,7 @@ function renderWinToday(d){
   return h;
 }
 function renderMonthlyToday(d){
-  var h=window.MPA_BANK.panel({id:'t3'})+'<p class="t3-note"><b>'+esc(periodName(d))+' category rankings.</b> ROI, W–L and qualification use only games dated in this period (month, day of week and slate), '+((d.month||d.dow)?'with no minimum: every category with at least one decided ticket is ranked.':'with the unchanged '+esc(d.min_parlays)+'-ticket minimum.')+'  Today’s eligible tickets below are a <b>preview only</b>: selecting a month, day or night size never replaces the official All Time tickets or rewrites saved records.</p>';
+  var h=window.MPA_BANK.panel({id:'t3'})+'<p class="t3-note nba-how"><b>'+esc(periodName(d))+' category rankings.</b> ROI, W–L and qualification use only games dated in this period (month, day of week and slate), '+((d.month||d.dow)?'with no minimum: every category with at least one decided ticket is ranked.':'with the unchanged '+esc(d.min_parlays)+'-ticket minimum.')+'  Today’s eligible tickets below are a <b>preview only</b>: selecting a month, day or night size never replaces the official All Time tickets or rewrites saved records.</p>';
   (d.groups||[]).forEach(function(g){
     if((d.groups||[]).length>1)h+='<div class="t3-group">'+esc(g.label)+'</div>';
     (g.sizes||[]).forEach(function(sz){
@@ -18650,7 +18652,7 @@ function renderToday(d){
   if(d.month||(d.dow!=null&&d.dow!=='')||d.slate)return renderMonthlyToday(d);
   if(d.mode==='full'||d.mode==='winfull')return renderFullToday(d);
   if(d.mode==='win'||d.mode==='win2'||d.mode==='winmix')return renderWinToday(d);
-  var h=t3TodayBankStrip(d)+'<p class="t3-note">For each parlay size, the 3 categories with the best ROI from this app\'s own graded records (each day the category\'s top priced plays in its Top 10, one play per player, Bet sizes: '+window.MPA_BANK.desc('t3')+'; Overs and Unders never mixed; only categories with '+esc(d.min_parlays)+'+ parlays qualify). Today\'s parlay = each category\'s top priced plays that have not started. No play repeats inside the same size. Saved pregame and frozen once a game starts.</p>';
+  var h=t3TodayBankStrip(d)+'<p class="t3-note nba-how">For each parlay size, the 3 categories with the best ROI from this app\'s own graded records (each day the category\'s top priced plays in its Top 10, one play per player, Bet sizes: '+window.MPA_BANK.desc('t3')+'; Overs and Unders never mixed; only categories with '+esc(d.min_parlays)+'+ parlays qualify). Today\'s parlay = each category\'s top priced plays that have not started. No play repeats inside the same size. Saved pregame and frozen once a game starts.</p>';
   (d.groups||[]).forEach(function(g){
     if((d.groups||[]).length>1)h+='<div class="t3-group">'+esc(g.label)+'</div>';
     g.sizes.forEach(function(sz){
@@ -22091,8 +22093,8 @@ function render(d){
   monthButtons('r30Months',d.months,MONTH,r30Month,DOW,r30Dow,d.slates,SLATE,r30Slate);
   if(VIEW==='books')renderBookBar(d.books);
   var counts={1:'10 singles',2:'five 2-leg tickets: 1–2, 3–4, 5–6, 7–8, 9–10',3:'three 3-leg tickets: 1–3, 4–6, 7–9',4:'two 4-leg tickets: 1–4, 5–8',5:'two 5-leg tickets: 1–5, 6–10'};
-  var h=(d.book_label?'<p class="r30-note" style="color:#6ee7b7;font-weight:700">&#127464;&#127462; Sportsbook: '+esc(d.book_label)+' — same saved Top 10 players in every category, priced with '+esc(d.book_label)+'\x27s own line and odds (a different line is graded against the player\x27s actual stat). A player that book did not price is unpriced for that day. '+(d.book_lines_from?'Every book\x27s lines are saved from '+esc(d.book_lines_from)+' on; earlier days only include plays originally priced at '+esc(d.book_label)+'.':'Book lines are saved from the next live run on; until then only plays originally priced at '+esc(d.book_label)+' are used.')+' Click any category to see the day-by-day plays.</p>':'')+'<p class="r30-note"><b>Running results: '+esc(periodName(d))+'. Rankings and daily totals use only this period.</b> '+(d.mode==='full'?'Full Category uses fixed groups in original order. A 10-pick category makes '+counts[d.size]+'. Incomplete groups are unused; a group with an unpriced pick is skipped whole.':d.mode==='mix'?'Mix (#1 / #2) compares #1 vs #2 for each category in this filter and shows whichever has the higher ROI (one row per category, badged #1 or #2).':d.mode==='top2'?'Start at #2 skips #1 and uses '+(d.size===1?'the #2 priced pick':'picks #2 to #'+(d.size+1)+' priced picks')+' from the category’s Top 10 each day, one ticket per category.':'Top Picks uses only '+(d.size===1?'the #1 priced pick':'the first '+d.size+' priced picks')+' from the category’s Top 10 each day, one ticket per category.')+' One play per player per category; Overs and Unders stay separate. Genuine odds must be −1000 or longer. '+((d.month||d.dow)?'No minimum for a selected month or day of week: every category with at least one decided ticket is ranked.':'At least '+d.min_tickets+' decided tickets required in the selected period; fewer than 30 categories may qualify.')+'  Identical system tickets are merged, never double counted.</p>';
-  h+='<p class="r30-note">'+(R30SORT==='win'?'Ranking is Win % across all qualified categories.':'Ranking is ROI, not total profit.')+' $500 per ticket is the fixed comparison basis; changing the amount scales dollars only. Total Bet includes pending tickets; Total Return includes push refunds. Pending tickets are not losses. All-push refunds are excluded from ROI’s risked stake. Last calculated '+esc(new Date(d.updated*1000).toLocaleString())+'. Click any category to see every day it was bet: date, players, odds, result and profit.</p>';
+  var h=(d.book_label?'<p class="r30-note" style="color:#6ee7b7;font-weight:700">&#127464;&#127462; Sportsbook: '+esc(d.book_label)+' — same saved Top 10 players in every category, priced with '+esc(d.book_label)+'\x27s own line and odds (a different line is graded against the player\x27s actual stat). A player that book did not price is unpriced for that day. '+(d.book_lines_from?'Every book\x27s lines are saved from '+esc(d.book_lines_from)+' on; earlier days only include plays originally priced at '+esc(d.book_label)+'.':'Book lines are saved from the next live run on; until then only plays originally priced at '+esc(d.book_label)+' are used.')+' Click any category to see the day-by-day plays.</p>':'')+'<p class="r30-note nba-how"><b>Running results: '+esc(periodName(d))+'. Rankings and daily totals use only this period.</b> '+(d.mode==='full'?'Full Category uses fixed groups in original order. A 10-pick category makes '+counts[d.size]+'. Incomplete groups are unused; a group with an unpriced pick is skipped whole.':d.mode==='mix'?'Mix (#1 / #2) compares #1 vs #2 for each category in this filter and shows whichever has the higher ROI (one row per category, badged #1 or #2).':d.mode==='top2'?'Start at #2 skips #1 and uses '+(d.size===1?'the #2 priced pick':'picks #2 to #'+(d.size+1)+' priced picks')+' from the category’s Top 10 each day, one ticket per category.':'Top Picks uses only '+(d.size===1?'the #1 priced pick':'the first '+d.size+' priced picks')+' from the category’s Top 10 each day, one ticket per category.')+' One play per player per category; Overs and Unders stay separate. Genuine odds must be −1000 or longer. '+((d.month||d.dow)?'No minimum for a selected month or day of week: every category with at least one decided ticket is ranked.':'At least '+d.min_tickets+' decided tickets required in the selected period; fewer than 30 categories may qualify.')+'  Identical system tickets are merged, never double counted.</p>';
+  h+='<p class="r30-note nba-how">'+(R30SORT==='win'?'Ranking is Win % across all qualified categories.':'Ranking is ROI, not total profit.')+' $500 per ticket is the fixed comparison basis; changing the amount scales dollars only. Total Bet includes pending tickets; Total Return includes push refunds. Pending tickets are not losses. All-push refunds are excluded from ROI’s risked stake. Last calculated '+esc(new Date(d.updated*1000).toLocaleString())+'. Click any category to see every day it was bet: date, players, odds, result and profit.</p>';
   ((d.grading||{}).warnings||[]).forEach(function(w){h+='<p class="r30-note">'+esc(w)+'</p>';});
   h+='<div id="r30Detail"></div>';
   var _needWinLoad=false;
@@ -22174,7 +22176,7 @@ function renderSplits(d){
   if(!cols.some(function(x){return x[0]===SPNIGHT;}))SPNIGHT='';
   var nt=d.nfl?'game day':'night type',ntc=d.nfl?'Game Day':'Night Type';
   var rule=d.nfl?'Game days use the Eastern date: Thursday, Sunday and Monday. Other days (Saturday, holidays) count in All Game Days only.':'Big Night = '+d.big_slate+'+ games that night; Small Night = 1–'+(d.big_slate-1)+' games. Games are counted from the saved results for each date.';
-  var h='<p class="r30-note"><b>'+esc(periodName(d))+' · '+(d.mode==='full'?'Full Category':'Top Picks')+' · '+(d.size===1?'Singles':d.size+' Legs')+'.</b> Every category ranked by ROI for the selected '+nt+'. '+esc(rule)+' Pushes and pending tickets are not losses. No minimum: the Top 30 categories with a decided ticket are shown; use Min tickets to hide thin samples. $500 per ticket basis; your amount scales dollars only. Click any category to see every day it was bet in that '+nt+'. Read-only: nothing here changes picks or saved records.</p>';
+  var h='<p class="r30-note nba-how"><b>'+esc(periodName(d))+' · '+(d.mode==='full'?'Full Category':'Top Picks')+' · '+(d.size===1?'Singles':d.size+' Legs')+'.</b> Every category ranked by ROI for the selected '+nt+'. '+esc(rule)+' Pushes and pending tickets are not losses. No minimum: the Top 30 categories with a decided ticket are shown; use Min tickets to hide thin samples. $500 per ticket basis; your amount scales dollars only. Click any category to see every day it was bet in that '+nt+'. Read-only: nothing here changes picks or saved records.</p>';
   h+='<div class="sp-tools"><label>'+ntc+'<select onchange="r30Sp(&quot;night&quot;,this.value)">'+cols.map(function(x){return '<option value="'+esc(x[0])+'"'+(x[0]===SPNIGHT?' selected':'')+'>'+esc(x[1])+'</option>';}).join('')+'</select></label>'+
     '<label>Min tickets<select onchange="r30Sp(&quot;min&quot;,this.value)">'+['0','3','5','10','15'].map(function(v){return '<option value="'+v+'"'+(v===SPMIN?' selected':'')+'>'+(v==='0'?'Any':v+'+')+'</option>';}).join('')+'</select></label></div>';
   ((d.grading||{}).warnings||[]).forEach(function(w){h+='<p class="r30-note">'+esc(w)+'</p>';});
@@ -23185,7 +23187,7 @@ function am(o){o=Number(o);return isFinite(o)?(o>0?'+'+o:String(o)):'-';}
 function dec(o){o=Number(o);return o>0?1+o/100:1+100/-o;}
 function money(x){var s='$'+Math.abs(x).toFixed(2);return x>0.004?'+'+s:(x<-0.004?'-'+s:s);}
 function cls(x){return x>0.004?'cp-pos':(x<-0.004?'cp-neg':'');}
-function ruleTxt(r){return 'same play on '+r.boards+'+ category Top 10s, priced '+am(r.lo)+' to '+am(r.hi);}
+function ruleTxt(r){if(!document.body.classList.contains('is-admin'))return 'set by the app';return 'same play on '+r.boards+'+ category Top 10s, priced '+am(r.lo)+' to '+am(r.hi);}
 function fetchJ(u,opt){return fetch(u,Object.assign({credentials:'include',cache:'no-store'},opt||{})).then(function(r){return mpaJ(r);});}
 function fmtPct(v){var n=Number(v);if(!isFinite(n))return '';return (Math.abs(n)<=1?n*100:n).toFixed(1).replace(/\.0$/,'')+'%';}
 function sigHtml(sig){
@@ -23223,7 +23225,7 @@ window.openCpWhy=function(idx){
       '<div class="cp-why-pill">Best price <b>'+am(p.odds)+'</b>'+(p.book?' ('+esc(p.book)+')':'')+' &middot; Band <b>'+am(r.lo)+' to '+am(r.hi)+'</b></div>'+
       resHtml+
     '</div>'+
-    '<p class="cp-note">This play qualified for Consensus Plays because this exact player, market, side, and line landed in the Top 10 of '+esc(p.boards_n)+' separate categories on the same day, with its best sportsbook price inside the band.</p>'+
+    '<p class="cp-note nba-how">This play qualified for Consensus Plays because this exact player, market, side, and line landed in the Top 10 of '+esc(p.boards_n)+' separate categories on the same day, with its best sportsbook price inside the band.</p>'+
     '<table class="cp-t"><thead><tr><th>Section</th><th>Category</th><th class="r">Rank</th><th class="r">Odds</th><th>Board stats</th></tr></thead><tbody>'+
     bdet.map(function(b){
       var shtml=sigHtml(b.sig);
@@ -24224,7 +24226,7 @@ function renderToday(d){
   (d.sizes||[]).forEach(function(sz){var ls=window.MPA_BANK.stakeFor('tpp',sz.legs,stake());var _ft=window.MPA_BANK.filterTickets(sz.tickets);n+=_ft.length;bet+=_ft.length*ls;});
   var day=esc(d.dow_label||'');
   var h=window.MPA_BANK.todayStrip({id:'tpp',date:d.date,tickets:n,risk:bet,flatDef:stake(),inputId:'tppStake'});
-  h+='<p class="t3-note">Every day this picks the <b>Top 5 Singles</b> from the Top 30 ROI Categories (Singles, Top Picks, All Time) for <b>today\'s day of week ('+day+')</b>, sorted by Win % (Win %, then wins, then ROI rank; one priced, unstarted play per category; no player repeats). All parlays are then built <b>only from those 5 singles</b>: <b>2 two-leg</b> (#1+#2, #3+#4), <b>1 three-leg</b> (#1+#2+#3), <b>1 four-leg</b> (#1-#4), and <b>1 five-leg</b> (#1-#5). Saved pregame in its own record and frozen once a game starts.</p>';
+  h+='<p class="t3-note nba-how">Every day this picks the <b>Top 5 Singles</b> from the Top 30 ROI Categories (Singles, Top Picks, All Time) for <b>today\'s day of week ('+day+')</b>, sorted by Win % (Win %, then wins, then ROI rank; one priced, unstarted play per category; no player repeats). All parlays are then built <b>only from those 5 singles</b>: <b>2 two-leg</b> (#1+#2, #3+#4), <b>1 three-leg</b> (#1+#2+#3), <b>1 four-leg</b> (#1-#4), and <b>1 five-leg</b> (#1-#5). Saved pregame in its own record and frozen once a game starts.</p>';
   if(d.preview)h+='<p class="t3-note"><b>Preview only</b> &middot; not saved.</p>';
   (d.sizes||[]).forEach(function(sz){
     var _tks=window.MPA_BANK.filterTickets(sz.tickets);
@@ -24889,7 +24891,7 @@ function renderToday(d){
   var b=bankAmt(),p=d.plan||{},counts=p.counts||{},tks=window.MPA_BANK.filterTickets(d.tickets||[]);
   var totStake=0;
   tks.forEach(function(t){totStake+=stakeFor(t.legs_n,b);});
-  var h='<div class="nbtp-banner" style="border-left-color:'+esc(p.color||'#10b981')+'"><b>'+esc(p.day||'')+' &middot; '+esc(p.slate_label||'')+' ('+esc(p.games||0)+' games) &mdash; '+esc(p.tier||'')+'</b><p>'+esc(p.reason||'')+'</p></div>';
+  var h='<div class="nbtp-banner" style="border-left-color:'+esc(p.color||'#10b981')+'"><b>'+esc(p.day||'')+' &middot; '+esc(p.slate_label||'')+' ('+esc(p.games||0)+' games) &mdash; '+esc(p.tier||'')+'</b><p class="nba-how">'+esc(p.reason||'')+'</p></div>';
   h+='<div class="nbtp-kpis">'+
     '<div class="nbtp-kpi"><span>Date</span><b>'+esc(d.date||'')+'</b></div>'+
     '<div class="nbtp-kpi"><span>Tickets Tonight</span><b>'+tks.length+'</b></div>'+
@@ -24903,7 +24905,7 @@ function renderToday(d){
     var pctLbl=(PCT[n]*100*(isHalf()?0.5:1)).toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'%';
     h+='<div class="nbtp-size"><div class="nbtp-size-h"><b>'+(n===1?'1-Leg Singles':n+'-Leg Parlays')+'</b><span>'+rows.length+' of '+want+' target &middot; '+money(st)+' ('+pctLbl+') each'+(want===0?' &middot; PAUSED ON THIS SLATE':'')+'</span></div>';
     if(!rows.length){
-      h+='<div class="nbtp-empty">'+(want===0?'Paused today by Slate-Size / Day-of-Week rule to protect bankroll.':'No qualifying Top 30 positive-ROI plays available yet for this size today.')+'</div></div>';
+      h+='<div class="nbtp-empty">'+(want===0?'Paused today '+(document.body.classList.contains('is-admin')?'by Slate-Size / Day-of-Week rule ':'')+'to protect bankroll.':'No qualifying Top 30 positive-ROI plays available yet for this size today.')+'</div></div>';
       return;
     }
     rows.forEach(function(t,i){
@@ -25652,7 +25654,7 @@ _DMP_UI = r"""
           dayBadge='<span class="dmp-badge dmp-neu">Best: '+esc(it.best)+' &middot; Worst: '+esc(it.worst)+'</span>';
         }
         h+='<div class="t3-par"><div class="t3-cat"><span class="t3-cat-n">'+esc(it.name)+'<span class="dmp-tag">'+esc(it.tag)+'</span>'+dayBadge+'</span></div>'
-          +'<div class="t3-hist">'+esc(it.note)+' &middot; Starts at board rank #'+it.start_rank+'</div>';
+          +'<div class="t3-hist nba-how">'+esc(it.note)+' &middot; Starts at board rank #'+it.start_rank+'</div>';
 
         (it.tickets||[]).forEach(function(t){
           if(!t.ready){
@@ -26760,7 +26762,7 @@ _SLG_UI = """
     (d.groups||[]).forEach(function(g){if(S.size&&g.size!==S.size)return;var ts=window.MPA_BANK.filterTickets(g.tickets||[]);tixN+=ts.length;riskTot+=ts.length*window.MPA_BANK.stakeFor('slg',g.size,st);});
     var dowLabel=((S.scope==='dow')?(d.dow+' Top 3'):'All-Time Top 3')+(S.sort==='win'?' by Win %':' by ROI');
     var h='<div style="padding:10px 16px 0">'+window.MPA_BANK.todayStrip({id:'slg',date:d.date,tickets:tixN,risk:riskTot,flatDef:st,inputId:'slgStake'})+'</div>';
-    h+='<div style="padding:4px 16px 2px;font-size:.78rem;color:#94a3b8">Comparing all Canadian sportsbooks on <b style="color:#f8fafc">'+esc(d.date)+' ('+esc(d.dow)+')</b> &middot; '+esc(dowLabel)+' &middot; '+esc(d.quotes_count)+' player-stat book quotes loaded. Picks the book with the best line gaps (highest line on Unders, lowest on Overs), full-ticket coverage, and best payout odds.</div>';
+    h+='<div style="padding:4px 16px 2px;font-size:.78rem;color:#94a3b8">Comparing all Canadian sportsbooks on <b style="color:#f8fafc">'+esc(d.date)+' ('+esc(d.dow)+')</b> &middot; '+esc(dowLabel)+' &middot; '+esc(d.quotes_count)+' player-stat book quotes loaded. <span class="nba-how">Picks the book with the best line gaps (highest line on Unders, lowest on Overs), full-ticket coverage, and best payout odds.</span></div>';
     (d.groups||[]).forEach(function(g){
       if(S.size&&g.size!==S.size)return;
       var _ts=window.MPA_BANK.filterTickets(g.tickets||[]);
@@ -27040,3 +27042,14 @@ def _t3_capture_bg():
                 _NBA_UNI_CAP_STATE["running"] = False
 
     _uth.Thread(target=_go, daemon=True, name="nba-uni-cap").start()
+
+# Method descriptions are for the admin only (hidden by the .nba-how rule).
+for _old, _new in (
+    ('<p class="bp-note">Tonight', '<p class="bp-note nba-how">Tonight'),
+    ('<p class="bp-note">Separate from Building', '<p class="bp-note nba-how">Separate from Building'),
+    ('<p class="bp-note">Single bets only', '<p class="bp-note nba-how">Single bets only'),
+    ('<li><b>Retire a category</b>', '<li class="nba-how"><b>Retire a category</b>'),
+    ('<li><b>Categories</b>', '<li class="nba-how"><b>Categories</b>'),
+):
+    MAIN_HTML = MAIN_HTML.replace(_old, _new)
+
