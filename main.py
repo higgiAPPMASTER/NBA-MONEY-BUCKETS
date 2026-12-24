@@ -25205,7 +25205,7 @@ def _dmp_build(mode: str = "1", capture: bool = True) -> dict:
         seen = set()
         for src_key, r in raw:
             dec = _dmp_dec(r.get("odds"))
-            if dec is None:
+            if dec is None or _nba_too_short(r.get("odds")):
                 continue
             nm_key = _t3_name(r.get("name"))
             if not nm_key or nm_key in seen:
@@ -25784,7 +25784,7 @@ def _slg_leg_quotes(row: dict, day_quotes: dict) -> dict:
             continue
         raw_o = q[1] if side == "OVER" else q[2]
         o = _slg_parse_odds(raw_o)
-        if o is None:
+        if o is None or o < _NBA_ODDS_CAP:
             continue
         out[sl] = (ln, o, _R30_CA_BOOK_LABELS.get(sl, sl))
     return out
@@ -26041,6 +26041,7 @@ def _slg_biggest_gaps(tb: dict, day_quotes: dict) -> list:
                 "worst_odds": f"+{wo}" if wo > 0 else str(wo),
                 "source_cat": cat_lbl,
                 "all_books": " · ".join(all_b),
+                "tipoff": r.get("start") or r.get("tipoff") or "",
             })
     gaps.sort(key=lambda x: (-x["gap"], x["player"]))
     return gaps[:30]
@@ -26106,6 +26107,8 @@ def _slg_build(scope: str = "dow", sort_by: str = "roi", capture: bool = True, r
         groups.append({"size": sz, "label": "Singles" if sz == 1 else f"{sz}-Leg Parlays", "tickets": tickets})
 
     biggest = _slg_biggest_gaps(tb, day_quotes)
+    if capture and biggest:
+        _slg_gap_capture(today, biggest)
 
     # Save pregame snapshot to isolated Track Record row (merge pregame only)
     snap_cat = _SLG_SNAP_CATS[(scope, sort_by)]
@@ -26419,6 +26422,110 @@ def _slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False) 
     return {"scope": scope, "sort_by": sort_by, "totals": totals, "by_size": size_list, "by_book": book_list, "days": days_out}
 
 
+# Biggest Line Gaps: its own track record (the list as shown before tipoff).
+_SLG_GAP_CAT = "__slg_gaps__"
+_SLG_GAP_LOCK = _nba_th.Lock()
+_SLG_GAP_STAT = {"PTS_REB": "PR", "PTS_AST": "PA", "REB_AST": "RA"}
+
+
+def _slg_gap_key(p):
+    return (_t3_name(p.get("player") or ""), str(p.get("stat") or ""), str(p.get("side") or ""))
+
+
+def _slg_gap_row(date_str):
+    rows = _t3_read({"app": f"eq.{_T3_APP}", "date": f"eq.{date_str}", "category": f"eq.{_SLG_GAP_CAT}",
+                     "side": "eq.ALL", "select": "detail,locked", "limit": "1"})
+    return rows[0] if rows else None
+
+
+def _slg_gap_save(date_str, plays, rebuilt=False):
+    wins = sum(p.get("result") == "WIN" for p in plays)
+    losses = sum(p.get("result") == "LOSS" for p in plays)
+    done = bool(plays) and all(p.get("result") in ("WIN", "LOSS", "PUSH") for p in plays)
+    return bool(_t3_upsert([{
+        "app": _T3_APP, "date": date_str, "category": _SLG_GAP_CAT, "side": "ALL",
+        "wins": wins, "losses": losses, "locked": done,
+        "detail": {"plays": plays, "rebuilt": bool(rebuilt)},
+    }]))
+
+
+def _slg_gap_capture(date_str, gaps):
+    """Save games not yet started; started games keep the list saved before tipoff."""
+    from datetime import datetime as _dt, timezone as _tz
+    try:
+        now_utc = _dt.now(_tz.utc)
+        with _SLG_GAP_LOCK:
+            row = _slg_gap_row(date_str)
+            det = (row or {}).get("detail") or {}
+            kept = [p for p in det.get("plays") or [] if _nba_tip_started(p.get("tipoff"), now_utc)]
+            have = {_slg_gap_key(p) for p in kept}
+            fresh = [dict(g) for g in gaps
+                     if not _nba_tip_started(g.get("tipoff"), now_utc) and _slg_gap_key(g) not in have]
+            if fresh:
+                _slg_gap_save(date_str, kept + fresh, det.get("rebuilt"))
+    except Exception as exc:
+        print(f"[slg_gaps] capture failed for {date_str}: {exc!r}")
+
+
+def _slg_gap_grade(date_str, plays):
+    """Grade unsettled plays at the best book's line. True when anything changed."""
+    box_raw = _nba_box_lookup(date_str) or {}
+    if not box_raw:
+        return False
+    all_fin = bool(_NBA_BOX_COMPLETE_CACHE.get(date_str))
+    box = {_t3_name(k): v for k, v in box_raw.items() if isinstance(v, dict)}
+    changed = False
+    for p in plays:
+        if p.get("result") in ("WIN", "LOSS", "PUSH"):
+            continue
+        stat = str(p.get("stat") or "")
+        leg = {"player": p.get("player"), "side": p.get("side"), "line": p.get("best_line"),
+               "stat_key": _SLG_GAP_STAT.get(stat, stat), "market": stat}
+        leg["stat"] = leg["stat_key"]
+        res, actual = _slg_grade_leg(leg, box, date_str, all_fin)
+        if stat in _SLG_GAP_STAT and res == "PENDING":
+            row = box.get(_t3_name(p.get("player") or "")) or {}
+            parts = [row.get(k) for k in stat.split("_")]
+            if (row.get("final") or row.get("_final")) and None not in parts:
+                actual = float(sum(parts))
+                line = float(p.get("best_line"))
+                res = "PUSH" if actual == line else (
+                    "WIN" if (actual > line) == (p.get("side") == "OVER") else "LOSS")
+        if res in ("WIN", "LOSS", "PUSH"):
+            p["result"] = res
+            p["actual"] = actual
+            changed = True
+    return changed
+
+
+def _slg_gap_record(settle: bool = False) -> dict:
+    rows = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{_SLG_GAP_CAT}", "side": "eq.ALL",
+                     "select": "date,detail,locked", "order": "date.desc", "limit": "200"}) or []
+    days, today = [], _t3_today()
+    for r in rows:
+        d = r.get("date") or ""
+        det = r.get("detail") or {}
+        plays = [p for p in det.get("plays") or [] if isinstance(p, dict)]
+        if d and d <= today and (settle or not r.get("locked")):
+            with _SLG_GAP_LOCK:
+                latest = (_slg_gap_row(d) or {}).get("detail") or {}
+                plays = [p for p in latest.get("plays") or [] if isinstance(p, dict)] or plays
+                if _slg_gap_grade(d, plays):
+                    _slg_gap_save(d, plays, det.get("rebuilt"))
+        days.append({"date": d, "rebuilt": bool(det.get("rebuilt")), "plays": plays})
+    return {"days": days}
+
+
+@app.get("/api/sportsbook-gaps/gaps-record")
+async def api_slg_gap_record(settle: bool = False):
+    from fastapi.responses import JSONResponse as _JR
+    try:
+        data = await asyncio.to_thread(_slg_gap_record, settle)
+        return _JR(data, headers={"Cache-Control": "no-store"})
+    except Exception as exc:
+        return _JR({"error": str(exc)}, status_code=500)
+
+
 @app.get("/api/sportsbook-gaps")
 async def api_slg_today(scope: str = "dow", sort_by: str = "roi", refresh: bool = False):
     from fastapi.responses import JSONResponse as _JR
@@ -26497,6 +26604,7 @@ _SLG_UI = """
       <button type="button" class="slg-btn on" id="slgTabToday" onclick="slgTab('today')">Best Book Top 3 (1-5 Legs)</button>
       <button type="button" class="slg-btn" id="slgTabGaps" onclick="slgTab('gaps')">Biggest Line Gaps Today</button>
       <button type="button" class="slg-btn" id="slgTabRec" onclick="slgTab('record')">Track Record</button>
+      <button type="button" class="slg-btn" id="slgTabGapRec" onclick="slgTab('gaprec')">Line Gaps Record</button>
       <span style="flex:1"></span>
       <button type="button" class="slg-btn on" id="slgScopeDow" onclick="slgScope('dow')">Today&#39;s Weekday Top 3</button>
       <button type="button" class="slg-btn" id="slgScopeAll" onclick="slgScope('all')">All-Time Top 3</button>
@@ -26517,7 +26625,7 @@ _SLG_UI = """
 </div>
 <script>
 (function(){
-  var S={tab:'today',scope:'dow',sort:'roi',size:0,data:null,rec:null};
+  var S={tab:'today',scope:'dow',sort:'roi',size:0,data:null,rec:null,gap:null};
   function el(id){return document.getElementById(id);}
   function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
   function stake(){var v=parseFloat((el('slgStake')||{}).value);return (isFinite(v)&&v>0)?v:25;}
@@ -26528,6 +26636,8 @@ _SLG_UI = """
     if(ba)ba.classList.toggle('on',S.scope==='all');
     if(br)br.classList.toggle('on',S.sort==='roi');
     if(bw)bw.classList.toggle('on',S.sort==='win');
+    var gr=el('slgTabGapRec');if(gr)gr.classList.toggle('on',S.tab==='gaprec');
+    [bd,ba,br,bw].forEach(function(x){if(x)x.style.display=(S.tab==='gaprec'||S.tab==='gaps')?'none':'';});
     var sb=el('slgSizeBar');if(sb)sb.style.display=(S.tab==='today')?'flex':'none';
     document.querySelectorAll('[data-slgsz]').forEach(function(b){b.classList.toggle('on',Number(b.getAttribute('data-slgsz'))===S.size);});
   }
@@ -26658,26 +26768,60 @@ _SLG_UI = """
     });
     b.innerHTML=h;
   }
-  window.slgPaint=function(){syncBtns();if(S.tab==='today')paintToday();else if(S.tab==='gaps')paintGaps();else paintRec();};
+  function paintGapRec(){
+    window.MPA_BANK.register('slg',slgPaint);
+    var r=S.gap,b=el('slgBody'),st=stake();
+    if(!r){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">Loading Line Gaps Record...</div>';return;}
+    var ss=window.MPA_BANK.stakeFor('slg',1,st),sweet=window.MPA_BANK.sweetSpot();
+    var days=(r.days||[]).map(function(d){return {date:d.date,rebuilt:d.rebuilt,plays:(d.plays||[]).filter(function(p){return !sweet||window.MPA_BANK.legOk(p.best_odds);})};}).filter(function(d){return d.plays.length;});
+    var all=[];days.forEach(function(d){all=all.concat(d.plays);});
+    if(!all.length){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">No saved line gap plays yet.</div>';return;}
+    function profit(p){if(p.result==='LOSS')return -ss;if(p.result!=='WIN')return 0;var o=Number(p.best_odds);return o>0?ss*o/100:ss*100/Math.abs(o);}
+    function agg(list){var a={w:0,l:0,pu:0,pe:0,net:0};list.forEach(function(p){if(p.result==='WIN')a.w++;else if(p.result==='LOSS')a.l++;else if(p.result==='PUSH')a.pu++;else a.pe++;a.net+=profit(p);});var n=a.w+a.l;a.wp=n?a.w/n*100:null;a.roi=n?a.net/(n*ss)*100:null;return a;}
+    function col(n){return n>=0?'#4ade80':'#f87171';}
+    function cash(n){return (n>=0?'+':'-')+'$'+Math.abs(n).toFixed(2);}
+    function row(label,a){return '<tr><td><b>'+esc(label)+'</b></td><td>'+a.w+'-'+a.l+(a.pu?' ('+a.pu+' push)':'')+'</td><td>'+(a.wp==null?'-':a.wp.toFixed(1)+'%')+'</td><td style="color:'+col(a.roi||0)+';font-weight:700">'+(a.roi==null?'-':(a.roi>=0?'+':'')+a.roi.toFixed(1)+'%')+'</td><td style="color:'+col(a.net)+'">'+cash(a.net)+'</td><td>'+a.pe+'</td></tr>';}
+    function table(title,keyOf,order){
+      var g={};all.forEach(function(p){var k=keyOf(p);(g[k]=g[k]||[]).push(p);});
+      var keys=Object.keys(g);
+      if(order)keys.sort(function(x,y){return order.indexOf(x)-order.indexOf(y);});
+      else keys.sort(function(x,y){return (agg(g[y]).wp||0)-(agg(g[x]).wp||0);});
+      return '<div class="slg-sec"><div class="slg-sec-h"><b style="font-size:.9rem;color:#f8fafc">'+title+'</b></div><table class="slg-tbl"><thead><tr><th>'+title.replace('By ','')+'</th><th>Record</th><th>Win %</th><th>ROI</th><th>Net</th><th>Pending</th></tr></thead><tbody>'+keys.map(function(k){return row(k,agg(g[k]));}).join('')+'</tbody></table></div>';
+    }
+    var t=agg(all),n=t.w+t.l;
+    var names={PTS:'Points',REB:'Rebounds',AST:'Assists',FG3M:'3-Pointers',PRA:'Pts+Reb+Ast',PTS_REB:'Pts+Reb',PTS_AST:'Pts+Ast',REB_AST:'Reb+Ast',BLK:'Blocks',STL:'Steals',TOV:'Turnovers'};
+    var h='<div style="padding:10px 16px 0">'+window.MPA_BANK.recordStrip({id:'slg',stake:st,w:t.w,l:t.l,pe:t.pe,bet:(n+t.pu+t.pe)*ss,decBet:n*ss,pendBet:t.pe*ss,ret:(n+t.pu)*ss+t.net,net:t.net,roi:t.roi,flatDef:st,inputId:'slgStake'})+'</div>';
+    h+='<div style="padding:4px 16px;font-size:.76rem;color:#94a3b8">Each play is one bet at the single-bet stake, at the best book, line and odds.'+(days.some(function(d){return d.rebuilt;})?' Days marked "rebuilt" were filled in from saved sportsbook lines, not saved on the day.':'')+'</div>';
+    h+=table('By Gap Size',function(p){var x=Number(p.gap);return x>=2?'2.0 or more':x>=1.5?'1.5':x>=1?'1.0':'0.5';},['0.5','1.0','1.5','2.0 or more']);
+    h+=table('By Market',function(p){return names[p.stat]||p.stat;});
+    h+=table('By Side',function(p){return p.side;});
+    h+=table('By Sportsbook',function(p){return p.best_book;});
+    days.forEach(function(d){
+      var a=agg(d.plays);
+      h+='<details class="slg-day"><summary><span>'+esc(d.date)+(d.rebuilt?' (rebuilt)':'')+'</span><span>'+a.w+'-'+a.l+(a.pe?' &middot; '+a.pe+' pending':'')+' &middot; <span style="color:'+col(a.net)+'">'+cash(a.net)+'</span></span></summary><div style="overflow-x:auto"><table class="slg-tbl"><thead><tr><th>Player</th><th>Pick</th><th>Gap</th><th>Book</th><th>Odds</th><th>Actual</th><th>Result</th></tr></thead><tbody>'+d.plays.map(function(p){var res=p.result||'PENDING';return '<tr><td><b>'+esc(p.player)+'</b></td><td>'+esc(p.side)+' '+esc(p.best_line)+' '+esc(names[p.stat]||p.stat)+'</td><td>+'+Number(p.gap).toFixed(1)+'</td><td>'+esc(p.best_book)+'</td><td>'+esc(p.best_odds)+'</td><td>'+esc(p.actual==null?'-':p.actual)+'</td><td style="font-weight:700;color:'+(res==='WIN'?'#4ade80':res==='LOSS'?'#f87171':'#fbbf24')+'">'+esc(res)+'</td></tr>';}).join('')+'</tbody></table></div></details>';
+    });
+    b.innerHTML=h;
+  }
+  window.slgPaint=function(){syncBtns();if(S.tab==='today')paintToday();else if(S.tab==='gaps')paintGaps();else if(S.tab==='gaprec')paintGapRec();else paintRec();};
   var _slgReq=0;
   function load(refresh,settle){
     var b=el('slgBody');if(!b)return;
     var reqId=++_slgReq,wantTab=S.tab;
     b.innerHTML='<div style="padding:28px;text-align:center;color:#94a3b8">Loading Sportsbook Line Gaps...</div>';
-    var url=(wantTab==='record')?('/api/sportsbook-gaps/record?scope='+encodeURIComponent(S.scope)+'&sort_by='+encodeURIComponent(S.sort)+(settle?'&settle=1':'')):('/api/sportsbook-gaps?scope='+encodeURIComponent(S.scope)+'&sort_by='+encodeURIComponent(S.sort)+(refresh?'&refresh=1':''));
+    var url=(wantTab==='gaprec')?('/api/sportsbook-gaps/gaps-record'+(settle?'?settle=1':'')):(wantTab==='record')?('/api/sportsbook-gaps/record?scope='+encodeURIComponent(S.scope)+'&sort_by='+encodeURIComponent(S.sort)+(settle?'&settle=1':'')):('/api/sportsbook-gaps?scope='+encodeURIComponent(S.scope)+'&sort_by='+encodeURIComponent(S.sort)+(refresh?'&refresh=1':''));
     fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
       if(d&&d.error)throw new Error(d.error);
-      if(wantTab==='record')S.rec=d;else S.data=d;
+      if(wantTab==='gaprec')S.gap=d;else if(wantTab==='record')S.rec=d;else S.data=d;
       if(reqId!==_slgReq||S.tab!==wantTab)return;
       slgPaint();
     }).catch(function(e){if(reqId!==_slgReq)return;b.innerHTML='<div style="padding:24px;color:#f87171">Could not load Sportsbook Line Gaps: '+esc(e.message||e)+'</div>';});
   }
-  window.slgTab=function(t){S.tab=t;syncBtns();if((t==='record'&&!S.rec)||(t!=='record'&&!S.data))load(false,false);else slgPaint();};
+  window.slgTab=function(t){S.tab=t;syncBtns();if((t==='record'&&!S.rec)||(t==='gaprec'&&!S.gap)||(t!=='record'&&t!=='gaprec'&&!S.data))load(false,false);else slgPaint();};
   window.slgScope=function(sc){S.scope=sc;S.data=null;S.rec=null;syncBtns();load(false,false);};
   window.slgSort=function(sb){S.sort=sb;S.data=null;S.rec=null;syncBtns();load(false,false);};
   window.slgSize=function(sz){S.size=sz;slgPaint();};
-  window.slgRefresh=function(){load(true,false);};
-  window.slgGetResults=function(){S.tab='record';syncBtns();load(false,true);};
+  window.slgRefresh=function(){if(S.tab==='gaprec')S.gap=null;load(true,false);};
+  window.slgGetResults=function(){if(S.tab!=='gaprec')S.tab='record';syncBtns();load(false,true);};
   window.openSportsbookGaps=function(){var ov=el('slgOv');if(!ov)return;ov.classList.add('open');ov.scrollTop=0;document.body.style.overflow='hidden';syncBtns();load(false,false);};
   window.closeSportsbookGaps=function(){var ov=el('slgOv');if(ov)ov.classList.remove('open');document.body.style.overflow='';};
 })();
