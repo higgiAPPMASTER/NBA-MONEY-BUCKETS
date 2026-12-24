@@ -19459,6 +19459,29 @@ window.eaGetResults=function(){
 _ea_api_routes(app)
 
 MAIN_HTML = MAIN_HTML.replace("</body>", _EA_UI + "</body>", 1)
+
+# Edge Coach black and orange colours. Delete this block to get the original colours back.
+NBA_COACH_ORANGE_CSS = """<style>
+#nba-coach{background:#151010!important;border:2px solid #f47b20!important;overflow:hidden}
+#nba-coach .ncx-head{background:radial-gradient(rgba(0,0,0,.22) 1.3px,transparent 1.6px) 0 0/8px 8px,radial-gradient(circle at 108% 50%,transparent 0 150px,#1a0c02 151px 156px,transparent 157px),linear-gradient(135deg,#f58a33,#c4560e)!important;margin:-20px -22px 16px!important;padding:20px 22px!important;border-bottom:4px solid #f47b20}
+#nba-coach .ncx-title,#nba-coach .ncx-sub{color:#ffffff!important;text-shadow:0 2px 6px rgba(0,0,0,.45)}#nba-coach .ncx-kicker{color:#1a0c02!important}
+#nba-coach .ncx-badge,#nba-coach .ncx-noinv,#nba-coach .ncx-trk{background:#111111!important;color:#ffffff!important;border:1px solid #f47b20!important}
+#nba-coach .ncx-parlay,#nba-coach .nba-coach-send{background:#f47b20!important;color:#111111!important;border:1px solid #f47b20!important;box-shadow:none!important}
+#nba-coach .ncx-tabs{background:#1d1512!important;border-color:#6b3a1c!important}
+#nba-coach .ncx-tab{color:#ffffff!important}#nba-coach .ncx-tab.active,#nba-coach .ncx-tab.active span{background:#f47b20!important;color:#111111!important;box-shadow:none!important}
+#nba-coach .ncx-tab.active span{background:#111111!important;color:#ffffff!important}
+#nba-coach .ncx-prow,#nba-coach .ncx-mk,#nba-coach .ncx .nba-coach-preset.ncx-preset,#nba-coach .nba-coach-question,#nba-coach #nbaCoachResults>div[data-mpa-stat]{background:#241a16!important;border-color:#6b3a1c!important}
+#nba-coach #nbaCoachResults>div[data-mpa-stat]{border-left-color:#f47b20!important}
+#nba-coach .ncx-prow:before{background:#f47b20!important}
+#nba-coach .ncx-pbtn,#nba-coach .ncx-mk-b .nba-coach-preset,#nba-coach .nba-coach-input,#nba-coach .nba-coach-table th,#nba-coach .nba-coach-table td{background:#151010!important;border-color:#a85a25!important;color:#ffffff}
+#nba-coach .ncx-pbtn.ov{color:#86efac}#nba-coach .ncx-pbtn.un{color:#fca5a5}
+#nba-coach .ncx-pbtn:hover,#nba-coach .ncx-pbtn.is-on,#nba-coach .nba-coach-preset.is-on{background:#f47b20!important;color:#111111!important;border-color:#f47b20!important}
+#nba-coach .nba-coach-row.ncx-ask{background:#1d1512!important;border-color:#6b3a1c!important}
+#nba-coach .nba-coach-input:focus,#nba-coach .ncx-ask:focus-within{border-color:#f47b20!important;box-shadow:none!important}
+#nba-coach .nba-coach-answer{border-top-color:rgba(244,123,32,.45)!important}
+</style>
+"""
+MAIN_HTML = (lambda h, i: h[:i] + NBA_COACH_ORANGE_CSS + h[i:])(MAIN_HTML, MAIN_HTML.rindex("</body>"))
 # NBA white lettering
 _NBA_WHITE_UI = r"""<style>[data-wt],[data-wt]::placeholder{color:#fff!important}</style>
 <script>
