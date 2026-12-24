@@ -6636,7 +6636,7 @@ body.nba-rec-open{overflow:hidden}
 .game-chip b{color:#fff;font-weight:700}
 .game-chip .sep{color:#374151;margin:0 5px}
 .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.filter-btn{padding:7px 18px;border-radius:999px;border:1px solid #262626;background:#161616;color:#6b7280;font-size:.81rem;cursor:pointer;transition:all .2s;font-weight:600;font-family:'Source Sans Pro',sans-serif}
+.filter-btn{padding:10px 20px;border-radius:999px;border:1px solid #3f3f46;background:#161616;color:#fff;font-size:1rem;cursor:pointer;transition:all .2s;font-weight:600;font-family:'Source Sans Pro',sans-serif}
 .filter-btn.active,.filter-btn:hover{background:rgba(245,158,11,.1);color:#f59e0b;border-color:rgba(245,158,11,.3)}
 .section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .section-title{font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px;color:#f59e0b;font-family:'Playfair Display',serif}
@@ -6811,8 +6811,8 @@ footer{text-align:center;padding:32px 24px;color:#4b5563;font-size:.78rem;border
     <div class="nba-menu-head tools" role="presentation">&#128736;&#65039; Tools</div>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#8b5cf6" onclick="_nbaNavGo(function(){openNbaGamePredictor();})">&#128302; Game Predictor</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#14b8a6" onclick="_nbaNavGo(function(){openNbaGameSim();})">&#127922; 10K Game Simulator</button>
-    <button type="button" role="menuitem" class="nba-menu-item admin-only" style="--c:#d97706" onclick="_nbaNavGo(function(){if(_nbaOvOpen('parlayCard'))nbaPbShow('pbAuto');})">&#127920; Auto Parlay Builder</button>
-    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#a855f7" onclick="_nbaNavGo(function(){showNbaPerfectParlayBuilder();var c=document.getElementById('nba-coach');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});})">&#10024; Perfect Parlay</button>
+    <button type="button" role="menuitem" class="nba-menu-item admin-only" style="--c:#d97706" onclick="_nbaNavGo(function(){_nbaOvClose();nbaPbOpen();})">&#127920; Auto Parlay Builder</button>
+    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#a855f7" onclick="_nbaNavGo(function(){_nbaOvClose();nbaPbOpen();})">&#10024; Perfect Parlay</button>
     <button type="button" role="menuitem" class="nba-menu-item admin-only" style="--c:#0e7490" onclick="_nbaNavGo(function(){if(_nbaOvOpen('nba-mybets-card'))openNbaMyBets(false);})">&#128176; My Bets</button>
   </div>
 </div>
@@ -6894,9 +6894,7 @@ function _nbaOvClose(){
   </div>
   <div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn btn-run" id="getBtn" onclick="getPicks()">🎯 Get Picks</button><button class="btn btn-run admin-only" id="runBtn" onclick="runPicks()" style="margin-left:10px">Run Picks</button><button class="btn btn-run" id="nbaLivePlaysBtn" onclick="askNbaLivePlays()" style="background:linear-gradient(135deg,#059669,#0284c7);padding-left:14px;padding-right:14px" title="Gather Best Live Plays Now">&#9889; Live Plays</button><button class="btn btn-force admin-only" id="forceBtn" onclick="runPicks(true)" style="margin-left:10px" title="Bypass cache and rebuild today's picks from scratch">Force Refresh</button></div>
 </div>
-<div class="card" id="parlayCard" style="margin:0 auto 20px">
-  <div id="pbAuto"></div>
-</div>
+<div class="card" id="parlayCard"></div>
 <div id="nbaSeasonNotice" style="display:none;margin:0 0 12px;padding:10px 12px;border:1px solid #854d0e;border-radius:8px;color:#fde68a;font-size:.78rem"></div>
 <div class="games-bar" id="gamesBar"></div>
 <div id="filterBar" style="display:none" class="filter-bar">
@@ -9485,52 +9483,67 @@ NBA_COACH_HTML = r"""
 @media(max-width:860px){.ncx-hc-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.ncx-head{grid-template-columns:auto minmax(0,1fr)}.ncx-side{grid-column:1/-1;min-width:0}.ncx-noinv{align-self:flex-start}.nba-coach-row.ncx-ask{flex-direction:row;flex-wrap:wrap}.ncx-ask .nba-coach-send{width:100%}.ncx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ncx-mk-grid{grid-template-columns:1fr}.ncx-hc-grid .ncx-mk-b{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.ncx-grid{grid-template-columns:1fr}}
-/* ── Shared parlay builder ── */
-.pb{color:#fff;text-align:left;font-family:'Source Sans Pro',system-ui,sans-serif}
-.pb h3{margin:0;font-size:1.5rem;font-weight:900;color:#fff}.pb h4{margin:0;font-size:1.05rem;font-weight:800;color:#fff}.pb p{margin:2px 0 0;color:#fff;font-size:.98rem}
-.pb-head,.pb-gh,.pb-th{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.pb-group{margin-top:20px}.pb-gh{margin-bottom:10px}
-.pb-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
-.pb button{font-family:inherit;cursor:pointer;color:#fff}
-.pb-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:#1b2538;border:0;border-radius:10px;padding:12px 14px;font-size:.98rem;font-weight:700;transition:background .15s}
-.pb-chip:hover{background:#27344d}.pb-chip.on{background:#2563eb}.pb-chip.on:before{content:'\2713';font-weight:900;order:2}
-.pb-chip em{font-style:normal;font-size:.8rem;margin-left:auto;opacity:.85}.pb-chip.empty:not(.on){background:#121a29;color:#aab4c5}
-.pb .pb-link{background:none;border:0;color:#93c5fd;font-size:.9rem;font-weight:700;text-decoration:underline;padding:4px}
-.pb .pb-x{background:#27344d;border:0;border-radius:9px;padding:9px 14px;font-weight:800;font-size:.9rem}
-.pb-opts{display:flex;flex-wrap:wrap;gap:18px;margin-top:22px}.pb-opts label{display:block;font-size:.95rem;font-weight:800;margin-bottom:6px}
-.pb-seg{display:flex;flex-wrap:wrap;background:#121a29;border-radius:10px;padding:4px;gap:3px}
-.pb-seg button{background:none;border:0;border-radius:8px;padding:9px 14px;font-size:.98rem;font-weight:800}.pb-seg button.on{background:#2563eb}
-.pb .pb-build{width:100%;margin-top:18px;border:0;border-radius:12px;padding:16px;font-size:1.15rem;font-weight:900;background:linear-gradient(90deg,#d97706,#7c3aed)}
-.pb-sub{text-align:center;margin-top:6px;font-size:.9rem}
-.pb-msg{margin-top:14px;background:#1b2538;border-radius:10px;padding:14px;font-size:1rem}
-.pb-ticket{margin-top:20px;background:#0f172a;border-radius:14px;padding:16px}
-.pb .pb-new{background:#27344d;border:0;border-radius:9px;padding:10px 14px;font-weight:800;font-size:.95rem}.pb .pb-new:disabled{opacity:.45;cursor:default}
-.pb-note{margin-top:8px;font-size:.92rem;color:#fde68a}
-.pb-leg{display:grid;grid-template-columns:30px minmax(0,1.6fr) minmax(0,1.1fr) minmax(0,.8fr) 70px 38px;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid #243049}
-.pb-leg small,.pb-sum small{display:block;font-size:.8rem;color:#c8d1e0;font-weight:600}
-.pb-leg b,.pb-play span{font-size:1.1rem;font-weight:900}.pb-play .ov{color:#4ade80}.pb-play .un{color:#f87171}
-.pb-num{width:28px;height:28px;border-radius:50%;background:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem}
-.pb .pb-who{background:none;border:0;text-align:left;padding:0;min-width:0}
-.pb .pb-swap{width:36px;height:36px;border-radius:50%;background:#27344d;border:0;font-size:1.15rem;display:flex;align-items:center;justify-content:center}.pb-swap.off{opacity:.3}
-.pb-sum{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-end;padding-top:16px}.pb-sum b{font-size:1.5rem;font-weight:900}.pb-sum .gold{color:#fbbf24}.pb-sum .green{color:#4ade80}
-.pb-sum input{width:110px;background:#020617;border:1px solid #64748b;border-radius:8px;color:#fff;font-size:1.15rem;font-weight:800;padding:8px}
-.pb-fine{margin-top:12px;font-size:.82rem;color:#c8d1e0}
-#parlayCard{max-width:900px!important;text-align:left!important}
-@media(max-width:640px){.pb-chips{grid-template-columns:1fr 1fr}.pb-chip{font-size:.88rem;padding:10px}.pb-leg{grid-template-columns:28px minmax(0,1fr) auto}.pb-play{grid-column:2}.pb-odds{grid-column:3;grid-row:2;text-align:right}.pb-prob{grid-column:2}.pb-swap{grid-column:3;grid-row:1;justify-self:end}}
-/* ── Edge Coach categories: bigger, white, calmer ── */
-#nba-coach .ncx-tabs{gap:6px;padding:6px}
-#nba-coach .ncx-tab{font-size:.98rem;color:#fff;padding:12px 8px}
-#nba-coach .ncx-tab.active{background:#2563eb;box-shadow:none}
-#nba-coach .ncx-tab span{display:none}
-#nba-coach .ncx-sub{font-size:1rem;color:#fff}
-#nba-coach .ncx-head button{font-size:.92rem;padding:10px 16px;color:#fff}
-#nba-coach .ncx-prow{background:#131c2d;border:0;border-radius:12px;padding:12px 14px}
-#nba-coach .ncx-prow-info b{font-size:1.08rem;color:#fff}
-#nba-coach .ncx-prow-info small{font-size:.85rem;color:#e2e8f0}
-#nba-coach .ncx-pbtn,#nba-coach .ncx-form-pane .ncx-pbtn,#nba-coach [data-ncx-panel="props"] .ncx-pbtn{font-size:.92rem;padding:9px 14px;border:0;background:#27344d;color:#fff}
-#nba-coach .ncx-pbtn.ov{background:#14532d}#nba-coach .ncx-pbtn.un{background:#7f1d1d}
-#nba-coach .ncx-pbtn:hover,#nba-coach .ncx-pbtn.is-on{background:#2563eb;color:#fff}
-#nba-coach .ncx-pbtn.ov:hover,#nba-coach .ncx-pbtn.ov.is-on{background:#16a34a}#nba-coach .ncx-pbtn.un:hover,#nba-coach .ncx-pbtn.un.is-on{background:#dc2626}
+/* ── Parlay Builder window ── */
+body.pbx-lock{overflow:hidden}
+body.pbx-lock #nba-btn-top,body.pbx-lock #nba-btn-bot{display:none!important}
+#nbaPbWin{display:none;position:fixed;inset:0;z-index:10012;background:rgba(2,6,23,.9);overflow-y:auto;padding:18px 12px;font-family:'Source Sans Pro',system-ui,sans-serif;color:#fff;text-align:left}
+#nbaPbWin.open{display:block}
+body.pbx-lock #nba-bet-modal{z-index:10025!important}
+.pbx{max-width:1240px;margin:0 auto;background:#0b1220;border:1px solid #334155;border-radius:18px;padding:0 20px 24px}
+.pbx button{font-family:inherit;color:#fff;cursor:pointer;border:0}
+.pbx h2,.pbx h3{margin:0;color:#fff}.pbx h2{font-size:1.9rem;font-weight:900}.pbx h3{font-size:1.3rem;font-weight:900}.pbx p{margin:2px 0 0;font-size:1rem;color:#fff}
+.pbx-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0 14px}
+.pbx .pbx-close{background:#dc2626;border-radius:10px;padding:11px 18px;font-size:1rem;font-weight:800}
+.pbx-tabs{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:14px;border-bottom:1px solid #263247}
+.pbx-tabs button{flex:1 1 130px;background:#172236;border-radius:12px;padding:12px 8px;font-size:1.02rem;font-weight:800;position:relative}
+.pbx-tabs button i{display:block;font-style:normal;font-size:1.5rem;margin-bottom:3px}
+.pbx-tabs button.on{background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.pbx-tabs em{position:absolute;top:6px;right:8px;background:#f59e0b;color:#111;border-radius:99px;font-style:normal;font-size:.8rem;font-weight:900;padding:1px 8px}
+.pbx-body{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;align-items:start;padding-top:18px}
+.pbx-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pbx-bulk{display:flex;gap:6px;flex-wrap:wrap}.pbx-bulk button{background:#23304a;border-radius:8px;padding:8px 11px;font-size:.92rem;font-weight:700}
+.pbx-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.pbx-quick button{text-align:left;background:linear-gradient(160deg,#1d2a44,#131c2f);border-radius:14px;padding:16px;border:1px solid #2c3b59}
+.pbx-quick button:hover{border-color:#60a5fa;transform:translateY(-2px)}
+.pbx-quick i{font-style:normal;font-size:2rem;display:block}.pbx-quick b{display:block;font-size:1.18rem;margin:6px 0 2px}.pbx-quick small{font-size:.95rem;color:#fff}
+.pbx-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.pbx-card{background:#151f33;border-radius:12px;padding:10px;border:2px solid transparent}.pbx-card.on{border-color:#3b82f6;background:#172a52}
+.pbx .pbx-cname{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;text-align:left;font-size:1.05rem;font-weight:800;padding:2px 2px 9px}
+.pbx-sides{display:flex;gap:6px}.pbx-sides button{flex:1;border-radius:8px;padding:8px 6px;font-size:.95rem;font-weight:800;background:#27344d}
+.pbx-sides em{font-style:normal;font-size:.8rem;margin-left:6px;opacity:.85}
+.pbx .pbx-sides .ov.on{background:#16a34a}.pbx .pbx-sides .un.on{background:#dc2626}
+.pbx-box{margin-top:20px;background:#111a2b;border-radius:14px;padding:16px}
+.pbx-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.pbx-opts .wide{grid-column:1/-1}
+.pbx-opts label{display:block;font-size:.98rem;font-weight:800;margin-bottom:6px}
+.pbx-seg,.pbx-games{display:flex;flex-wrap:wrap;gap:5px}
+.pbx-seg button,.pbx-games button{background:#23304a;border-radius:8px;padding:9px 12px;font-size:.95rem;font-weight:800}
+.pbx .pbx-seg button.on,.pbx .pbx-games button.on{background:#2563eb}
+.pbx select,.pbx-find,.pbx-stake input{background:#020617;color:#fff;border:1px solid #64748b;border-radius:9px;padding:10px;font-size:1rem;font-weight:700}
+.pbx .pbx-build{width:100%;margin-top:16px;border-radius:12px;padding:17px;font-size:1.25rem;font-weight:900;background:linear-gradient(90deg,#d97706,#7c3aed)}
+.pbx-sub{text-align:center;margin-top:8px;font-size:.95rem}.pbx-sub button{background:none;text-decoration:underline;color:#93c5fd;font-weight:700}
+.pbx aside{position:sticky;top:0;max-height:calc(100vh - 40px);overflow-y:auto}
+.pbx-slip{background:#111a2b;border:1px solid #334155;border-radius:14px;padding:14px}
+.pbx-sh,.pbx-th{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pbx-sh button{background:#2563eb;border-radius:8px;padding:8px 12px;font-weight:800;font-size:.95rem}
+.pbx-empty{padding:18px 6px;font-size:1.02rem;line-height:1.5}.pbx-note{margin-top:10px;color:#fde68a;font-size:.95rem}
+.pbx-ticket{margin-top:12px;background:#0b1220;border-radius:12px;padding:12px}
+.pbx-th b{font-size:1.05rem}.pbx-th span{font-size:1.6rem;font-weight:900;color:#fbbf24}
+.pbx-leg{border-top:1px solid #263247;padding:10px 0;margin-top:8px}.pbx-leg.locked{border-top-color:#f59e0b}
+.pbx-leg .top{display:flex;justify-content:space-between;gap:8px}.pbx .pbx-leg .who{background:none;padding:0;font-size:1.1rem;font-weight:900;text-align:left}
+.pbx-leg .odds{font-size:1.1rem}.pbx-leg .mid{font-size:1rem;font-weight:700;margin-top:2px}.pbx-leg .meta{font-size:.85rem;color:#d5ddea;margin-top:2px}
+.pbx .ov{color:#4ade80;font-weight:900}.pbx .un{color:#f87171;font-weight:900}.pbx-sides .ov,.pbx-sides .un{color:#fff}
+.pbx-leg .acts{display:flex;gap:6px;margin-top:7px}.pbx-leg .acts button{background:#23304a;border-radius:7px;padding:5px 9px;font-size:.85rem;font-weight:700}
+.pbx-pay{display:flex;gap:18px;align-items:flex-end;border-top:1px solid #263247;padding-top:10px}
+.pbx-pay small{display:block;font-size:.85rem}.pbx-pay b{font-size:1.3rem;color:#4ade80}.pbx-pay button{margin-left:auto;background:#23304a;border-radius:8px;padding:8px 14px;font-weight:800}
+.pbx-stake{display:block;margin-top:12px;font-weight:800}.pbx-stake input{display:block;width:130px;margin-top:5px}
+.pbx-fine{margin-top:8px;font-size:.82rem;color:#d5ddea}
+.pbx-find{width:100%;box-sizing:border-box;margin-bottom:10px}
+.pbx-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,.8fr) 70px 44px;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid #263247}
+.pbx-row b,.pbx-row span{font-size:1.02rem}.pbx-row small{display:block;font-size:.83rem;color:#d5ddea}
+.pbx-row button{width:40px;height:40px;border-radius:50%;background:#2563eb;font-size:1.4rem;font-weight:900}.pbx-row button:disabled{background:#16a34a;cursor:default}
+.pbx .pbx-jump{display:none}
+@media(max-width:900px){.pbx-body{grid-template-columns:1fr}.pbx aside{position:static;max-height:none}.pbx .pbx-jump{display:block;position:sticky;bottom:6px;width:100%;margin-top:12px;background:#2563eb;border-radius:12px;padding:13px;font-size:1.05rem;font-weight:900}}
+@media(max-width:600px){#nbaPbWin{padding:0}.pbx{border-radius:0;padding:0 10px 16px;min-height:100%}.pbx-tabs{flex-wrap:nowrap;overflow-x:auto}.pbx-tabs button{flex:0 0 108px;font-size:.92rem}.pbx-cards,.pbx-quick{grid-template-columns:1fr 1fr}.pbx-opts{grid-template-columns:1fr}.pbx-row{grid-template-columns:minmax(0,1fr) auto 44px}.pbx-row>div:nth-child(2){grid-column:1}.pbx-row>div:nth-child(3){grid-column:2;grid-row:1}.pbx-row>div:nth-child(4){grid-column:2;grid-row:2}.pbx-row button{grid-column:3;grid-row:1/3}}
 </style>
 <section id="nba-coach" class="card nba-coach-shell ncx" style="max-width:960px;margin:0 auto 20px;padding:20px 22px">
   <div class="ncx-head">
@@ -9951,8 +9964,7 @@ function _nbaPerfectParlayStarter(x){
  var mpg=Number(x&&x._board_mpg);
  return isFinite(mpg)&&mpg>=24;
 }
-// ===== One parlay builder, used by the Edge Coach and the Auto Parlay Builder =====
-var _PB={sel:null,legs:3,side:'ALL',mins:'PREFER',stake:100,hosts:{}};
+// ===== Parlay Builder window (opened from the Edge Coach and the menu) =====
 var _PB_ICON={PTS:'&#127936;',REB:'&#128170;',AST:'&#127919;',FG3M:'&#128076;',BLK:'&#128737;&#65039;',STL:'&#129508;'};
 function _pbGroups(){
   var server=function(mode,label,modes){return {key:'CL_'+mode,label:label,kind:'server',modes:modes||[mode]};};
@@ -10063,132 +10075,302 @@ async function _pbRemoteRows(item,side,ds){
   }
   return out.filter(function(x){return x&&(side==='ALL'||x.side===side);});
 }
-function _pbHost(id){return document.getElementById(id);}
-function _pbState(id){return _PB.hosts[id]||(_PB.hosts[id]={legs:[],pool:[],date:'',note:''});}
-function nbaPbShow(id){
-  var host=_pbHost(id);if(!host)return;
-  if(_PB.sel===null){_PB.sel={};__nbaPerfectParlayCategories.forEach(function(c){_PB.sel[c.key]=1;});}
-  _pbBind(host,id);host.style.display='block';
-  var counts={};
-  _pbItems().forEach(function(it){
-    if(it.kind==='server'||it.kind==='consensus'||it.kind==='fade')return;
-    try{var seen={};_pbLocalRows(it,_PB.side).forEach(function(x){seen[_pbNorm(x.player)]=1;});counts[it.key]=Object.keys(seen).length;}catch(e){counts[it.key]=0;}
+var _PB={tab:'quick',sel:{},legs:3,tickets:1,mins:'PREFER',odds:'ANY',prob:0,sort:'safe',perTeam:0,oneGame:false,book:'ANY',games:{},stake:100,
+  slips:[],locked:{},pool:[],browse:null,date:'',board:null,note:'',busy:false,run:0,cache:{},find:''};
+var _PB_TABS=[['quick','&#9889;','Quick Builds'],['markets','&#127936;','Player Markets'],['coach','&#129504;','Coach Lists'],['boards','&#127919;','Boards'],['hotcold','&#128293;','Hot &amp; Cold'],['spots','&#128165;','Game Spots'],['browse','&#128269;','Browse Plays']];
+var _PB_SPOTS={BO_OVER:1,BO_UNDER:1,SIT_B2B_U:1,SIT_REST_O:1,SIT_SHOOT_O:1,SIT_GRIND_U:1,SIT_SPIKE_O:1,SIT_TOV_O:1,SIT_TOV_U:1};
+function _pbFixed(key){
+  if(/^HC_(HOT|DOUBLE_HOT)$/.test(key)||key==='CL_season_consistency'||key==='CL_double_double')return 'OVER';
+  if(/^HC_(COLD|DOUBLE_COLD)$/.test(key)||key==='BD_FADE')return 'UNDER';
+  if(key==='BO_OVER'||/^SIT_.*_O$/.test(key))return 'OVER';
+  if(key==='BO_UNDER'||/^SIT_.*_U$/.test(key))return 'UNDER';
+  return '';
+}
+function _pbTabItems(tab){
+  var all=_pbItems();
+  return all.filter(function(it){
+    if(tab==='markets')return it.kind==='stat';
+    if(tab==='coach')return it.kind==='server';
+    if(tab==='boards')return ['locks','funnel','signal','consensus','fade'].indexOf(it.kind)>=0;
+    if(tab==='hotcold')return /^HC_/.test(it.key);
+    if(tab==='spots')return !!_PB_SPOTS[it.key];
+    return false;
   });
-  var groups=_pbGroups().map(function(g,gi){
-    return '<section class="pb-group"><div class="pb-gh"><h4>'+g.title+'</h4><button type="button" class="pb-link" data-pb="group" data-v="'+gi+'" data-pbtip="Turns every item in this group on or off.">All / none</button></div><div class="pb-chips">'+
-      g.items.map(function(it){var on=!!_PB.sel[it.key],n=counts[it.key];
-        return '<button type="button" class="pb-chip'+(on?' on':'')+(n===0?' empty':'')+'" data-pb="cat" data-v="'+it.key+'" aria-pressed="'+on+'" data-pbtip="Tap to add or remove these plays.">'+it.label+(n!=null?'<em>'+n+'</em>':'')+'</button>';}).join('')+
-      '</div></section>';
-  }).join('');
-  var seg=function(act,cur,list){return '<div class="pb-seg">'+list.map(function(o){return '<button type="button" class="'+(String(cur)===String(o[0])?'on':'')+'" data-pb="'+act+'" data-v="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>';};
-  var sizes=[];for(var n=2;n<=10;n++)sizes.push([n,n]);
-  var chosen=Object.keys(_PB.sel).length;
-  host.innerHTML='<div class="pb">'+
-    '<div class="pb-head"><div><h3>&#10024; Perfect Parlay Builder</h3><p>Pick your plays, choose a size and build.</p></div>'+
-      (id==='nbaCoachResults'?'<button type="button" class="pb-x" data-pb="close">&#10005; Close</button>':'')+'</div>'+
-    groups+
-    '<div class="pb-opts"><div><label>Legs</label>'+seg('legs',_PB.legs,sizes)+'</div>'+
-      '<div><label>Side</label>'+seg('side',_PB.side,[['ALL','Both'],['OVER','Overs'],['UNDER','Unders']])+'</div>'+
-      '<div><label>Minutes</label>'+seg('mins',_PB.mins,[['PREFER','Prefer 24+'],['ONLY','24+ only'],['ANY','Any']])+'</div></div>'+
-    '<button type="button" class="pb-build" data-pb="build" data-pbtip="Builds your parlay.">Build My '+_PB.legs+'-Leg Parlay</button>'+
-    '<div class="pb-sub">'+chosen+' selected &middot; <button type="button" class="pb-link" data-pb="clear">Clear all</button></div>'+
-    '<div class="pb-out" data-pbout></div></div>';
-  _pbPaint(id);
 }
-function _pbMsg(id,text){var h=_pbHost(id),o=h&&h.querySelector('[data-pbout]');if(o)o.innerHTML='<div class="pb-msg">'+text+'</div>';}
-function _pbPaint(id){
-  var h=_pbHost(id),o=h&&h.querySelector('[data-pbout]'),S=_pbState(id);if(!o||!S.legs.length)return;
-  if(S.board!==allPicksData||S.date!==_pbDate()||S.date!==String(window.__NBA_BOARD_DATE__||'')){S.legs=[];S.pool=[];o.innerHTML='';return;}
-  var dec=1,used={};S.legs.forEach(function(x){dec*=Number(_amToDec(x.odds)||1);used[_pbNorm(x.player)]=1;});
-  var fresh=S.pool.filter(function(x){return !used[_pbNorm(x.player)];}).length;
-  var cards=S.legs.map(function(x,i){
-    return '<div class="pb-leg"><span class="pb-num">'+(i+1)+'</span>'+
-      '<button type="button" class="pb-who" data-pb="detail" data-v="'+i+'" data-pbtip="Opens the details for this play."><b>'+_nbaEsc(x.player)+'</b><small>'+_nbaEsc(x.team||'NBA')+' &middot; '+_nbaEsc(x._from||'')+'</small></button>'+
-      '<div class="pb-play"><span class="'+(x.side==='OVER'?'ov':'un')+'">'+x.side+' '+_nbaEsc(String(x.line))+'</span><small>'+_nbaEsc(x.category)+'</small></div>'+
-      '<div class="pb-odds"><b>'+(x.odds>0?'+':'')+x.odds+'</b><small>'+_nbaEsc(x.book||'Sportsbook')+'</small></div>'+
-      '<div class="pb-prob"><b>'+(x.model_probability==null?'&mdash;':(x.model_probability*100).toFixed(0)+'%')+'</b><small>True Prob</small></div>'+
-      (fresh?'<button type="button" class="pb-swap" data-pb="swap" data-v="'+i+'" aria-label="Change this leg" data-pbtip="Swaps in a different play.">&#8635;</button>':'<span class="pb-swap off">&#8635;</span>')+'</div>';
-  }).join('');
-  o.innerHTML='<div class="pb-ticket"><div class="pb-th"><h4>Your '+S.legs.length+'-Leg Parlay</h4>'+
-     '<button type="button" class="pb-new" data-pb="fresh"'+(fresh?'':' disabled')+' data-pbtip="Makes a different parlay from the same choices.">&#8635; Generate New</button></div>'+
-    (S.note?'<div class="pb-note">'+_nbaEsc(S.note)+'</div>':'')+cards+
-    '<div class="pb-sum"><div><small>Parlay odds</small><b class="gold">'+_nbaPerfectParlayAmerican(dec)+'</b></div>'+
-      '<label><small>Bet ($)</small><input type="number" min="0.01" step="0.01" value="'+_PB.stake+'" data-pbstake></label>'+
-      '<div><small>Profit</small><b class="green" data-pbprofit>$'+(_PB.stake*(dec-1)).toFixed(2)+'</b></div>'+
-      '<div><small>Total return</small><b data-pbtotal>$'+(_PB.stake*dec).toFixed(2)+'</b></div></div>'+
-    '<div class="pb-fine">Estimate if every leg wins. Prices can come from different sportsbooks. Not a guarantee.</div></div>';
-  o.querySelector('[data-pbstake]').oninput=function(){
-    var v=Number(this.value),ok=isFinite(v)&&v>0;if(ok)_PB.stake=v;
-    o.querySelector('[data-pbprofit]').textContent=ok?'$'+(v*(dec-1)).toFixed(2):'-';
-    o.querySelector('[data-pbtotal]').textContent=ok?'$'+(v*dec).toFixed(2):'-';
-  };
+function _pbSelSide(key){var s=_PB.sel[key];if(!s)return '';return s.OVER&&s.UNDER?'ALL':(s.OVER?'OVER':(s.UNDER?'UNDER':''));}
+function _pbSet(key,side){var f=_pbFixed(key),o={};if(f){o[f]=1;}else if(side==='ALL'){o.OVER=1;o.UNDER=1;}else o[side]=1;_PB.sel[key]=o;}
+function _pbMarkets(side){__nbaPerfectParlayCategories.forEach(function(c){_pbSet(c.key,side);});}
+var _PB_QUICK=[
+ {id:'safe2',icon:'&#128737;&#65039;',name:'Safe Double',desc:'Two high-confidence legs.',legs:2,sort:'safe',keys:['BD_LOCKS','CL_safest','CL_true_prob']},
+ {id:'steady3',icon:'&#9878;&#65039;',name:'Steady Three',desc:'Three legs from all player markets.',legs:3,sort:'safe',markets:'ALL'},
+ {id:'value3',icon:'&#128176;',name:'Value Builder',desc:'Three legs aimed at better prices.',legs:3,sort:'value',keys:['CL_true_prob_value','CL_alternate_plus'],markets:'ALL'},
+ {id:'hot3',icon:'&#128293;',name:'Hot Streak',desc:'Players on a hot run.',legs:3,sort:'safe',keys:['HC_HOT','HC_DOUBLE_HOT','SG_STREAK']},
+ {id:'under3',icon:'&#11015;&#65039;',name:'Under Special',desc:'An all-Unders ticket.',legs:3,sort:'safe',markets:'UNDER'},
+ {id:'over3',icon:'&#11014;&#65039;',name:'Over Party',desc:'An all-Overs ticket.',legs:3,sort:'safe',markets:'OVER'},
+ {id:'star3',icon:'&#11088;',name:'Star Power',desc:'Big-name players.',legs:3,sort:'safe',keys:['CL_star_players']},
+ {id:'spots4',icon:'&#128165;',name:'Game Spots',desc:'Four legs from tonight\'s situations.',legs:4,sort:'safe',keys:['BO_OVER','BO_UNDER','SIT_B2B_U','SIT_REST_O','SIT_SHOOT_O','SIT_GRIND_U','SIT_SPIKE_O']},
+ {id:'lotto6',icon:'&#127922;',name:'Lotto Ticket',desc:'Six legs for a big payout.',legs:6,sort:'payout',keys:['CL_alternate_plus'],markets:'ALL'}
+];
+function _pbWin(){
+  var w=document.getElementById('nbaPbWin');if(w)return w;
+  w=document.createElement('div');w.id='nbaPbWin';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-label','Parlay Builder');
+  w.innerHTML='<div class="pbx"><div class="pbx-head"><div><h2>&#127920; Parlay Builder</h2><p data-pbdate></p></div><button type="button" class="pbx-close" data-pb="close">&#10005; Close</button></div>'+
+    '<div class="pbx-tabs" data-pbtabs></div><div class="pbx-body"><main><div data-pbmain></div><div data-pbopts></div></main><aside data-pbslip></aside></div>'+
+    '<button type="button" class="pbx-jump" data-pb="jump">View my slip</button></div>';
+  document.body.appendChild(w);_pbBind(w);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&w.classList.contains('open')&&!document.getElementById('nba-coach-detail-modal'))nbaPbClose();});
+  return w;
 }
-async function _pbBuild(id){
-  var S=_pbState(id),ds=_pbDate(),want=_PB.legs,side=_PB.side;
-  var picked=_pbItems().filter(function(it){return _PB.sel[it.key];});
-  S.legs=[];S.pool=[];
-  if(!picked.length)return _pbMsg(id,'Select at least one category.');
-  if(!window.__NBA_BOARD_DATE__||String(window.__NBA_BOARD_DATE__)!==String(ds))return _pbMsg(id,'Load the picks for '+_nbaEsc(ds)+' first (press Get Picks).');
-  _pbMsg(id,'Building your parlay&hellip;');
-  var run=(S.run=(S.run||0)+1),board=allPicksData,failed=[];
+function nbaPbOpen(){
+  var w=_pbWin();_PB.cache={};
+  if(_PB.board!==allPicksData||_PB.date!==_pbDate()){_pbReset();_PB.games={};_PB.book='ANY';}
+  w.classList.add('open');document.body.classList.add('pbx-lock');_pbAll();w.scrollTop=0;
+}
+function nbaPbClose(){var w=document.getElementById('nbaPbWin');if(w)w.classList.remove('open');document.body.classList.remove('pbx-lock');_PB.run++;_PB.busy=false;}
+function _pbReset(){_PB.run++;_PB.busy=false;_PB.slips=[];_PB.pool=[];_PB.locked={};_PB.browse=null;_PB.note='';_PB.board=allPicksData;_PB.date=_pbDate();}
+function _pbReady(){return !!(window.__NBA_BOARD_DATE__&&String(window.__NBA_BOARD_DATE__)===String(_pbDate())&&allPicksData&&allPicksData.length);}
+function _pbStale(){if(_PB.board!==allPicksData||_PB.date!==_pbDate()){_pbReset();_PB.cache={};_PB.note='The picks changed. Build again.';_pbAll();return true;}return false;}
+function _pbAll(){_pbTabs();_pbMain();_pbOpts();_pbSlip();}
+function _pbTabs(){
+  var w=_pbWin();
+  w.querySelector('[data-pbdate]').textContent=_pbReady()?('Slate: '+_pbDate()):'Load today\'s picks first (press Get Picks).';
+  w.querySelector('[data-pbtabs]').innerHTML=_PB_TABS.map(function(t){
+    var n=_pbTabItems(t[0]).filter(function(it){return _pbSelSide(it.key);}).length;
+    return '<button type="button" class="'+(_PB.tab===t[0]?'on':'')+'" data-pb="tab" data-v="'+t[0]+'"><i>'+t[1]+'</i>'+t[2]+(n?'<em>'+n+'</em>':'')+'</button>';
+  }).join('');
+}
+function _pbCount(it,side){
+  if(it.kind==='server'||it.kind==='consensus'||it.kind==='fade')return null;
+  try{var seen={};_pbLocalRows(it,side).forEach(function(x){seen[_pbNorm(x.player)]=1;});return Object.keys(seen).length;}catch(e){return 0;}
+}
+function _pbCard(it){
+  var sel=_pbSelSide(it.key),fixed=_pbFixed(it.key),s=_PB.sel[it.key]||{};
+  var btn=function(side){var n=_pbCount(it,side);return '<button type="button" class="'+(side==='OVER'?'ov':'un')+(s[side]?' on':'')+'" aria-pressed="'+(!!s[side])+'" data-pb="side" data-v="'+it.key+'|'+side+'" data-pbtip="Adds or removes these plays.">'+(side==='OVER'?'Overs':'Unders')+(n!=null?'<em>'+n+'</em>':'')+'</button>';};
+  return '<div class="pbx-card'+(sel?' on':'')+'"><button type="button" class="pbx-cname" data-pb="cat" data-v="'+it.key+'" data-pbtip="Adds or removes this category.">'+it.label+'<span>'+(sel?'&#10003;':'+')+'</span></button><div class="pbx-sides">'+(fixed?btn(fixed):btn('OVER')+btn('UNDER'))+'</div></div>';
+}
+function _pbMain(){
+  var el=_pbWin().querySelector('[data-pbmain]');
+  if(_PB.tab==='quick'){
+    el.innerHTML='<div class="pbx-title"><h3>Quick Builds</h3><p>One tap builds a ticket.</p></div><div class="pbx-quick">'+_PB_QUICK.map(function(q){return '<button type="button" data-pb="quick" data-v="'+q.id+'" data-pbtip="Builds this ticket."><i>'+q.icon+'</i><b>'+q.name+'</b><small>'+q.desc+'</small></button>';}).join('')+'</div>';
+    return;
+  }
+  if(_PB.tab==='browse'){_pbBrowse(el);return;}
+  var title=_PB_TABS.filter(function(t){return t[0]===_PB.tab;})[0][2];
+  el.innerHTML='<div class="pbx-title"><h3>'+title+'</h3><div class="pbx-bulk"><button type="button" data-pb="tabsel" data-v="ALL">Select all</button><button type="button" data-pb="tabsel" data-v="OVER">All Overs</button><button type="button" data-pb="tabsel" data-v="UNDER">All Unders</button><button type="button" data-pb="tabsel" data-v="">Clear tab</button></div></div>'+
+    '<div class="pbx-cards">'+_pbTabItems(_PB.tab).map(_pbCard).join('')+'</div>';
+}
+function _pbSeg(act,cur,list){return '<div class="pbx-seg">'+list.map(function(o){return '<button type="button" class="'+(String(cur)===String(o[0])?'on':'')+'" data-pb="'+act+'" data-v="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div>';}
+function _pbGameKey(x){var i=_pbPlayerInfo(x.player)||{},a=String(x.team||i.team||'').toUpperCase(),b=String(x.opp||i.opp||'').toUpperCase();return a&&b?[a,b].sort().join(' vs '):'';}
+function _pbGamesList(){var g={};(allPicksData||[]).forEach(function(p){var a=String(p.team||'').toUpperCase(),b=String(p.opp||'').toUpperCase();if(a&&b)g[[a,b].sort().join(' vs ')]=1;});return Object.keys(g).sort();}
+function _pbBooksList(){var b={};['bet365','DraftKings','FanDuel','BetMGM','Caesars','BetRivers'].forEach(function(x){b[_pbNorm(x)]=x;});(allPicksData||[]).forEach(function(p){[p.dk_book,p.fd_book,p.bookmaker_label,p.book].forEach(function(x){if(x&&!b[_pbNorm(x)])b[_pbNorm(x)]=x;});});return Object.keys(b).map(function(k){return b[k];}).sort();}
+function _pbOpts(){
+  var el=_pbWin().querySelector('[data-pbopts]'),sizes=[];for(var n=2;n<=12;n++)sizes.push([n,n]);
+  var games=_pbGamesList(),chosen=Object.keys(_PB.sel).filter(_pbSelSide).length;
+  el.innerHTML='<div class="pbx-box"><h3>Ticket Options</h3><div class="pbx-opts">'+
+    '<div class="wide"><label>Legs per ticket</label>'+_pbSeg('legs',_PB.legs,sizes)+'</div>'+
+    '<div><label>Number of tickets</label>'+_pbSeg('tickets',_PB.tickets,[[1,'1'],[3,'3'],[5,'5']])+'</div>'+
+    '<div><label>Build for</label>'+_pbSeg('sort',_PB.sort,[['safe','Safest'],['value','Best value'],['payout','Big payout']])+'</div>'+
+    '<div><label>Odds per leg</label>'+_pbSeg('odds',_PB.odds,[['ANY','Any'],['HEAVY','-700 to -200'],['MID','-199 to +100'],['PLUS','Plus money']])+'</div>'+
+    '<div><label>True Prob at least</label>'+_pbSeg('prob',_PB.prob,[[0,'Any'],[60,'60%'],[70,'70%'],[80,'80%']])+'</div>'+
+    '<div><label>Player minutes</label>'+_pbSeg('mins',_PB.mins,[['PREFER','Prefer 24+'],['ONLY','24+ only'],['ANY','Any']])+'</div>'+
+    '<div><label>Players per team</label>'+_pbSeg('perTeam',_PB.perTeam,[[0,'Any'],[1,'Max 1'],[2,'Max 2']])+'</div>'+
+    '<div><label>Games</label>'+_pbSeg('oneGame',_PB.oneGame?1:0,[[0,'Same game OK'],[1,'One leg per game']])+'</div>'+
+    '<div><label>Sportsbook</label><select data-pbbook><option value="ANY">Any sportsbook</option>'+_pbBooksList().map(function(b){return '<option value="'+_nbaEsc(b)+'"'+(_PB.book===b?' selected':'')+'>'+_nbaEsc(b)+'</option>';}).join('')+'</select></div>'+
+    (games.length?'<div class="wide"><label>Use these games'+(Object.keys(_PB.games).length?'':' (all)')+'</label><div class="pbx-games">'+games.map(function(g){return '<button type="button" class="'+(_PB.games[g]?'on':'')+'" data-pb="game" data-v="'+_nbaEsc(g)+'">'+_nbaEsc(g)+'</button>';}).join('')+'</div></div>':'')+
+    '</div></div>'+
+    '<button type="button" class="pbx-build" data-pb="build" data-pbtip="Builds your tickets.">Build '+(_PB.tickets>1?_PB.tickets+' Tickets':'My '+_PB.legs+'-Leg Parlay')+'</button>'+
+    '<div class="pbx-sub">'+chosen+' categor'+(chosen===1?'y':'ies')+' selected &middot; <button type="button" data-pb="clear">Clear all</button></div>';
+  var bk=el.querySelector('[data-pbbook]');bk.onchange=function(){_PB.book=this.value;_pbReset();_pbOpts();_pbSlip();if(_PB.tab==='browse')_pbMain();};
+}
+// Collect the chosen categories, apply the filters and rank them.
+async function _pbGather(){
+  var ds=_pbDate(),board=allPicksData,failed=[];
+  var picked=_pbItems().filter(function(it){return _pbSelSide(it.key);});
   var lists=await Promise.all(picked.map(async function(it){
+    var side=_pbSelSide(it.key);
     try{
-      var rows=(it.kind==='server'||it.kind==='consensus'||it.kind==='fade')?await _pbRemoteRows(it,side,ds):_pbLocalRows(it,side);
-      var label=document.createElement('span');label.innerHTML=it.label;
-      rows.forEach(function(x){x._from=label.textContent.trim();});
-      return rows;
+      var rows;
+      if(it.kind==='server'||it.kind==='consensus'||it.kind==='fade'){
+        var ck=ds+'|'+it.key+'|'+side;
+        if(!_PB.cache[ck]){rows=await _pbRemoteRows(it,side,ds);if(board===allPicksData)_PB.cache[ck]=rows;}else rows=_PB.cache[ck];
+      }else rows=_pbLocalRows(it,side);
+      var label=document.createElement('span');label.innerHTML=it.label;var from=label.textContent.trim();
+      return rows.map(function(x){var y={};for(var k in x)y[k]=x[k];y._from=from;return y;});
     }catch(e){failed.push(it.label);return [];}
   }));
-  if(run!==S.run||board!==allPicksData||ds!==_pbDate())return;
-  var score=function(x){return x.model_probability!=null?Number(x.model_probability):-1+Number(x._signal||0)/100;};
-  var starter=function(x){return _nbaPerfectParlayStarter(x)?1:0;};
-  var all=[].concat.apply([],lists);
-  all.sort(function(a,b){
-    return (Number(_nbaPPExact(b))-Number(_nbaPPExact(a)))||(score(b)-score(a))||
-      (_PB.mins==='ANY'?0:(starter(b)-starter(a))||(Number(b._board_mpg||0)-Number(a._board_mpg||0)))||
-      (Number(b.edge||0)-Number(a.edge||0))||String(a.player).localeCompare(String(b.player));
-  });
-  var seen={},pool=all.filter(function(x){var k=_pbNorm(x.player);if(!k||seen[k])return false;seen[k]=1;return true;});
-  var st=pool.filter(starter),depth=pool.filter(function(x){return !starter(x);});
-  if(_PB.mins==='ONLY')pool=st;else if(_PB.mins==='PREFER')pool=st.length>=want?st:st.concat(depth);
-  var miss=failed.length?' Could not load: '+failed.join(', ')+'.':'';
-  if(pool.length<want)return _pbMsg(id,'Only '+pool.length+' player'+(pool.length===1?'':'s')+' available with these choices. Add more categories or pick fewer legs.'+miss);
-  S.pool=pool;S.legs=pool.slice(0,want);S.date=String(ds);S.board=board;S.note=miss.trim();
-  _pbPaint(id);
+  return {rows:[].concat.apply([],lists),failed:failed};
 }
-function _pbBind(host,id){
-  if(host.__pbBound)return;host.__pbBound=true;
-  host.addEventListener('click',function(e){
-    var b=e.target.closest&&e.target.closest('[data-pb]');if(!b||!host.contains(b))return;
-    var act=b.getAttribute('data-pb'),v=b.getAttribute('data-v'),S=_pbState(id);
-    if(/^(detail|swap|fresh)$/.test(act)&&(S.board!==allPicksData||S.date!==_pbDate())){S.legs=[];S.pool=[];nbaPbShow(id);_pbMsg(id,'The picks changed. Build a new parlay.');return;}
-    if(act==='close'){host.innerHTML='';host.style.display='none';return;}
-    if(act==='build'){_pbBuild(id);return;}
-    if(act==='detail'){__nbaCoachRows=S.legs.slice();nbaCoachDetail(Number(v));var m=document.getElementById('nba-coach-detail-modal');if(m)m.style.zIndex='10040';return;}
+function _pbScore(x){return x.model_probability!=null?Number(x.model_probability):-1+Number(x._signal||0)/100;}
+function _pbRank(all){
+  var starter=function(x){return _nbaPerfectParlayStarter(x)?1:0;};
+  var pay=function(x){return Number(_amToDec(x.odds)||1);};
+  var rows=all.filter(function(x){
+    var o=x.odds;
+    if(_PB.odds==='HEAVY'&&!(o<=-200))return false;
+    if(_PB.odds==='MID'&&!(o>-200&&(o<0||o<=100)))return false;
+    if(_PB.odds==='PLUS'&&!(o>=100))return false;
+    if(_PB.prob&&!(x.model_probability!=null&&x.model_probability*100>=_PB.prob-1e-9))return false;
+    if(_PB.book!=='ANY'&&_pbNorm(x.book)!==_pbNorm(_PB.book))return false;
+    if(Object.keys(_PB.games).length&&!_PB.games[_pbGameKey(x)])return false;
+    if(_PB.mins==='ONLY'&&!starter(x))return false;
+    return true;
+  });
+  rows.sort(function(a,b){
+    var first=_PB.sort==='value'?Number(b.edge==null?-9:b.edge)-Number(a.edge==null?-9:a.edge)
+      :_PB.sort==='payout'?pay(b)-pay(a)
+      :(Number(_nbaPPExact(b))-Number(_nbaPPExact(a)))||(_pbScore(b)-_pbScore(a));
+    return (_PB.mins==='PREFER'?starter(b)-starter(a):0)||first||(_pbScore(b)-_pbScore(a))||
+      (Number(b._board_mpg||0)-Number(a._board_mpg||0))||String(a.player).localeCompare(String(b.player));
+  });
+  var seen={};
+  return rows.filter(function(x){var k=_pbNorm(x.player);if(!k||seen[k])return false;seen[k]=1;return true;});
+}
+function _pbFits(x,legs){
+  var k=_pbNorm(x.player),team=String(x.team||'').toUpperCase(),g=_pbGameKey(x);
+  if(legs.some(function(l){return _pbNorm(l.player)===k;}))return false;
+  if(_PB.perTeam&&team&&legs.filter(function(l){return String(l.team||'').toUpperCase()===team;}).length>=_PB.perTeam)return false;
+  if(_PB.oneGame&&g&&legs.some(function(l){return _pbGameKey(l)===g;}))return false;
+  return true;
+}
+// Fill each ticket around its locked legs. "avoid" holds players to skip for a fresh mix.
+function _pbFill(pool,keep,avoid){
+  var used={},tickets=[];
+  keep.forEach(function(t){t.forEach(function(x){used[_pbNorm(x.player)]=1;});});
+  for(var i=0;i<_PB.tickets;i++){
+    var legs=(keep[i]||[]).slice(0,_PB.legs);
+    [true,false].forEach(function(skipAvoided){
+      pool.forEach(function(x){
+        var k=_pbNorm(x.player);
+        if(legs.length>=_PB.legs||used[k]||(skipAvoided&&avoid[k])||!_pbFits(x,legs))return;
+        legs.push(x);used[k]=1;
+      });
+    });
+    if(legs.length===_PB.legs)tickets.push(legs);else break;
+  }
+  return tickets;
+}
+async function _pbBuild(){
+  if(!_pbReady()){_PB.note='Load the picks for '+_pbDate()+' first (press Get Picks).';_pbSlip();return;}
+  if(!Object.keys(_PB.sel).some(_pbSelSide)){_PB.note='Select at least one category.';_pbSlip();return;}
+  _pbReset();_PB.busy=true;var run=_PB.run;_pbSlip();_pbShowSlip();
+  var g=await _pbGather();
+  if(run!==_PB.run||_PB.board!==allPicksData||_PB.date!==_pbDate())return;
+  _PB.busy=false;_PB.pool=_pbRank(g.rows);
+  _PB.slips=_pbFill(_PB.pool,[],{});
+  var miss=g.failed.length?' Could not load: '+g.failed.map(function(h){var s=document.createElement('span');s.innerHTML=h;return s.textContent;}).join(', ')+'.':'';
+  if(!_PB.slips.length)_PB.note='Only '+_PB.pool.length+' player'+(_PB.pool.length===1?'':'s')+' match. Add categories, loosen options or pick fewer legs.'+miss;
+  else _PB.note=(_PB.slips.length<_PB.tickets?'Enough players for '+_PB.slips.length+' of '+_PB.tickets+' tickets.':'')+miss;
+  _pbSlip();
+}
+function _pbShowSlip(){if(window.innerWidth<900){var a=_pbWin().querySelector('[data-pbslip]');if(a&&a.scrollIntoView)a.scrollIntoView({behavior:'smooth',block:'start'});}}
+function _pbFmt(o){return (o>0?'+':'')+o;}
+function _pbDec(legs){var d=1;legs.forEach(function(x){d*=Number(_amToDec(x.odds)||1);});return d;}
+function _pbLegHtml(x,t,i){
+  var lk=!!_PB.locked[_pbNorm(x.player)],d=t+'|'+i;
+  return '<div class="pbx-leg'+(lk?' locked':'')+'"><div class="top"><button type="button" class="who" data-pb="detail" data-v="'+d+'" data-pbtip="Opens the details for this play.">'+_nbaEsc(x.player)+'</button><b class="odds">'+_pbFmt(x.odds)+'</b></div>'+
+    '<div class="mid"><span class="'+(x.side==='OVER'?'ov':'un')+'">'+x.side+' '+_nbaEsc(String(x.line))+'</span> '+_nbaEsc(x.category)+'</div>'+
+    '<div class="meta">'+_nbaEsc(x.team||'NBA')+' &middot; '+_nbaEsc(x.book||'Sportsbook')+(x.model_probability!=null?' &middot; True Prob '+(x.model_probability*100).toFixed(0)+'%':'')+' &middot; '+_nbaEsc(x._from||'')+'</div>'+
+    '<div class="acts"><button type="button" data-pb="lock" data-v="'+d+'" data-pbtip="Keeps this leg when you make a new mix.">'+(lk?'&#128274; Locked':'&#128275; Lock')+'</button><button type="button" data-pb="swap" data-v="'+d+'" data-pbtip="Swaps in a different play.">&#8635; Swap</button><button type="button" data-pb="remove" data-v="'+d+'" data-pbtip="Takes this leg off.">&#10005; Remove</button></div></div>';
+}
+function _pbSlip(){
+  var el=_pbWin().querySelector('[data-pbslip]');
+  var h='<div class="pbx-slip"><div class="pbx-sh"><h3>My Slip</h3>'+(_PB.slips.length?'<button type="button" data-pb="fresh" data-pbtip="Makes a new mix. Locked legs stay.">&#8635; New Mix</button>':'')+'</div>';
+  if(_PB.busy)h+='<div class="pbx-empty">Building your ticket&hellip;</div>';
+  if(_PB.note)h+='<div class="pbx-note">'+_nbaEsc(_PB.note)+'</div>';
+  if(!_PB.busy&&!_PB.slips.length)h+='<div class="pbx-empty">Pick a Quick Build, choose categories and press Build, or add plays from Browse Plays.</div>';
+  _PB.slips.forEach(function(legs,t){
+    var dec=_pbDec(legs);
+    h+='<div class="pbx-ticket"><div class="pbx-th"><b>'+(_PB.slips.length>1?'Ticket '+(t+1)+' &middot; ':'')+legs.length+' leg'+(legs.length===1?'':'s')+'</b><span>'+_nbaPerfectParlayAmerican(dec)+'</span></div>'+
+      legs.map(function(x,i){return _pbLegHtml(x,t,i);}).join('')+
+      '<div class="pbx-pay"><div><small>To win</small><b data-win="'+dec+'">$'+(_PB.stake*(dec-1)).toFixed(2)+'</b></div><div><small>Total return</small><b data-ret="'+dec+'">$'+(_PB.stake*dec).toFixed(2)+'</b></div><button type="button" data-pb="copy" data-v="'+t+'" data-pbtip="Copies this ticket as text.">Copy</button></div></div>';
+  });
+  if(_PB.slips.length)h+='<label class="pbx-stake">Bet per ticket ($)<input type="number" min="0.01" step="0.01" value="'+_PB.stake+'" data-pbstake></label><div class="pbx-fine">Estimate if every leg wins. Prices can come from different sportsbooks. Not a guarantee.</div>';
+  el.innerHTML=h+'</div>';
+  var st=el.querySelector('[data-pbstake]');
+  if(st)st.oninput=function(){var v=Number(this.value);if(!(isFinite(v)&&v>0))return;_PB.stake=v;
+    el.querySelectorAll('[data-win]').forEach(function(b){b.textContent='$'+(v*(Number(b.getAttribute('data-win'))-1)).toFixed(2);});
+    el.querySelectorAll('[data-ret]').forEach(function(b){b.textContent='$'+(v*Number(b.getAttribute('data-ret'))).toFixed(2);});};
+}
+// Browse: every play from the chosen categories (all player markets if nothing is chosen).
+async function _pbBrowse(el){
+  if(!_pbReady()){el.innerHTML='<div class="pbx-empty">Load the picks for '+_nbaEsc(_pbDate())+' first (press Get Picks).</div>';return;}
+  if(!Object.keys(_PB.sel).some(_pbSelSide))_pbMarkets('ALL');
+  el.innerHTML='<div class="pbx-empty">Loading plays&hellip;</div>';_pbTabs();_pbOpts();
+  var run=_PB.run,g=await _pbGather();
+  if(run!==_PB.run||_PB.tab!=='browse'||_PB.board!==allPicksData)return;
+  _PB.browse=_pbRank(g.rows);
+  el.innerHTML='<div class="pbx-title"><h3>Browse Plays</h3><p>Tap + to add a play to your slip.</p></div><input type="search" class="pbx-find" placeholder="Search a player, team or market" data-pbfind value="'+_nbaEsc(_PB.find)+'"><div data-pblist></div>';
+  var f=el.querySelector('[data-pbfind]');f.oninput=function(){_PB.find=this.value;_pbList();};_pbList();
+}
+function _pbList(){
+  var box=_pbWin().querySelector('[data-pblist]');if(!box||!_PB.browse)return;
+  var q=_pbNorm(_PB.find),on={};_PB.slips.forEach(function(t){t.forEach(function(x){on[_pbNorm(x.player)]=1;});});
+  var rows=_PB.browse.map(function(x,i){return [x,i];}).filter(function(a){var x=a[0];return !q||_pbNorm(x.player+' '+x.team+' '+x.category+' '+x._from).indexOf(q)>=0||_pbNorm(x.player).indexOf(q)>=0;});
+  box.innerHTML=rows.length?rows.slice(0,120).map(function(a){var x=a[0],added=on[_pbNorm(x.player)];
+    return '<div class="pbx-row"><div><b>'+_nbaEsc(x.player)+'</b><small>'+_nbaEsc(x.team||'NBA')+' &middot; '+_nbaEsc(x._from)+'</small></div><div><span class="'+(x.side==='OVER'?'ov':'un')+'">'+x.side+' '+_nbaEsc(String(x.line))+'</span><small>'+_nbaEsc(x.category)+'</small></div><div><b>'+_pbFmt(x.odds)+'</b><small>'+_nbaEsc(x.book||'')+'</small></div><div><b>'+(x.model_probability==null?'&mdash;':(x.model_probability*100).toFixed(0)+'%')+'</b><small>True Prob</small></div><button type="button" data-pb="add" data-v="'+a[1]+'"'+(added?' disabled':'')+' aria-label="Add '+_nbaEsc(x.player)+'">'+(added?'&#10003;':'+')+'</button></div>';
+  }).join(''):'<div class="pbx-empty">No plays match.</div>';
+}
+function _pbBind(w){
+  w.addEventListener('click',function(e){
+    if(e.target===w){nbaPbClose();return;}
+    var b=e.target.closest&&e.target.closest('[data-pb]');if(!b)return;
+    var act=b.getAttribute('data-pb'),v=b.getAttribute('data-v');
+    if(act==='close'){nbaPbClose();return;}
+    if(act==='jump'){var a=w.querySelector('[data-pbslip]');if(a.scrollIntoView)a.scrollIntoView({behavior:'smooth',block:'start'});return;}
+    if(act==='tab'){_PB.tab=v;_pbTabs();_pbMain();return;}
+    if(/^(detail|swap|lock|remove|fresh|copy|add)$/.test(act)&&_pbStale())return;
+    var at=String(v||'').split('|'),t=Number(at[0]),i=Number(at[1]),leg=_PB.slips[t]&&_PB.slips[t][i];
+    if(act==='detail'){__nbaCoachRows=[leg];nbaCoachDetail(0);return;}
+    if(act==='lock'){var k=_pbNorm(leg.player);if(_PB.locked[k])delete _PB.locked[k];else _PB.locked[k]=1;_pbSlip();return;}
+    if(act==='remove'){delete _PB.locked[_pbNorm(leg.player)];_PB.slips[t].splice(i,1);if(!_PB.slips[t].length)_PB.slips.splice(t,1);_PB.note='';_pbSlip();_pbList();return;}
     if(act==='swap'){
-      var used={};S.legs.forEach(function(x){used[_pbNorm(x.player)]=1;});
-      var cur=_pbNorm(S.legs[v].player),start=S.pool.findIndex(function(x){return _pbNorm(x.player)===cur;});
-      for(var s=1;s<=S.pool.length;s++){var nx=S.pool[(Math.max(start,0)+s)%S.pool.length];if(!used[_pbNorm(nx.player)]){S.legs[v]=nx;S.note='Leg changed.';break;}}
-      _pbPaint(id);return;
+      var used={};_PB.slips.forEach(function(s){s.forEach(function(x){used[_pbNorm(x.player)]=1;});});
+      var others=_PB.slips[t].filter(function(x,n){return n!==i;});
+      var start=_PB.pool.findIndex(function(x){return _pbNorm(x.player)===_pbNorm(leg.player);}),done=false;
+      for(var s=1;s<=_PB.pool.length;s++){var nx=_PB.pool[(Math.max(start,-1)+s)%_PB.pool.length];if(!used[_pbNorm(nx.player)]&&_pbFits(nx,others)){delete _PB.locked[_pbNorm(leg.player)];_PB.slips[t][i]=nx;done=true;break;}}
+      _PB.note=done?'':'No other play fits that spot.';_pbSlip();_pbList();return;
     }
     if(act==='fresh'){
-      var on={};S.legs.forEach(function(x){on[_pbNorm(x.player)]=1;});
-      var fresh=S.pool.filter(function(x){return !on[_pbNorm(x.player)];});if(!fresh.length)return;
-      var next=fresh.slice(0,S.legs.length),kept=S.legs.slice(1).concat(S.legs.slice(0,1));
-      S.note=next.length===S.legs.length?'New parlay: every player changed.':next.length+' new player'+(next.length===1?'':'s')+'; the rest stay because the list is small.';
-      S.legs=next.concat(kept.slice(0,S.legs.length-next.length));_pbPaint(id);return;
+      var keep=_PB.slips.map(function(s){return s.filter(function(x){return _PB.locked[_pbNorm(x.player)];});}),avoid={};
+      _PB.slips.forEach(function(s){s.forEach(function(x){if(!_PB.locked[_pbNorm(x.player)])avoid[_pbNorm(x.player)]=1;});});
+      var next=_pbFill(_PB.pool,keep,avoid);
+      if(!next.length){_PB.note='Not enough other players for a new mix.';_pbSlip();return;}
+      var before=JSON.stringify(_PB.slips.map(function(s){return s.map(function(x){return x.player;});}));
+      _PB.slips=next;_PB.note=before===JSON.stringify(next.map(function(s){return s.map(function(x){return x.player;});}))?'No other players fit these choices.':'New mix built. Locked legs stayed.';_pbSlip();_pbList();return;
     }
-    if(act==='cat'){if(_PB.sel[v])delete _PB.sel[v];else _PB.sel[v]=1;}
-    else if(act==='group'){var items=_pbGroups()[Number(v)].items,all=items.every(function(it){return _PB.sel[it.key];});items.forEach(function(it){if(all)delete _PB.sel[it.key];else _PB.sel[it.key]=1;});}
+    if(act==='copy'){
+      var legs=_PB.slips[t],txt=legs.map(function(x){return x.player+' '+x.side+' '+x.line+' '+x.category+' ('+_pbFmt(x.odds)+' '+(x.book||'')+')';}).join('\n')+'\nParlay '+_nbaPerfectParlayAmerican(_pbDec(legs));
+      var ok=function(){b.textContent='Copied';},no=function(){window.prompt('Copy your ticket:',txt);};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,no);else no();return;
+    }
+    if(act==='add'){
+      var row=_PB.browse&&_PB.browse[Number(v)];if(!row)return;
+      if(!_PB.slips.length)_PB.slips=[[]];
+      var last=_PB.slips[0];if(last.length>=12){_PB.note='A ticket holds up to 12 legs.';_pbSlip();return;}
+      if(_PB.slips.some(function(s){return s.some(function(x){return _pbNorm(x.player)===_pbNorm(row.player);});}))return;
+      last.push(row);_PB.pool=_PB.browse;_PB.note='';_pbSlip();_pbList();return;
+    }
+    // Everything below changes the choices, so old tickets are cleared.
+    if(act==='quick'){
+      var q=_PB_QUICK.filter(function(x){return x.id===v;})[0];_PB.sel={};
+      (q.keys||[]).forEach(function(k){_pbSet(k,'ALL');});if(q.markets)_pbMarkets(q.markets);
+      _PB.legs=q.legs;_PB.sort=q.sort;_PB.tickets=1;_PB.odds='ANY';_PB.prob=0;
+      _pbTabs();_pbOpts();_pbBuild();return;
+    }
+    if(act==='build'){_pbBuild();return;}
+    if(act==='cat'){if(_pbSelSide(v))delete _PB.sel[v];else _pbSet(v,'ALL');}
+    else if(act==='side'){var key=at[0],side=at[1],o=_PB.sel[key]||{};if(o[side])delete o[side];else o[side]=1;if(o.OVER||o.UNDER)_PB.sel[key]=o;else delete _PB.sel[key];}
+    else if(act==='tabsel'){_pbTabItems(_PB.tab).forEach(function(it){var f=_pbFixed(it.key);delete _PB.sel[it.key];if(v&&(!f||v==='ALL'||f===v))_pbSet(it.key,v);});}
     else if(act==='clear'){_PB.sel={};}
-    else if(act==='legs'){_PB.legs=Number(v);}
-    else if(act==='side'){_PB.side=v;}
-    else if(act==='mins'){_PB.mins=v;}
+    else if(act==='game'){if(_PB.games[v])delete _PB.games[v];else _PB.games[v]=1;}
+    else if(act==='legs'||act==='tickets'||act==='prob'||act==='perTeam'){_PB[act]=Number(v);}
+    else if(act==='oneGame'){_PB.oneGame=v==='1';}
+    else if(act==='sort'||act==='odds'||act==='mins'){_PB[act]=v;}
     else return;
-    S.legs=[];S.pool=[];S.run=(S.run||0)+1;nbaPbShow(id);
+    var y=w.scrollTop;_pbReset();_pbTabs();if(/^(cat|side|tabsel|clear)$/.test(act)||_PB.tab==='browse')_pbMain();_pbOpts();_pbSlip();w.scrollTop=y;
   });
 }
-function showNbaPerfectParlayBuilder(){nbaPbShow('nbaCoachResults');var m=document.getElementById('nbaCoachMsg');if(m)m.textContent='';}
+function showNbaPerfectParlayBuilder(){nbaPbOpen();}
 async function nbaCoachSearch(forceMode,presetQuery){
   var question=document.getElementById('nbaCoachQuery').value||'';
    var q=presetQuery||question, mode=forceMode||((window.__nbaCoachLastQuery===question&&window.__nbaCoachLastMode)?window.__nbaCoachLastMode:(
@@ -10731,6 +10913,7 @@ function preset(v){
   return "";
 }
 function explain(el){
+  if(/nbaPbOpen/.test(el.getAttribute("onclick")||""))return "Opens the Parlay Builder window.";
   if(el.getAttribute("data-pbtip"))return el.getAttribute("data-pbtip");
   var o=(el.getAttribute("onclick")||""),t=(el.textContent||"").replace(/\s+/g," ").trim(),m,a;
   if(el.classList.contains("nba-sortable"))return "Sorts this table from highest to lowest.";
