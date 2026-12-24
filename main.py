@@ -7551,6 +7551,8 @@ window._nbaDowCsv=function(){
 </script>
 <script>
 // Hub Access Gate - client side only, no server round-trip
+// Open fresh: coming back to the page reloads it instead of showing old choices
+window.addEventListener('pageshow',function(e){if(e.persisted)window.location.reload();});
 (function(){
   var HUB='https://moneypicksarena.com';
   var KEY='__mpa_token';
