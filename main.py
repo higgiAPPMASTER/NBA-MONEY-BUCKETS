@@ -7789,9 +7789,9 @@ function renderTop10Cards(picks){
     const stats=[byPlayer[pname][0]];
     const p=stats[0];
     const formBadge=p.form_badge==='HOT'
-      ? '<span title="Last-5 production is at least 15% above this player’s season average, with stable minutes." style="background:rgba(249,115,22,.2);color:#fb923c;border:1px solid #fb923c88;padding:4px 9px;border-radius:999px;font-size:.68rem;font-weight:900">HOT</span>'
+      ? '<span style="background:rgba(249,115,22,.2);color:#fb923c;border:1px solid #fb923c88;padding:4px 9px;border-radius:999px;font-size:.68rem;font-weight:900">HOT</span>'
       : p.form_badge==='COLD'
-      ? '<span title="Last-5 production is at least 15% below this player’s season average, with stable minutes." style="background:rgba(96,165,250,.18);color:#60a5fa;border:1px solid #60a5fa88;padding:4px 9px;border-radius:999px;font-size:.68rem;font-weight:900">COLD</span>'
+      ? '<span style="background:rgba(96,165,250,.18);color:#60a5fa;border:1px solid #60a5fa88;padding:4px 9px;border-radius:999px;font-size:.68rem;font-weight:900">COLD</span>'
       : '';
     const cardKey=ladReg(p);
     const teamLogo=`https://a.espncdn.com/i/teamlogos/nba/500/${(p.team||'').toLowerCase()}.png`;
@@ -7987,10 +7987,10 @@ function renderAllByGame(picks){
         const [pc,bc]=pctClass(p.pct);
         const ladKey=ladReg(p);
         const badges = [];
-        if(p.form_badge) badges.push(`<span title="Display-only last-5 form versus season average" style="background:${p.form_badge==='HOT'?'rgba(249,115,22,.15)':'rgba(96,165,250,.15)'};color:${p.form_badge==='HOT'?'#fb923c':'#60a5fa'};padding:2px 7px;border-radius:6px;font-size:.65rem;font-weight:800;margin-right:4px">${p.form_badge}</span>`);
+        if(p.form_badge) badges.push(`<span style="background:${p.form_badge==='HOT'?'rgba(249,115,22,.15)':'rgba(96,165,250,.15)'};color:${p.form_badge==='HOT'?'#fb923c':'#60a5fa'};padding:2px 7px;border-radius:6px;font-size:.65rem;font-weight:800;margin-right:4px">${p.form_badge}</span>`);
         if(p.has_consistency) badges.push(`<span style="background:rgba(245,158,11,.15);color:#fbbf24;padding:2px 7px;border-radius:6px;font-size:.65rem;font-weight:700;margin-right:4px">PICK ${p.pct}%</span>`);
         if(_nbaSoBadge(p)) badges.push(_nbaSoBadge(p));
-        if(_nbaTruePct(p)!=null) badges.push(`<span title="True Prob = (season hit rate + hit rate vs this opponent, home and away) / 2, at the line. Under 4 meetings vs the opponent the season rate counts more; no meetings = season rate only." style="background:rgba(56,189,248,.14);color:#38bdf8;padding:2px 7px;border-radius:6px;font-size:.65rem;font-weight:800;margin-right:4px">TRUE PROB ${p.normal_side||''} ${_nbaTruePct(p)}%${p.true_pct!=null?' · '+_nbaTpBreak(p):''}</span>`);
+        if(_nbaTruePct(p)!=null) badges.push(`<span style="background:rgba(56,189,248,.14);color:#38bdf8;padding:2px 7px;border-radius:6px;font-size:.65rem;font-weight:800;margin-right:4px">TRUE PROB ${p.normal_side||''} ${_nbaTruePct(p)}%${p.true_pct!=null?' · '+_nbaTpBreak(p):''}</span>`);
         if(p.historical_replay && p.side) badges.push(`<span style="background:${p.side==='UNDER'?'rgba(239,68,68,.15)':'rgba(74,222,128,.15)'};color:${p.side==='UNDER'?'#f87171':'#4ade80'};padding:2px 7px;border-radius:6px;font-size:.65rem;font-weight:700;margin-right:4px">${p.side} ${p.line} · ${p.book||'Archived sportsbook'}</span>`);
         const loc=(p.location||'').toLowerCase();
         if(p.line_rec) badges.push(`<span style="background:${p.line_rec==='UNDER'?'rgba(239,68,68,.15)':'rgba(74,222,128,.15)'};color:${p.line_rec==='UNDER'?'#f87171':'#4ade80'};padding:2px 7px;border-radius:6px;font-size:.65rem;font-weight:700;margin-right:4px">LINE ${p.line_rec} ${p.dk_line} ${p.line_rec_pct}% vs ${p.opp} ${loc}</span>`);
@@ -8838,7 +8838,7 @@ function propsSelectGame(matchup) {
     return '<div class="props-player-chip" onclick="openPropsPlayer('+idx+')" style="display:flex;align-items:center;gap:8px">' +
       (photo?'<img src="'+photo+'" alt="'+name+'" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:top;background:#172554" onerror="this.style.display=\\'none\\'"/>':'') +
       '<div><div style="font-weight:800;color:#fff;font-size:.88rem;font-family:Playfair Display,serif">'+name+
-      (first.form_badge?'<span title="Display-only last-5 form versus season average" style="margin-left:6px;color:'+(first.form_badge==='HOT'?'#fb923c':'#60a5fa')+';font-size:.62rem;font-weight:900">'+first.form_badge+'</span>':'')+'</div>' +
+      (first.form_badge?'<span style="margin-left:6px;color:'+(first.form_badge==='HOT'?'#fb923c':'#60a5fa')+';font-size:.62rem;font-weight:900">'+first.form_badge+'</span>':'')+'</div>' +
       '<div style="font-size:.7rem;color:#888;margin-top:3px">' +
         '<span style="background:'+sb+';color:'+sc+';padding:1px 5px;border-radius:3px;font-weight:700;margin-right:4px">'+side+'</span>' +
         'vs '+opp+' &middot; '+cnt+' props</div></div>' +
@@ -8868,7 +8868,7 @@ function openPropsPlayer(idx){
     var dkU=p.dk_under_odds||(sig.dk_under_odds||'');
     var ba=[];
     var form=p.form_badge||sig.form_badge||'';
-    if(form) ba.push('<span title="Display-only last-5 form versus season average" style="background:'+(form==='HOT'?'rgba(249,115,22,.15)':'rgba(96,165,250,.15)')+';color:'+(form==='HOT'?'#fb923c':'#60a5fa')+';padding:1px 5px;border-radius:3px;font-size:.6rem;font-weight:800">'+form+'</span>');
+    if(form) ba.push('<span style="background:'+(form==='HOT'?'rgba(249,115,22,.15)':'rgba(96,165,250,.15)')+';color:'+(form==='HOT'?'#fb923c':'#60a5fa')+';padding:1px 5px;border-radius:3px;font-size:.6rem;font-weight:800">'+form+'</span>');
     if(sig.has_consistency) ba.push('<span style="background:rgba(245,158,11,.15);color:#fbbf24;padding:1px 5px;border-radius:3px;font-size:.6rem;font-weight:700">PAT '+sig.pct+'%</span>');
     if(sig.line_rec) ba.push('<span style="background:rgba(74,222,128,.12);color:#4ade80;padding:1px 5px;border-radius:3px;font-size:.6rem;font-weight:700">LINE '+sig.line_rec+'</span>');
     if(sig.streak_rec) ba.push('<span style="background:rgba(249,115,22,.12);color:#fb923c;padding:1px 5px;border-radius:3px;font-size:.6rem;font-weight:700">STREAK '+sig.streak_n+'</span>');
@@ -10744,98 +10744,23 @@ NBA_TIPS_HTML = r"""
 'use strict';
 if(!window.matchMedia||!window.matchMedia("(hover: hover)").matches)return;
 var SRT=" Each saved list has its own record.";
-var F={
-_nbaNavToggle:"Opens the menu with every special board, tool and record.",
-openRoi30:"Ranks your 30 best categories from your saved, graded records, by ROI or Win %. Choose betting method, ticket size, month and weekday.",
-openSlateSplits:"Splits each category by busy nights and quiet nights, to show where it has done better.",
-openT3Roi:"Today's tickets from the 3 categories with the best ROI for each size, singles to 5 legs, based on your graded records.",
-openT3Win:"Same as Top 3 ROI, but picks the categories that have won most often. Only categories with a positive ROI qualify.",
-openOnly1:"Only the single best category by Win % for today's weekday, for each size 1 to 5 legs. It needs 3+ tickets on that weekday and at least 10% ROI.",
-openBankProtocol:"Tonight's bets from categories and ticket sizes that made money in both halves of the season, with stakes set from your bankroll.",
-openNewBankTest:"Test betting plan using top positive-ROI categories. How many tickets it gives depends on the weekday and number of games.",
-openDowBank:"Uses the Top 3 categories by Win % for today's weekday, for each size 1 to 5 legs, with stakes from your bank.",
-openDowSingles:"Singles only: the Top 5 categories by Win % for today's weekday, one bet each.",
-openTopPicksParlays:"Takes 5 singles from the best Win % categories for today's weekday, then builds parlays only from those 5: two 2-legs, one 3, one 4 and one 5-leg.",
-openDailyMasterPlan:"A fixed list of chosen categories turned into set 2, 3 and 4-leg tickets, with its own track record.",
-openSportsbookGaps:"Compares Canadian sportsbooks to find a better line for the same player. A lower Over or higher Under is the advantage.",
-openConsensus:"Plays that are in the Top 10 of 4 or more categories at once, priced from -700 to -201.",
-openNbaGamePredictor:"Predicts each game's winner, spread and total from scoring, recent form, rest, head-to-head, injuries and referees.",
-openNbaGameSim:"Plays each game 10,000 times to estimate the winner, spread and total, then compares that with ESPN's posted lines.",
-openNbaHotColdBoard:"Players who have beaten (Hot) or missed (Cold) today's line in at least 4 of their last 5 games this season.",
-openNbaFunnelBoard:"Matchup plays: Overs against the 10 softest defenses and Unders against the 10 toughest, in points, rebounds, assists and threes.",
-openNbaLocksBoard:"Plays with a True Prob of 80% or higher. True Prob mixes the season hit rate with the hit rate against this opponent.",
-openNbaMyBets:"Your own logged bets, with results and profit.",
-openNbaHotColdRecord:"Graded results of the saved Hot and Cold plays.",
-openNbaFunnelRecord:"Graded results of the saved Funnel plays.",
-openNbaLocksRecord:"Graded results of the saved 80-100% Locks.",
-openNbaOverflowRecord:"Graded results for plays ranked 11th and lower, kept apart from the Top 10.",
-openNbaLivePlaysRecord:"Graded results of saved in-game Live Plays.",
-openNbaDowReport:"Win %, profit and ROI for every category by day of the week.",
-openNbaCoachTrack:"Graded results of every saved Edge Coach list, by category.",
-openNbaGpRecord:"How the Game Predictor's winner, spread and total calls have done.",
-openNbaSimRecord:"How the 10K Simulator's winner, spread and total calls have done.",
-getPicks:"Loads the picks already saved for the chosen date. It does not rebuild them.",
-runPicks:"Builds the picks for the chosen date from current stats and sportsbook lines.",
-askNbaLivePlays:"Checks live box scores and in-game odds for plays right now.",
-showNbaPerfectParlayBuilder:"Builds a parlay from your chosen categories, number of legs and side.",
-nbaCoachSearch:"Answers the question typed in the box with the matching Edge Coach list.",
-buildParlay:"Builds the strongest parlay from the categories and settings you chose.",
-generateParlay:"Makes a different parlay from the same settings.",
-getNbaBetsResults:"Grades your logged bets from the final box scores.",
-nbaGpLoad:"Loads the game predictions for today's games.",
-nbaSimRun:"Runs 10,000 simulations of each of today's games.",
-loadNbaTrackRecord:"Reloads this record with the latest results.",
-loadNbaCoachTrackRecord:"Grades finished games and reloads the Coach record.",
-loadNbaDowReport:"Reloads the weekday report.",
-_nbaDowCsv:"Downloads this weekday report as a spreadsheet file.",
-nbaHistLoad:"Loads the saved replay results for the chosen month. Replays are research only.",
-nbaHistRun:"Rebuilds past games for the chosen month as research. It does not change the official record.",
-t3GetResults:"Grades finished saved tickets. It does not rebuild picks.",
-eaGetResults:"Grades finished saved plays. It does not rebuild picks.",
-bpGetResults:"Grades finished saved tickets. It does not rebuild picks.",
-dwGetResults:"Grades finished saved tickets. It does not rebuild picks.",
-dsGetResults:"Grades finished saved tickets. It does not rebuild picks.",
-tppGetResults:"Grades finished saved tickets. It does not rebuild picks.",
-nbtpGetResults:"Grades finished saved tickets. It does not rebuild picks.",
-dmpGetResults:"Grades finished saved tickets. It does not rebuild picks.",
-slgGetResults:"Grades finished games on this record tab. It does not rebuild picks.",
-r30Load:"Refreshes the rankings, or grades finished games first with Get Results.",
-bpRefresh:"Reloads this screen.",dwRefresh:"Reloads this screen.",dsRefresh:"Reloads this screen.",nbtpRefresh:"Reloads this screen.",dmpRefresh:"Reloads this screen.",slgRefresh:"Reloads this screen.",cpLoad:"Reloads this screen.",
-_nbaOvClose:"Closes this window.",closeT3Roi:"Closes this window.",closeEA:"Closes this window.",closeBankProtocol:"Closes this window.",closeRoi30:"Closes this window.",closeRoiCat:"Closes this window.",closeConsensus:"Closes this window.",closeCpWhy:"Closes this window.",closeDowBank:"Closes this window.",closeDowSingles:"Closes this window.",closeTopPicksParlays:"Closes this window.",closeNewBankTest:"Closes this window.",closeDailyMasterPlan:"Closes this window.",closeSportsbookGaps:"Closes this window."
-};
-var METHOD={top:"Top Picks: uses each category's highest ranked plays, starting with #1.",top2:"Skips the #1 play and starts with #2.",mix:"For each category, uses whichever has done better: starting at #1 or at #2.",full:"Bets each category's whole Top 10 in fixed groups, not just the top plays.",win:"Top Picks: the categories that win most often, using plays from #1.",win2:"The win % version, starting with the #2 play.",winmix:"The win % version, using whichever start (#1 or #2) has done better.",winfull:"Win % version that bets each category's whole Top 10 in fixed groups.",only1:"The single best Win % category per ticket size, using plays from #1.",only1_2:"The single best Win % category per ticket size, starting at #2."};
-var DMP={"1":"Tickets built from plays #1 to #4 of the chosen categories.","2":"Tickets built from plays #2 to #5 of the chosen categories."};
-var TAB={today:"Today's plays or tickets for this tool.",record:"Past saved plays or tickets with graded results. These are not today's picks.",gaps:"Today's biggest differences in line between sportsbooks, one play per row.",gaprec:"Graded results of the daily Biggest Line Gaps list, one bet per play."};
+var F={"_nbaNavToggle": "Opens the menu of boards, tools and records.", "openRoi30": "See how the categories rank by results. Use the buttons inside to change the view.", "openSlateSplits": "Compare how categories have done on busy nights and quiet nights.", "openT3Roi": "Today's tickets ranked for return, from singles to 5 legs.", "openT3Win": "Today's tickets ranked for winning most often, from singles to 5 legs.", "openOnly1": "Today's tickets from the single top category, from 1 to 5 legs.", "openBankProtocol": "Tonight's suggested bets and stakes based on your bankroll.", "openNewBankTest": "A test betting plan with its own tickets and record.", "openDowBank": "Today's weekday tickets with stakes from your bank.", "openDowSingles": "Today's weekday single bets.", "openTopPicksParlays": "Today's single bets and the parlays built from them.", "openDailyMasterPlan": "Today's set 2, 3 and 4-leg tickets, with their own record.", "openSportsbookGaps": "Find which sportsbook has the better line for a player.", "openConsensus": "Plays that show up across several categories.", "openNbaGamePredictor": "See the predicted winner, spread and total for each game.", "openNbaGameSim": "See simulated winner, spread and total results for each game.", "openNbaHotColdBoard": "Players on hot and cold runs.", "openNbaFunnelBoard": "Plays based on tonight's matchups.", "openNbaLocksBoard": "The app's 80-100% Locks plays.", "openNbaMyBets": "Your own logged bets, with results and profit.", "openNbaHotColdRecord": "Results of past Hot and Cold plays.", "openNbaFunnelRecord": "Results of past Funnel plays.", "openNbaLocksRecord": "Results of past 80-100% Locks.", "openNbaOverflowRecord": "Results of past Overflow plays.", "openNbaLivePlaysRecord": "Results of past Live Plays.", "openNbaDowReport": "Results for every category by day of the week.", "openNbaCoachTrack": "Results of past Edge Coach lists.", "openNbaGpRecord": "Results of past Game Predictor calls.", "openNbaSimRecord": "Results of past Simulator calls.", "getPicks": "Shows the saved picks for the chosen date.", "runPicks": "Builds new picks for the chosen date.", "askNbaLivePlays": "Looks for plays in games happening now.", "showNbaPerfectParlayBuilder": "Build a parlay: choose categories, number of legs and side.", "nbaCoachSearch": "Answers the question typed in the box.", "buildParlay": "Builds a parlay from your choices.", "generateParlay": "Makes another parlay from the same choices.", "getNbaBetsResults": "Updates the results of your logged bets.", "nbaGpLoad": "Loads predictions for today's games.", "nbaSimRun": "Runs the simulations for today's games.", "loadNbaTrackRecord": "Refreshes this record.", "loadNbaCoachTrackRecord": "Updates the results and refreshes this record.", "loadNbaDowReport": "Refreshes the weekday report.", "_nbaDowCsv": "Downloads this report as a spreadsheet file.", "nbaHistLoad": "Shows past replay results for the chosen month.", "nbaHistRun": "Replays past games for the chosen month. The official record does not change.", "r30Load": "Refreshes this screen or updates its results.", "t3GetResults": "Updates results for finished games. Picks stay the same.", "eaGetResults": "Updates results for finished games. Picks stay the same.", "bpGetResults": "Updates results for finished games. Picks stay the same.", "dwGetResults": "Updates results for finished games. Picks stay the same.", "dsGetResults": "Updates results for finished games. Picks stay the same.", "tppGetResults": "Updates results for finished games. Picks stay the same.", "nbtpGetResults": "Updates results for finished games. Picks stay the same.", "dmpGetResults": "Updates results for finished games. Picks stay the same.", "slgGetResults": "Updates results for finished games. Picks stay the same.", "bpRefresh": "Reloads this screen.", "dwRefresh": "Reloads this screen.", "dsRefresh": "Reloads this screen.", "nbtpRefresh": "Reloads this screen.", "dmpRefresh": "Reloads this screen.", "slgRefresh": "Reloads this screen.", "cpLoad": "Reloads this screen.", "_nbaOvClose": "Closes this window.", "closeT3Roi": "Closes this window.", "closeEA": "Closes this window.", "closeBankProtocol": "Closes this window.", "closeRoi30": "Closes this window.", "closeRoiCat": "Closes this window.", "closeConsensus": "Closes this window.", "closeCpWhy": "Closes this window.", "closeDowBank": "Closes this window.", "closeDowSingles": "Closes this window.", "closeTopPicksParlays": "Closes this window.", "closeNewBankTest": "Closes this window.", "closeDailyMasterPlan": "Closes this window.", "closeSportsbookGaps": "Closes this window."};
+var METHOD={"top": "Shows tickets using the Top Picks method.", "top2": "Shows tickets using the second Top Picks method.", "mix": "Shows tickets using the mixed method.", "full": "Shows tickets using the full list method.", "win": "Shows tickets focused on winning more often.", "win2": "Shows the second win-focused set of tickets.", "winmix": "Shows the mixed win-focused set of tickets.", "winfull": "Shows the full list win-focused set of tickets.", "only1": "Shows tickets from the single top category.", "only1_2": "Shows the second set from the single top category."};
+var DMP={"1": "Shows the first set of tickets.", "2": "Shows the second set of tickets."};
+var TAB={"today": "Today's plays or tickets for this tool.", "record": "Past plays or tickets and their results. These are not today's picks.", "gaps": "Today's biggest line differences between sportsbooks.", "gaprec": "Results of past Biggest Line Gaps plays."};
 var LANE={everything:"Every saved NBA record combined.",all:"Main picks and Overflow together.",main:"Main Top 10 picks only.",overflow:"Plays ranked 11th and lower only.",hotcold:"Hot and Cold plays only.",funnel:"Funnel plays only.",streak:"All Streaks plays only.",mpa:"MPA Specials only.",locks:"80-100% Locks only.",coach:"Edge Coach lists only.",gp:"Game Predictor calls only.",sim:"Simulator calls only."};
 var STAT={PTS:"points",REB:"rebounds",AST:"assists",FG3M:"3-pointers",PRA:"points + rebounds + assists",PTS_REB:"points + rebounds",PTS_AST:"points + assists",REB_AST:"rebounds + assists",BLK:"blocks",STL:"steals",DD:"double-doubles"};
-var FORM={hot:"Overs on players who cleared today's line in at least 4 of their last 5 games and average above it.",double_hot:"Hot players who have also cleared this line in 70%+ of at least 3 games against this opponent.",cold:"Unders on players who stayed under today's line in at least 4 of their last 5 games and average below it.",double_cold:"Cold players who have also gone under this line in 70%+ of at least 3 games against this opponent."};
-var P={"positive edge":"Plays where the app's True Prob is higher than the sportsbook price implies. Ranked by the size of that gap.",
-safest:"Sides that hit the book line 80%+ against this opponent at this venue, moved to a safer line. No price shorter than -700.",
-alternate_minus:"Safer alternate lines at minus odds, ranked by the highest app probability.",
-alternate_plus:"Alternate lines at plus money, ranked by how far the app's probability beats the price.",
-starter_out:"Backups who step in when a regular starter is Out or Doubtful today. Ranked by True Prob.",
-season_consistency:"Overs cleared in 70%+ of this season's games (10 games minimum), priced -200 or better. One per player.",
-star_players:"The 30 top scorers, each with his best play by True Prob.",
-blowout:"For games likely to be lopsided: backups who play more (Overs) and starters who play less (Unders).",
-b2b_under:"Unders on players whose team is playing a second night in a row.",
-rest_over:"Overs on players with extra rest.",
-shootout_over:"Overs in high-scoring matchups, using how the player does in high-total games (230+).",
-grinder_under:"Unders in slow matchups, using how the player does in low-total games (218 or less).",
-double_double:"Players with a strong double-double rate, both home/away recently and against this team.",
-usage_spike:"Healthy teammates whose numbers rise when a starter is out.",
-threes_05:"Players with a 0.5 three-pointer line, ranked by True Prob.",
-turnovers:"Turnover lines ranked by True Prob.",
-true_prob:"Favorites priced -300 to -700 where True Prob beats the price, both season and matchup agree, and the defense does not work against it.",
-true_prob_value:"Same test as True Prob Favorites, for prices from -200 to +200."};
+var FORM={"hot": "Overs on players who are running hot.", "double_hot": "Hot players with an extra matchup check.", "cold": "Unders on players who are running cold.", "double_cold": "Cold players with an extra matchup check."};
+var P={"positive edge": "Plays the app rates as good value.", "safest": "Plays moved to a safer line.", "alternate_minus": "Alternate lines at minus odds.", "alternate_plus": "Alternate lines at plus odds.", "starter_out": "Plays for backups when a starter is out.", "season_consistency": "Overs on steady, consistent players.", "star_players": "Plays for the league's top scorers.", "blowout": "Plays for games that may be lopsided.", "b2b_under": "Unders for teams playing a second night in a row.", "rest_over": "Overs for players with extra rest.", "shootout_over": "Overs for games expected to be high scoring.", "grinder_under": "Unders for games expected to be low scoring.", "double_double": "Double-double plays.", "usage_spike": "Plays for teammates who may get a bigger role tonight.", "threes_05": "Plays on the 0.5 three-pointer line.", "turnovers": "Turnover plays.", "true_prob": "The app's True Prob favorite plays.", "true_prob_value": "The app's True Prob value plays."};
 var MK={"points":"points","pra":"points + rebounds + assists","rebounds":"rebounds","pts+reb":"points + rebounds","assists":"assists","pts+ast":"points + assists","3-pointers":"3-pointers","reb+ast":"rebounds + assists","blocks":"blocks","steals":"steals"};
-var TOOL={fade:"Unders where the app disagrees with a popular Over: the Under has a positive edge and a price of -105 or better.",stacks:"2-leg parlays with two teammates: a playmaker Over plus a scorer Over.",rest_alt:"Unders for tired teams (second night in a row, or at Denver or Utah), and Overs against a tired opponent."};
+var TOOL={"fade": "Unders that go against popular Overs.", "stacks": "2-leg parlays using two teammates.", "rest_alt": "Plays based on rest and altitude."};
 function side(s){return s==="OVER"?" Overs only.":s==="UNDER"?" Unders only.":"";}
 function preset(v){
   var x=v.split("|");
-  if(FORM[x[0]])return FORM[x[0]]+(x[1]?" Market: "+STAT[x[1]]+".":" All markets.")+" Top 10.";
+  if(FORM[x[0]])return FORM[x[0]]+(x[1]?" Market: "+STAT[x[1]]+".":" All markets.");
   var s="",m=v.match(/^(.*?)[ _](over|under)$/i),k=v;
   if(m){k=m[1];s=m[2].toUpperCase();}
-  if(MK[k])return "Top 10 "+MK[k]+" "+(s==="UNDER"?"Unders":"Overs")+" where the app's True Prob beats the sportsbook price.";
+  if(MK[k])return "The app's "+MK[k]+" "+(s==="UNDER"?"Unders.":"Overs.");
   if(P[v])return P[v];
   if(P[k])return P[k]+side(s);
   return "";
@@ -10843,11 +10768,11 @@ function preset(v){
 function explain(el){
   var o=(el.getAttribute("onclick")||""),t=(el.textContent||"").replace(/\s+/g," ").trim(),m,a;
   if(el.classList.contains("nba-sortable"))return "Sorts this table from highest to lowest.";
-  if(el.hasAttribute("data-r30-sort"))return el.getAttribute("data-r30-sort")==="win"?"Ranks the categories by how often they win.":"Ranks the categories by profit per dollar.";
+  if(el.hasAttribute("data-r30-sort"))return el.getAttribute("data-r30-sort")==="win"?"Sorts the categories by win %.":"Sorts the categories by ROI.";
   if((m=o.match(/_nba(Hc|Fn|Lk)Set\('(\w+)','(\w+)'\)/))){
     var k=m[2],v=m[3];
     if(k==="form")return FORM[v]||"";
-    if(k==="board")return {position:"Matchups by the player's position: soft or tough defenses against guards, forwards or centers.",team:"Matchups by the whole team defense.",dvp:"A table ranking how much every defense allows."}[v]||"";
+    if(k==="board")return {position:"Matchups by player position.",team:"Matchups by team.",dvp:"A table of team defense rankings."}[v]||"";
     if(v==="ALL")return "Shows everything in this group.";
     if(STAT[v])return "Shows only "+STAT[v]+".";
     if(v==="OVER"||v==="UNDER")return "Shows only "+(v==="OVER"?"Overs.":"Unders.");
@@ -10859,23 +10784,23 @@ function explain(el){
   o=o.replace("_nbaNavGo(function(){","").replace(/^_nbaNavGo\((\w+)\)$/,"$1()").replace(/_nbaOvClose\(\);(?=open)/,"");
   if((m=o.match(/nbaCoachPreset\('([^']+)'\)/)))return preset(m[1]);
   if((m=o.match(/openEdgeAngle\('(\w+)'/)))return TOOL[m[1]]||"";
-  if((m=o.match(/_ncxTab\('(\w+)'\)/)))return {top:"General Edge Coach lists: best edge, safest, alternates and starter-out backups.",specials:"Situation lists: live, stars, blowouts, rest, pace, stacks and more.",props:"Pick a market and Overs or Unders.",tp:"Plays where True Prob beats the sportsbook price.",form:"Players on hot or cold streaks."}[m[1]]||"";
-  if((m=o.match(/_nbaBoardOpen\('(\w+)'\)/)))return {nbaStreaksPanel:"Players who have gone the same side of today's line 3 or more straight games against this opponent.",nbaMpaPanel:"Players with an every-other-game pattern: big games alternating with quiet ones.",nbaAllPicksPanel:"Every pick, grouped by game."}[m[1]]||"";
-  if((m=o.match(/openNbaSignalsRecord\('(\w+)'\)/)))return m[1]==="mpa"?"Graded results of the saved MPA Specials.":"Graded results of the saved All Streaks plays.";
-  if((m=o.match(/_nbaOvOpen\('([\w-]+)'\)/)))return {"nba-track-section":"Graded results of the main Top 10 picks.","nba-historical-track":"Research replays of past games, kept out of official results.",parlayCard:"Builds parlays automatically from the categories you choose.","nba-mybets-card":F.openNbaMyBets}[m[1]]||"";
+  if((m=o.match(/_ncxTab\('(\w+)'\)/)))return {top:"The main Edge Coach lists.",specials:"Special lists for tonight's situations.",props:"Pick a market, then Overs or Unders.",tp:"The True Prob lists.",form:"Players on hot or cold runs."}[m[1]]||"";
+  if((m=o.match(/_nbaBoardOpen\('(\w+)'\)/)))return {nbaStreaksPanel:"Players on streaks.",nbaMpaPanel:"The app's MPA Special plays.",nbaAllPicksPanel:"Every pick, grouped by game."}[m[1]]||"";
+  if((m=o.match(/openNbaSignalsRecord\('(\w+)'\)/)))return m[1]==="mpa"?"Results of past MPA Specials.":"Results of past All Streaks plays.";
+  if((m=o.match(/_nbaOvOpen\('([\w-]+)'\)/)))return {"nba-track-section":"Results of past Top 10 picks.","nba-historical-track":"Replays of past games, separate from the official record.",parlayCard:"Builds parlays from the categories you choose.","nba-mybets-card":F.openNbaMyBets}[m[1]]||"";
   if((m=o.match(/(t3Mode|bpMode|dwMode|dsMode|tppMode|nbtpMode|r30Method)\('(\w+)'\)/)))return METHOD[m[2]]+(m[1]==="r30Method"?"":SRT);
   if((m=o.match(/dmpSetMode\('(\d)'\)/)))return DMP[m[1]];
   if((m=o.match(/(t3Show|eaTab|bpTab|cpTab|dwTab|dsTab|tppShow|nbtpTab|dmpSetTab|slgTab)\('(\w+)'\)/))){
-    if(m[1]==="slgTab")return m[2]==="today"?"Today's Line Gap tickets: the Top 3 categories for each size, priced at the book with the best lines. These are today's picks.":TAB[m[2]];
+    if(m[1]==="slgTab")return m[2]==="today"?"Today's Line Gap tickets. These are today's picks.":TAB[m[2]];
     return TAB[m[2]]||"";
   }
-  if((m=o.match(/slgScope\('(\w+)'\)/)))return m[1]==="dow"?"Chooses categories using only past results from today's weekday.":"Chooses categories using every saved day.";
-  if((m=o.match(/slgSort\('(\w+)'\)/)))return m[1]==="roi"?"Chooses the categories that paid the most per dollar. These can lose more often.":"Chooses the categories that have won most often.";
+  if((m=o.match(/slgScope\('(\w+)'\)/)))return m[1]==="dow"?"Shows the view for today's weekday.":"Shows the all-time view.";
+  if((m=o.match(/slgSort\('(\w+)'\)/)))return m[1]==="roi"?"Ranks by ROI.":"Ranks by win %.";
   if((m=o.match(/slgSize\((\d)\)/)))return m[1]==="0"?"Shows every ticket size.":"Shows only "+(m[1]==="1"?"singles.":m[1]+"-leg tickets.");
-  if((m=o.match(/r30View\('(\w+)'\)/)))return {rank:"Your best categories ranked across all nights.",splits:"Compares busy nights with quiet nights.",books:"The same plays priced at one Canadian sportsbook of your choice."}[m[1]]||"";
+  if((m=o.match(/r30View\('(\w+)'\)/)))return {rank:"Categories ranked across all nights.",splits:"Compares busy nights with quiet nights.",books:"See the plays at one sportsbook of your choice."}[m[1]]||"";
   if((m=o.match(/r30Size\((\d)\)/)))return m[1]==="1"?"Shows how categories do bet one play at a time.":"Shows how categories do as "+m[1]+"-leg parlays.";
-  if((m=o.match(/cpMode\('(\w+)'\)/)))return m[1]==="singles"?"Each Consensus play as a single bet.":"Pairs today's Consensus plays into 2-leg parlays.";
-  if((m=o.match(/filterStat\('(\w+)'\)/)))return m[1]==="ALL"?"Top picks from all markets. Blocks and steals are only on their own tabs.":"Shows only "+STAT[m[1]]+" picks.";
+  if((m=o.match(/cpMode\('(\w+)'\)/)))return m[1]==="singles"?"Shows single bets.":"Shows 2-leg parlays.";
+  if((m=o.match(/filterStat\('(\w+)'\)/)))return m[1]==="ALL"?"Top picks across markets. Blocks and steals have their own tabs.":"Shows only "+STAT[m[1]]+" picks.";
   if((m=o.match(/filterAll\('(\w+)'\)/)))return m[1]==="ALL"?"Shows every market in the list below.":"Shows only "+STAT[m[1]]+" in the list below.";
   if((m=o.match(/filterTopSide\('(\w+)'\)/)))return m[1]==="ALL"?"Shows both Overs and Unders.":"Shows the Top 10 "+(m[1]==="OVER"?"Overs":"Unders")+" for this market.";
   if((m=o.match(/toggleSide\('(\w+)'\)/)))return "Shows only "+(m[1]==="OVER"?"Overs":"Unders")+". Click again for both.";
