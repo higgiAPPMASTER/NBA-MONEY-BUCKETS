@@ -19462,23 +19462,38 @@ MAIN_HTML = MAIN_HTML.replace("</body>", _EA_UI + "</body>", 1)
 
 # Edge Coach black and orange colours. Delete this block to get the original colours back.
 NBA_COACH_ORANGE_CSS = """<style>
-#nba-coach{background:#151010!important;border:2px solid #f47b20!important;overflow:hidden}
-#nba-coach .ncx-head{background:radial-gradient(rgba(0,0,0,.22) 1.3px,transparent 1.6px) 0 0/8px 8px,radial-gradient(circle at 108% 50%,transparent 0 150px,#1a0c02 151px 156px,transparent 157px),linear-gradient(135deg,#f58a33,#c4560e)!important;margin:-20px -22px 16px!important;padding:20px 22px!important;border-bottom:4px solid #f47b20}
+#nba-coach{background:#201c16!important;border:2px solid #f59e0b!important;overflow:hidden}
+#nba-coach .ncx-head{background:radial-gradient(rgba(0,0,0,.22) 1.3px,transparent 1.6px) 0 0/8px 8px,radial-gradient(circle at 108% 50%,transparent 0 150px,#1a0c02 151px 156px,transparent 157px),linear-gradient(135deg,#f58a33,#c4560e)!important;margin:-20px -22px 16px!important;padding:20px 22px!important;border-bottom:4px solid #f59e0b}
 #nba-coach .ncx-title,#nba-coach .ncx-sub{color:#ffffff!important;text-shadow:0 2px 6px rgba(0,0,0,.45)}#nba-coach .ncx-kicker{color:#1a0c02!important}
-#nba-coach .ncx-badge,#nba-coach .ncx-noinv,#nba-coach .ncx-trk{background:#111111!important;color:#ffffff!important;border:1px solid #f47b20!important}
-#nba-coach .ncx-parlay,#nba-coach .nba-coach-send{background:#f47b20!important;color:#111111!important;border:1px solid #f47b20!important;box-shadow:none!important}
-#nba-coach .ncx-tabs{background:#1d1512!important;border-color:#6b3a1c!important}
-#nba-coach .ncx-tab{color:#ffffff!important}#nba-coach .ncx-tab.active,#nba-coach .ncx-tab.active span{background:#f47b20!important;color:#111111!important;box-shadow:none!important}
+#nba-coach .ncx-badge,#nba-coach .ncx-noinv,#nba-coach .ncx-trk{background:#111111!important;color:#ffffff!important;border:1px solid #f59e0b!important}
+#nba-coach .ncx-parlay,#nba-coach .nba-coach-send{background:#f59e0b!important;color:#111111!important;border:1px solid #f59e0b!important;box-shadow:none!important}
+#nba-coach .ncx-tabs{background:#17140f!important;border-color:rgba(245,158,11,.45)!important}
+#nba-coach .ncx-tab{color:#ffffff!important}#nba-coach .ncx-tab.active,#nba-coach .ncx-tab.active span{background:#f59e0b!important;color:#111111!important;box-shadow:none!important}
 #nba-coach .ncx-tab.active span{background:#111111!important;color:#ffffff!important}
-#nba-coach .ncx-prow,#nba-coach .ncx-mk,#nba-coach .ncx .nba-coach-preset.ncx-preset,#nba-coach .nba-coach-question,#nba-coach #nbaCoachResults>div[data-mpa-stat]{background:#241a16!important;border-color:#6b3a1c!important}
-#nba-coach #nbaCoachResults>div[data-mpa-stat]{border-left-color:#f47b20!important}
-#nba-coach .ncx-prow:before{background:#f47b20!important}
-#nba-coach .ncx-pbtn,#nba-coach .ncx-mk-b .nba-coach-preset,#nba-coach .nba-coach-input,#nba-coach .nba-coach-table th,#nba-coach .nba-coach-table td{background:#151010!important;border-color:#a85a25!important;color:#ffffff}
+#nba-coach .ncx-prow,#nba-coach .ncx-mk,#nba-coach .ncx .nba-coach-preset.ncx-preset,#nba-coach .nba-coach-question,#nba-coach #nbaCoachResults>div[data-mpa-stat]{background:#2c261d!important;border-color:rgba(245,158,11,.45)!important}
+#nba-coach #nbaCoachResults>div[data-mpa-stat]{border-left-color:#f59e0b!important}
+#nba-coach .ncx-prow:before{background:#f59e0b!important}
+#nba-coach .ncx-pbtn,#nba-coach .ncx-mk-b .nba-coach-preset,#nba-coach .nba-coach-input,#nba-coach .nba-coach-table th,#nba-coach .nba-coach-table td{background:#201c16!important;border-color:rgba(245,158,11,.45)!important;color:#ffffff}
 #nba-coach .ncx-pbtn.ov{color:#86efac}#nba-coach .ncx-pbtn.un{color:#fca5a5}
-#nba-coach .ncx-pbtn:hover,#nba-coach .ncx-pbtn.is-on,#nba-coach .nba-coach-preset.is-on{background:#f47b20!important;color:#111111!important;border-color:#f47b20!important}
-#nba-coach .nba-coach-row.ncx-ask{background:#1d1512!important;border-color:#6b3a1c!important}
-#nba-coach .nba-coach-input:focus,#nba-coach .ncx-ask:focus-within{border-color:#f47b20!important;box-shadow:none!important}
-#nba-coach .nba-coach-answer{border-top-color:rgba(244,123,32,.45)!important}
+#nba-coach .ncx-pbtn:hover,#nba-coach .ncx-pbtn.is-on,#nba-coach .nba-coach-preset.is-on{background:#f59e0b!important;color:#111111!important;border-color:#f59e0b!important}
+#nba-coach .nba-coach-row.ncx-ask{background:#17140f!important;border-color:rgba(245,158,11,.45)!important}
+#nba-coach .nba-coach-input:focus,#nba-coach .ncx-ask:focus-within{border-color:#f59e0b!important;box-shadow:none!important}
+#nba-coach .nba-coach-answer{border-top-color:rgba(245,158,11,.45)!important}
+
+/* sport colour on the top banner only; dark body and gold on all sports */
+#nba-coach#nba-coach#nba-coach{background:#201c16!important;border:2px solid #d99a2b!important;padding:20px!important}
+#nba-coach#nba-coach#nba-coach .ncx-head{background:radial-gradient(rgba(0,0,0,.2) 1.3px,transparent 1.6px) 0 0/8px 8px,linear-gradient(135deg,#f07f2a,#b8520d)!important;margin:-20px -20px 16px!important;padding:20px!important;border-bottom:3px solid #f59e0b!important;border-radius:14px 14px 0 0}
+#nba-coach#nba-coach#nba-coach .ncx-prow,#nba-coach#nba-coach#nba-coach .ncx-bar,#nba-coach#nba-coach#nba-coach .frank-filter,#nba-coach#nba-coach#nba-coach .frank-ai-row,#nba-coach#nba-coach#nba-coach .nba-coach-row.ncx-ask,#nba-coach#nba-coach#nba-coach .ncx-ask{background:#2c261d!important;border-color:rgba(245,158,11,.45)!important}
+#nba-coach#nba-coach#nba-coach .ncx-pbtn,#nba-coach#nba-coach#nba-coach .ncx-tabs,#nba-coach#nba-coach#nba-coach .frank-tabs,#nba-coach#nba-coach#nba-coach .ncx-seg,#nba-coach#nba-coach#nba-coach .ncx-pop>summary,#nba-coach#nba-coach#nba-coach .frank-f,#nba-coach#nba-coach#nba-coach .ncx-side-btn,#nba-coach#nba-coach#nba-coach .frank-ai-side-btn,#nba-coach#nba-coach#nba-coach .frank-ai-input,#nba-coach#nba-coach#nba-coach .nba-coach-input,#nba-coach#nba-coach#nba-coach #nflCoachInput{background:#17140f!important;border-color:rgba(245,158,11,.45)!important}
+#nba-coach#nba-coach#nba-coach .ncx-prow:before{background:#f59e0b!important}
+#nba-coach#nba-coach#nba-coach .ncx-pbtn.ov{color:#86efac!important}#nba-coach#nba-coach#nba-coach .ncx-pbtn.un{color:#fca5a5!important}
+#nba-coach#nba-coach#nba-coach .ncx-tab,#nba-coach#nba-coach#nba-coach .frank-tab{background:transparent!important;color:#ffffff!important;border-color:transparent!important}
+#nba-coach#nba-coach#nba-coach .ncx-tab.active,#nba-coach#nba-coach#nba-coach .frank-tab.on,#nba-coach#nba-coach#nba-coach .frank-ai-side-btn.active{background:#f59e0b!important;color:#111111!important}
+#nba-coach#nba-coach#nba-coach .ncx-tab.active *{color:#111111!important;background:transparent!important}
+#nba-coach#nba-coach#nba-coach #frankSideOver.active{background:#15803d!important;color:#ffffff!important}#nba-coach#nba-coach#nba-coach #frankSideUnder.active{background:#b91c1c!important;color:#ffffff!important}
+#nba-coach#nba-coach#nba-coach .ncx-gen,#nba-coach#nba-coach#nba-coach .ncx-parlay,#nba-coach#nba-coach#nba-coach .nfl-coach-send,#nba-coach#nba-coach#nba-coach .nba-coach-send,#nba-coach#nba-coach#nba-coach .frank-ai-send,#nba-coach#nba-coach#nba-coach #frankGeneratePicks,#nba-coach#nba-coach#nba-coach #nflCoachGenerateCategories{background:#f59e0b!important;color:#111111!important;border-color:#f59e0b!important}
+#nba-coach#nba-coach#nba-coach .ncx-kicker,#nba-coach#nba-coach#nba-coach .frank-ai-kicker,#nba-coach#nba-coach#nba-coach .ncx-title,#nba-coach#nba-coach#nba-coach .frank-ai-title,#nba-coach#nba-coach#nba-coach h2,#nba-coach#nba-coach#nba-coach .ncx-sub,#nba-coach#nba-coach#nba-coach .frank-ai-sub{color:#ffffff!important}
+#nba-coach#nba-coach#nba-coach .ncx-rec-btn,#nba-coach#nba-coach#nba-coach .ncx-trk,#nba-coach#nba-coach#nba-coach .ncx-badge,#nba-coach#nba-coach#nba-coach .ncx-noinv,#nba-coach#nba-coach#nba-coach .frank-src>summary{background:#17140f!important;border:1px solid #f59e0b!important;color:#ffffff!important}
 </style>
 """
 MAIN_HTML = (lambda h, i: h[:i] + NBA_COACH_ORANGE_CSS + h[i:])(MAIN_HTML, MAIN_HTML.rindex("</body>"))
