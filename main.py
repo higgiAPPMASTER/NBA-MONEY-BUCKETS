@@ -16624,10 +16624,10 @@ button.pbx-build{color:#121213!important}
 #nba-coach#nba-coach#nba-coach .ncx-head{background:linear-gradient(135deg,#3a3a3e,#1f1f22)!important;border-bottom-color:#d4a53a!important}
 .nba-menu-item{--c:#d4a53a!important}
 #nbaLivePlaysBtn#nbaLivePlaysBtn{background:#27272a!important;color:#ffffff!important;border:1px solid #d4a53a!important;box-shadow:none!important}
-#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.ov{color:#3dff8b!important;border:1px solid #3dff8b!important;background:rgba(61,255,139,.2)!important}
-#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.ov:hover,#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.ov.is-on,#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.ov.active{background:#16873f!important;border-color:#3dff8b!important;color:#ffffff!important}
-#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.un{color:#ff6b6b!important;border:1px solid #ff6b6b!important;background:rgba(255,107,107,.2)!important}
-#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.un:hover,#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.un.is-on,#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.un.active{background:#bd2c2c!important;border-color:#ff6b6b!important;color:#ffffff!important}
+#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.ov{color:#ffffff!important;border:1px solid rgb(212 165 58)!important;background:linear-gradient(180deg,rgb(35 135 90),rgb(23 97 63))!important;text-shadow:none!important}
+#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.ov:hover,#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.ov.is-on,#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.ov.active{filter:brightness(1.15);box-shadow:0 0 0 2px rgb(212 165 58 / .55)!important}
+#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.un{color:#ffffff!important;border:1px solid rgb(212 165 58)!important;background:linear-gradient(180deg,rgb(176 65 74),rgb(133 37 46))!important;text-shadow:none!important}
+#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.un:hover,#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.un.is-on,#nba-coach#nba-coach#nba-coach#nba-coach .ncx-pbtn.un.active{filter:brightness(1.15);box-shadow:0 0 0 2px rgb(212 165 58 / .55)!important}
 </style>"""
 
 
