@@ -19494,6 +19494,8 @@ NBA_COACH_ORANGE_CSS = """<style>
 #nba-coach#nba-coach#nba-coach .ncx-gen,#nba-coach#nba-coach#nba-coach .ncx-parlay,#nba-coach#nba-coach#nba-coach .nfl-coach-send,#nba-coach#nba-coach#nba-coach .nba-coach-send,#nba-coach#nba-coach#nba-coach .frank-ai-send,#nba-coach#nba-coach#nba-coach #frankGeneratePicks,#nba-coach#nba-coach#nba-coach #nflCoachGenerateCategories{background:#f59e0b!important;color:#111111!important;border-color:#f59e0b!important}
 #nba-coach#nba-coach#nba-coach .ncx-kicker,#nba-coach#nba-coach#nba-coach .frank-ai-kicker,#nba-coach#nba-coach#nba-coach .ncx-title,#nba-coach#nba-coach#nba-coach .frank-ai-title,#nba-coach#nba-coach#nba-coach h2,#nba-coach#nba-coach#nba-coach .ncx-sub,#nba-coach#nba-coach#nba-coach .frank-ai-sub{color:#ffffff!important}
 #nba-coach#nba-coach#nba-coach .ncx-rec-btn,#nba-coach#nba-coach#nba-coach .ncx-trk,#nba-coach#nba-coach#nba-coach .ncx-badge,#nba-coach#nba-coach#nba-coach .ncx-noinv,#nba-coach#nba-coach#nba-coach .frank-src>summary{background:#17140f!important;border:1px solid #f59e0b!important;color:#ffffff!important}
+/* tab strip has the same soft brown as the boxes under it */
+#nba-coach#nba-coach#nba-coach .ncx-tabs,#nba-coach#nba-coach#nba-coach .frank-tabs{background:#2c261d!important;border:1px solid rgba(245,158,11,.45)!important}
 </style>
 """
 MAIN_HTML = (lambda h, i: h[:i] + NBA_COACH_ORANGE_CSS + h[i:])(MAIN_HTML, MAIN_HTML.rindex("</body>"))
