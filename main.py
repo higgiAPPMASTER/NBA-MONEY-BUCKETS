@@ -9652,7 +9652,7 @@ body.pbx-lock #nba-bet-modal{z-index:10025!important}
   <div class="nba-coach-row ncx-ask">
     <span class="ncx-ask-ico">&#128172;</span>
     <input id="nbaCoachQuery" class="nba-coach-input" aria-label="Coach Edge search" placeholder="Ask the Coach, e.g. best rebounds overs tonight" onkeydown="if(event.key==='Enter')nbaCoachSearch()">
-    <button class="nba-coach-send" onclick="nbaCoachSearch()">Analyze</button>
+    <button class="nba-coach-send" onclick="nbaCoachSearch()">Ask Coach</button>
   </div>
   <details class="ncx-how"><summary>&#9432; How it works</summary><div>Requires a loaded NBA board and genuine sportsbook prices. Safest Bets takes sides that hit the book line 80%+ against today’s opponent at this venue, then moves to the genuine line on the safer side (lower Over, higher Under) that hit 100% of those games, with odds no shorter than -700. Best - Alternate Plays ranks qualifying sides by highest app probability; Coach Edge still requires positive probability edge. Best + Alternate Plays ranks positive-odds alternates by Coach Edge.</div></details>
   <div id="nbaCoachMsg" role="status" style="color:#fbbf24;font-size:.72rem;margin-top:10px"></div>
