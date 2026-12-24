@@ -19512,7 +19512,7 @@ COACH_BELOW_FOLD_JS = """<script>
     if(s.style.height!==h+'px')s.style.height=h+'px';
   }
   window.addEventListener('load',fit);window.addEventListener('resize',fit);
-  if(window.ResizeObserver)new ResizeObserver(function(){requestAnimationFrame(fit);}).observe(document.body);
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(document.body);
   fit();
 })();
 </script>
@@ -19618,6 +19618,16 @@ COACH_NO_BLUE = """<script>
 </script>
 """
 MAIN_HTML = (lambda h, i: h[:i] + COACH_NO_BLUE + h[i:])(MAIN_HTML, MAIN_HTML.rindex("</body>"))
+
+# Edge Coach stays unseen until it is in its final spot, so it never flashes in the old one
+COACH_HOLD_CSS = """<style>html:not(.coach-ready) #nba-coach{opacity:0!important;pointer-events:none!important}</style>
+<script>setTimeout(function(){document.documentElement.classList.add('coach-ready');},6000);</script>"""
+COACH_SHOW_JS = """<script>
+document.addEventListener('DOMContentLoaded',function(){document.documentElement.classList.add('coach-ready');});
+</script>
+"""
+MAIN_HTML = MAIN_HTML.replace("<head>", "<head>" + COACH_HOLD_CSS, 1)
+MAIN_HTML = (lambda h, i: h[:i] + COACH_SHOW_JS + h[i:])(MAIN_HTML, MAIN_HTML.rindex("</body>"))
 # NBA white lettering
 _NBA_WHITE_UI = r"""<style>[data-wt],[data-wt]::placeholder{color:#fff!important}</style>
 <script>
