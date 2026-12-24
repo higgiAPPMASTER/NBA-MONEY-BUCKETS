@@ -6460,7 +6460,7 @@ img{max-width:100%;height:auto}
 body{
   background:#0d0d0d;
   background-image:radial-gradient(ellipse at 50% 0%,rgba(253,184,39,.1) 0%,transparent 55%);
-  color:#f0e6c8;font-family:'Segoe UI',system-ui,sans-serif;
+  color:#ffffff;font-family:'Segoe UI',system-ui,sans-serif;
   min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;
 }
 /* ── Spinning basketball ── */
@@ -6502,17 +6502,17 @@ body{
   background:linear-gradient(135deg,#FDB827 0%,#FDB827 100%);
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
 }
-.sub{color:#374151;font-size:.75rem;margin-bottom:30px;letter-spacing:1.5px;text-transform:uppercase}
+.sub{color:#ffffff;font-size:.75rem;margin-bottom:30px;letter-spacing:1.5px;text-transform:uppercase}
 .field{position:relative;margin-bottom:13px}
 .fi{position:absolute;left:14px;top:50%;transform:translateY(-50%);opacity:.35;font-size:.9rem;pointer-events:none}
 input{
   width:100%;background:rgba(15,23,42,.8);
-  border:1px solid rgba(42,42,42,.8);color:#d1d5db;
+  border:1px solid rgba(42,42,42,.8);color:#ffffff;
   padding:13px 16px 13px 42px;border-radius:12px;
   font-size:.95rem;outline:none;transition:border-color .2s,box-shadow .2s;
 }
 input:focus{border-color:#FDB827;box-shadow:0 0 0 3px rgba(253,184,39,.12)}
-input::placeholder{color:#374151}
+input::placeholder{color:#ffffff}
 .btn-in{
   width:100%;margin-top:8px;
   background:linear-gradient(135deg,#FDB827,#FDB827);color:#0d0d0d;
@@ -6591,7 +6591,7 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7;
 .btn{padding:10px 24px;border-radius:8px;font-size:.88rem;font-weight:700;cursor:pointer;border:none;transition:all .2s;font-family:'Source Sans Pro',sans-serif}
 .btn-run{background:#f59e0b;color:#000}
 .btn-run:hover{background:#fbbf24;transform:translateY(-1px);box-shadow:0 4px 20px rgba(245,158,11,.35)}
-.btn-run:disabled{background:#2a2a2a;color:#4b5563;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-run:disabled{background:#2a2a2a;color:#ffffff;cursor:not-allowed;transform:none;box-shadow:none}
 .admin-only{display:none !important}
 body:not(.is-admin) .nba-how,body:not(.is-admin) .ncx-how,body:not(.is-admin) .ngp-how,body:not(.is-admin) .ncx-prow-info small,body:not(.is-admin) .nba-record-sub,body:not(.is-admin) .ngp-sub,body:not(.is-admin) .ea-note{display:none !important}
 body.is-admin .nba-user{display:none !important}
@@ -6630,7 +6630,7 @@ body.nba-rec-open{overflow:hidden}
 .btn-force:hover{background:#ef4444;transform:translateY(-1px);box-shadow:0 4px 20px rgba(220,38,38,.35)}
 .ball-svg,.ball-shadow,.fd-indicator,.pick-emoji,.cr-emoji,.tb-ico,.msg-card .ico,.btn-out,.btn-refresh{display:none}
 .games-bar{display:none;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:20px}
-.game-chip{background:#161616;border:1px solid #262626;border-radius:10px;padding:9px 18px;white-space:nowrap;font-size:.82rem;flex-shrink:0;transition:all .2s;cursor:pointer;color:#e5e7eb;font-family:inherit}
+.game-chip{background:#161616;border:1px solid #262626;border-radius:10px;padding:9px 18px;white-space:nowrap;font-size:.82rem;flex-shrink:0;transition:all .2s;cursor:pointer;color:#ffffff;font-family:inherit}
 .game-chip:hover{border-color:#f59e0b;background:rgba(245,158,11,.08)}
 .game-chip.active{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.1);color:#f59e0b}
 .game-chip.active b{color:#f59e0b}
@@ -6645,15 +6645,15 @@ body.nba-rec-open{overflow:hidden}
 .games-bar .game-chip .tm b{color:#fff;font-weight:800;min-width:30px}
 .games-bar .game-chip .when{color:#fbbf24;font-size:.68rem;font-weight:800;align-self:flex-start}
 .games-bar .game-chip .when small{display:block;color:#fbbf24;font-size:.58rem}
-.games-bar .game-chip .cnt{background:#262626;color:#e5e7eb;border-radius:999px;padding:2px 8px;font-size:.68rem;font-weight:800;align-self:flex-end}
+.games-bar .game-chip .cnt{background:#262626;color:#ffffff;border-radius:999px;padding:2px 8px;font-size:.68rem;font-weight:800;align-self:flex-end}
 .games-bar .game-chip .cnt:empty{display:none}
 .games-bar .game-chip.active .cnt{background:#f59e0b;color:#111}
 .games-bar .game-chip.all{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-width:104px}
 .games-bar{padding:7px 2px 6px 7px}
 .games-bar .game-chip.active:not(.all)::before{content:"\\2713";position:absolute;top:-7px;left:-7px;width:18px;height:18px;border-radius:50%;background:#f59e0b;color:#111;font-size:.66rem;font-weight:900;display:flex;align-items:center;justify-content:center}
-.games-bar .game-chip.zero{opacity:.5}
+.games-bar .game-chip.zero{opacity:1}
 .games-bar .game-chip.all b{color:#fff;font-size:.86rem}
-.games-bar .game-chip.all small{color:#9ca3af;font-size:.66rem}
+.games-bar .game-chip.all small{color:#ffffff;font-size:.66rem}
 .game-chip.active .sep{color:#f59e0b}
 .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
 .filter-btn{padding:9px 18px;border-radius:999px;border:1px solid #3f3f46;background:#161616;color:#fff;font-size:.82rem;cursor:pointer;transition:all .2s;font-weight:700;font-family:inherit}
@@ -6672,57 +6672,57 @@ body.nba-rec-open{overflow:hidden}
 .nbc-top{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-right:30px}
 .nbc-hs{position:relative;width:62px;height:62px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a3445,#141922);border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .nbc-hs-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;z-index:2}
-.nbc-ini{font-family:'Playfair Display',serif;font-weight:800;font-size:1.2rem;color:#9ca3af;z-index:1}
+.nbc-ini{font-family:'Playfair Display',serif;font-weight:800;font-size:1.2rem;color:#ffffff;z-index:1}
 .nbc-logo{position:absolute;right:-5px;bottom:-4px;width:25px;height:25px;z-index:3;background:#0f0f0f;border:1px solid #2a2a2a;border-radius:50%;padding:2px;object-fit:contain}
 .nbc-id{flex:1;min-width:0}
 .nbc-name{font-weight:900;color:#fff;font-size:1.05rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nbc-meta{font-size:.76rem;color:#9ca3af;margin-top:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.nbc-meta b{color:#e5e7eb}
-.nbc-meta2{font-size:.68rem;color:#6b7280;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbc-meta{font-size:.76rem;color:#ffffff;margin-top:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.nbc-meta b{color:#ffffff}
+.nbc-meta2{font-size:.68rem;color:#ffffff;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nbc-loc{font-size:.6rem;font-weight:900;letter-spacing:.06em;padding:2px 6px;border-radius:5px}
 .nbc-loc.home{background:rgba(74,222,128,.12);color:#4ade80;border:1px solid rgba(74,222,128,.3)}
 .nbc-loc.away{background:rgba(96,165,250,.12);color:#60a5fa;border:1px solid rgba(96,165,250,.3)}
-.nbc-pos{font-size:.6rem;font-weight:900;padding:2px 6px;border-radius:5px;background:#1f2937;color:#e5e7eb;border:1px solid #374151}
+.nbc-pos{font-size:.6rem;font-weight:900;padding:2px 6px;border-radius:5px;background:#1f2937;color:#ffffff;border:1px solid #374151}
 .nbc-tagrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .nbc-mkt{font-size:.74rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);padding:3px 9px;border-radius:6px;border:1px solid var(--acc);background:rgba(255,255,255,.03)}
 .nbc-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid;border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .nbc-hero-l{min-width:0}
 .nbc-verdict{font-weight:900;font-size:1.25rem;letter-spacing:.01em;line-height:1.1}
-.nbc-hero-sub{font-size:.7rem;color:#9ca3af;margin-top:3px}
+.nbc-hero-sub{font-size:.7rem;color:#ffffff;margin-top:3px}
 .nbc-hero-r{display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex:0 0 auto}
 .nbc-px{display:flex;align-items:center;gap:6px;font-size:.78rem}
-.nbc-px span{color:#6b7280;font-weight:800;font-size:.66rem}
+.nbc-px span{color:#ffffff;font-weight:800;font-size:.66rem}
 .nbc-px b{font-family:monospace;color:#fbbf24;font-weight:900;font-size:.88rem}
-.nbc-px-none{color:#6b7280;font-size:.7rem;font-weight:700}
+.nbc-px-none{color:#ffffff;font-size:.7rem;font-weight:700}
 .nbc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
 .nbc-tile{background:#141414;border:1px solid #232323;border-radius:9px;padding:7px 8px;text-align:center;min-width:0}
-.nbc-tile .k{font-size:.56rem;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;font-weight:800;line-height:1.25}
+.nbc-tile .k{font-size:.56rem;color:#ffffff;text-transform:uppercase;letter-spacing:.04em;font-weight:800;line-height:1.25}
 .nbc-tile .v{font-weight:900;font-size:.92rem;margin-top:3px;color:#f3f4f6}
-.nbc-tile .v small{font-size:.66rem;color:#9ca3af;font-weight:700}
-.nbc-dim{color:#4b5563}
+.nbc-tile .v small{font-size:.66rem;color:#ffffff;font-weight:700}
+.nbc-dim{color:#ffffff}
 .nbc-form{margin-bottom:10px}
-.nbc-form-k{font-size:.62rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;font-weight:800;margin-bottom:5px}
-.nbc-form-k b{color:#e2e8f0}
+.nbc-form-k{font-size:.62rem;color:#ffffff;text-transform:uppercase;letter-spacing:.05em;font-weight:800;margin-bottom:5px}
+.nbc-form-k b{color:#ffffff}
 .nbc-chips{display:flex;flex-wrap:wrap;gap:4px}
 .nbc-chips span{min-width:26px;text-align:center;font-size:.74rem;font-weight:900;padding:3px 6px;border-radius:6px;border:1px solid}
-.nbc-why{background:#15130b;border:1px solid rgba(253,184,39,.22);border-radius:8px;padding:7px 9px;margin-bottom:10px;font-size:.72rem;line-height:1.4;color:#cbd5e1}
+.nbc-why{background:#15130b;border:1px solid rgba(253,184,39,.22);border-radius:8px;padding:7px 9px;margin-bottom:10px;font-size:.72rem;line-height:1.4;color:#ffffff}
 .nbc-why b{color:#fff}
 .nbc-why-k{color:#FDB827;font-weight:900;text-transform:uppercase;letter-spacing:.06em;margin-right:6px;font-size:.62rem}
 .nbc-sigs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
 .nbc-sig{font-size:.66rem;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
 .nbc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #222;padding-top:10px}
 .nbc-score{font-family:'Playfair Display',serif;font-weight:900;font-size:1.3rem;line-height:1;display:flex;align-items:baseline;gap:6px}
-.nbc-score small{font-family:'Source Sans Pro',sans-serif;font-size:.6rem;color:#6b7280;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
-.nbc-tap{background:none;border:1px solid #333;color:#9ca3af;border-radius:8px;padding:6px 11px;font-size:.72rem;font-weight:800;cursor:pointer;transition:all .2s}
+.nbc-score small{font-family:'Source Sans Pro',sans-serif;font-size:.6rem;color:#ffffff;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.nbc-tap{background:none;border:1px solid #333;color:#ffffff;border-radius:8px;padding:6px 11px;font-size:.72rem;font-weight:800;cursor:pointer;transition:all .2s}
 .nbc-tap:hover{border-color:var(--acc);color:var(--acc)}
 .pick-rank{position:absolute;top:14px;right:15px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:900}
 .rank-1{background:linear-gradient(135deg,#C4901A,#f59e0b);color:#000;box-shadow:0 0 14px rgba(245,158,11,.5)}
 .rank-2{background:linear-gradient(135deg,#374151,#9ca3af);color:#000}
 .rank-3{background:linear-gradient(135deg,#7c2d12,#c2410c);color:#fff}
-.rank-other{background:#1a1a1a;color:#4b5563;font-size:.75rem;border:1px solid #262626}
+.rank-other{background:#1a1a1a;color:#ffffff;font-size:.75rem;border:1px solid #262626}
 .pick-player{font-size:1.08rem;font-weight:800;color:#fff;margin-bottom:3px;letter-spacing:-.3px;padding-right:38px;font-family:'Playfair Display',serif}
-.pick-team{font-size:.75rem;color:#6b7280;margin-bottom:12px;display:flex;align-items:center;gap:6px}
-.loc-badge{background:#1a1a1a;padding:2px 9px;border-radius:10px;font-size:.7rem;color:#6b7280;border:1px solid #262626}
+.pick-team{font-size:.75rem;color:#ffffff;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.loc-badge{background:#1a1a1a;padding:2px 9px;border-radius:10px;font-size:.7rem;color:#ffffff;border:1px solid #262626}
 .stat-strip{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .stat-tag{padding:3px 10px;border-radius:10px;font-size:.7rem;font-weight:700;letter-spacing:.3px}
 .tag-pts{background:rgba(109,40,217,.15);color:#a78bfa;border:1px solid rgba(109,40,217,.25)}
@@ -6738,14 +6738,14 @@ body.nba-rec-open{overflow:hidden}
 .fd-line-badge{display:inline-block;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.2);color:#4ade80;border-radius:6px;padding:3px 10px;font-size:.78rem;font-weight:700;margin-bottom:6px}
 .fd-inline{color:#4ade80;font-weight:700}
 .l10vthr-inline{color:#f59e0b;font-weight:700}
-.pick-matchup{font-size:.72rem;color:#374151;margin-bottom:16px}
+.pick-matchup{font-size:.72rem;color:#ffffff;margin-bottom:16px}
 .bar-wrap{background:#1a1a1a;border-radius:6px;height:8px;overflow:hidden;margin-bottom:10px;border:1px solid #262626}
 .bar-fill{height:100%;border-radius:5px}
 .bar-green{background:linear-gradient(90deg,#15803d,#4ade80)}
 .bar-yellow{background:linear-gradient(90deg,#b45309,#f59e0b)}
 .bar-orange{background:linear-gradient(90deg,#c2410c,#f97316)}
 .stats-row{display:flex;justify-content:space-between;align-items:center}
-.games-chip{background:#1a1a1a;padding:4px 12px;border-radius:20px;font-size:.75rem;color:#4b5563;border:1px solid #262626}
+.games-chip{background:#1a1a1a;padding:4px 12px;border-radius:20px;font-size:.75rem;color:#ffffff;border:1px solid #262626}
 .pct{font-size:1.2rem;font-weight:900;letter-spacing:-.5px;font-family:'Playfair Display',serif}
 .pct-green{color:#4ade80}
 .pct-yellow{color:#f59e0b}
@@ -6753,7 +6753,7 @@ body.nba-rec-open{overflow:hidden}
 .total-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#161616;border:1px solid rgba(74,222,128,.2);border-radius:18px;padding:18px 24px;margin:32px 0 20px}
 .tb-left{display:flex;align-items:center;gap:12px}
 .tb-title{font-size:.95rem;font-weight:700;color:#4ade80;font-family:'Playfair Display',serif}
-.tb-sub{font-size:.72rem;color:#374151;margin-top:2px;letter-spacing:.8px;text-transform:uppercase}
+.tb-sub{font-size:.72rem;color:#ffffff;margin-top:2px;letter-spacing:.8px;text-transform:uppercase}
 .tb-count{font-size:2.2rem;font-weight:900;color:#4ade80;letter-spacing:-1.5px;font-family:'Playfair Display',serif}
 .all-section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
 .all-section-title{font-size:.95rem;font-weight:700;color:#f59e0b;display:flex;align-items:center;gap:8px;font-family:'Playfair Display',serif}
@@ -6762,7 +6762,7 @@ body.nba-rec-open{overflow:hidden}
 .game-group-hdr:hover{border-color:rgba(245,158,11,.3)}
 .gg-label{font-size:.88rem;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px}
 .gg-meta{display:flex;align-items:center;gap:8px}
-.gg-chevron{color:#4b5563;font-size:.85rem;transition:transform .2s}
+.gg-chevron{color:#ffffff;font-size:.85rem;transition:transform .2s}
 .compact-picks{display:flex;flex-direction:column;gap:5px;margin-bottom:4px}
 .compact-row{display:flex;align-items:center;gap:12px;background:#1a1a1a;border:1px solid #262626;border-radius:11px;padding:10px 15px;transition:border-color .2s}
 .compact-row:hover{border-color:rgba(245,158,11,.25)}
@@ -6773,7 +6773,7 @@ body.nba-rec-open{overflow:hidden}
 .cr-bar-wrap{background:#1a1a1a;border-radius:4px;height:4px;width:68px;overflow:hidden;border:1px solid #262626}
 .cr-bar-fill{height:100%;border-radius:4px}
 .cr-pct{font-size:.9rem;font-weight:900;font-family:'Playfair Display',serif}
-.cr-sample{font-size:.65rem;color:#374151}
+.cr-sample{font-size:.65rem;color:#ffffff}
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(245,158,11,.3);border-top-color:#f59e0b;border-radius:50%;animation:spin .6s linear infinite;margin-right:6px;vertical-align:middle}
 .loading-ball{width:48px;height:48px;border:3px solid rgba(245,158,11,.15);border-top:3px solid #f59e0b;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 18px}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -6781,16 +6781,16 @@ body.nba-rec-open{overflow:hidden}
 @keyframes shadowPulse{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.55)}}
 .msg-card{background:#161616;border:1px solid #262626;border-radius:20px;padding:60px 30px;text-align:center}
 .msg-card h2{color:#fff;font-size:1.2rem;font-weight:800;margin-bottom:10px;font-family:'Playfair Display',serif}
-.msg-card p{color:#6b7280;font-size:.88rem;line-height:1.75}
-.log-box{background:#0a0a0a;border:1px solid #262626;border-radius:12px;padding:16px;font-size:.74rem;color:#374151;font-family:'Courier New',monospace;margin-top:20px;max-height:160px;overflow-y:auto;line-height:1.9}
-footer{text-align:center;padding:32px 24px;color:#4b5563;font-size:.78rem;border-top:1px solid #1c1c1c;margin-top:24px;font-family:'Source Sans Pro',sans-serif}
+.msg-card p{color:#ffffff;font-size:.88rem;line-height:1.75}
+.log-box{background:#0a0a0a;border:1px solid #262626;border-radius:12px;padding:16px;font-size:.74rem;color:#ffffff;font-family:'Courier New',monospace;margin-top:20px;max-height:160px;overflow-y:auto;line-height:1.9}
+footer{text-align:center;padding:32px 24px;color:#ffffff;font-size:.78rem;border-top:1px solid #1c1c1c;margin-top:24px;font-family:'Source Sans Pro',sans-serif}
 .ft-logo{font-family:'Playfair Display',serif;color:#f59e0b;font-weight:700;font-size:.95rem;margin-bottom:6px}
 .props-player-chip{background:#161616;border:1px solid #262626;border-radius:10px;padding:10px 14px;min-width:150px;cursor:pointer;transition:border-color .15s;user-select:none}
 .props-player-chip:hover{border-color:#f59e0b}
 .props-game-sel{background:#111;color:#fff;border:1px solid #2a2a2a;border-radius:8px;padding:8px 14px;font-size:.85rem;font-family:'Source Sans Pro',sans-serif;outline:none;min-width:220px;cursor:pointer}
 /* NBA Track Record */
 .nba-trk-tbl{width:100%;border-collapse:collapse;font-size:.8rem}
-.nba-trk-tbl th,.nba-trk-tbl td{padding:8px 10px;text-align:left;border-bottom:1px solid #1e293b;color:#e2e8f0}
+.nba-trk-tbl th,.nba-trk-tbl td{padding:8px 10px;text-align:left;border-bottom:1px solid #1e293b;color:#ffffff}
 .nba-trk-tbl th{color:#818cf8;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;background:#0a0a14}
 .nba-trk-tbl tr:hover td{background:#0f172a}
 </style>
@@ -6941,14 +6941,14 @@ function _nbaOvClose(){
     <div id="nbaStreaksPanel" style="display:none;background:#0e0e0e;border:1px solid #262626;border-radius:12px;overflow:hidden">
       <div id="nbaStreaksHdr" onclick="toggleSig('streakList',this)" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;background:linear-gradient(135deg,rgba(249,115,22,.12),rgba(249,115,22,.02));border-bottom:1px solid #262626">
         <div style="display:flex;align-items:center;gap:10px"><span style="font-size:1.1rem">🔥</span><span style="font-weight:900;color:#fb923c;letter-spacing:.05em">ALL STREAKS</span><span class="count-pill" id="streakCount">0</span></div>
-        <span class="sig-chev" style="color:#666;transition:transform .2s">▼</span>
+        <span class="sig-chev" style="color:#ffffff;transition:transform .2s">▼</span>
       </div>
       <div id="streakList" style="display:none;max-height:360px;overflow-y:auto"></div>
     </div>
     <div id="nbaMpaPanel" style="display:none;background:#0e0e0e;border:1px solid #262626;border-radius:12px;overflow:hidden">
       <div id="nbaMpaHdr" onclick="toggleSig('mpaList',this)" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;background:linear-gradient(135deg,rgba(168,85,247,.12),rgba(168,85,247,.02));border-bottom:1px solid #262626">
         <div style="display:flex;align-items:center;gap:10px"><span style="font-size:1.1rem">⭐</span><span style="font-weight:900;color:#c084fc;letter-spacing:.05em">ALL MPA SPECIALS</span><span class="count-pill" id="mpaCount">0</span></div>
-        <span class="sig-chev" style="color:#666;transition:transform .2s">▼</span>
+        <span class="sig-chev" style="color:#ffffff;transition:transform .2s">▼</span>
       </div>
       <div id="mpaList" style="display:none;max-height:360px;overflow-y:auto"></div>
     </div>
@@ -6989,38 +6989,38 @@ function _nbaOvClose(){
 
 <style>
  .nba-hc-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
- .nba-hc-lbl{color:#94a3b8;font-size:.62rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;min-width:54px}
- .nba-hc-btn{background:#111827;color:#cbd5e1;border:1px solid #334155;border-radius:999px;padding:6px 12px;font-size:.72rem;font-weight:800;cursor:pointer}
+ .nba-hc-lbl{color:#ffffff;font-size:.62rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;min-width:54px}
+ .nba-hc-btn{background:#111827;color:#ffffff;border:1px solid #334155;border-radius:999px;padding:6px 12px;font-size:.72rem;font-weight:800;cursor:pointer}
  .nba-hc-btn.active{background:linear-gradient(135deg,#f97316,#7c3aed);color:#fff;border-color:#f97316}
- .nba-hc-n{opacity:.75;font-size:.62rem;margin-left:3px}
+ .nba-hc-n{opacity:1;font-size:.62rem;margin-left:3px}
  .nba-hc-group{margin-top:16px}
  .nba-hc-gh{color:#fde68a;font-weight:900;font-size:.85rem;margin-bottom:8px}
  .nba-hc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
- .nba-hc-card{background:#111827;border:1px solid #1f2937;border-left:4px solid var(--fc);border-radius:12px;padding:10px 12px;font-size:.74rem;color:#e2e8f0}
+ .nba-hc-card{background:#111827;border:1px solid #1f2937;border-left:4px solid var(--fc);border-radius:12px;padding:10px 12px;font-size:.74rem;color:#ffffff}
  .nba-hc-top{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;color:inherit;text-align:left;cursor:pointer;padding:0;font:inherit}
- .nba-hc-rank{color:#64748b;font-weight:900;font-size:.72rem;min-width:24px}
+ .nba-hc-rank{color:#ffffff;font-weight:900;font-size:.72rem;min-width:24px}
  .nba-hc-head{width:42px;height:31px;object-fit:cover;border-radius:6px;background:#0b1121;flex:none}
  .nba-hc-who{display:flex;flex-direction:column;flex:1;min-width:0}
  .nba-hc-who b{font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .nba-hc-who small{color:#94a3b8;font-size:.64rem}
+ .nba-hc-who small{color:#ffffff;font-size:.64rem}
  .nba-hc-badge{color:var(--fc);font-size:.6rem;font-weight:900;letter-spacing:.06em;white-space:nowrap}
  .nba-hc-play{margin:8px 0 4px;font-size:.86rem;font-weight:800}
  .nba-hc-line{margin-top:4px;line-height:1.45}
- .nba-hc-muted{color:#64748b}
+ .nba-hc-muted{color:#ffffff}
  .nba-hc-chips{display:inline-flex;gap:3px;margin-left:4px;vertical-align:middle}
  .nba-hc-chip{min-width:22px;text-align:center;border-radius:5px;padding:1px 4px;font-size:.64rem;font-weight:900}
  .nba-hc-chip.hit{background:rgba(74,222,128,.16);color:#4ade80}.nba-hc-chip.miss{background:rgba(248,113,113,.16);color:#f87171}.nba-hc-chip.push{background:rgba(250,204,21,.16);color:#facc15}
  .nba-hc-more{margin-top:7px;color:#a5b4fc;font-size:.66rem;font-weight:800;cursor:pointer}
  .nba-hc-drop{margin-top:8px;border-top:1px solid #1f2937;padding-top:6px}
- .nba-hc-dh{color:#94a3b8;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin:6px 0 4px}
+ .nba-hc-dh{color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin:6px 0 4px}
  .nba-hc-log{width:100%;border-collapse:collapse;font-size:.68rem}
  .nba-hc-log th{color:#818cf8;text-align:left;font-size:.58rem;padding:3px 4px}.nba-hc-log td{padding:3px 4px;border-top:1px solid #1f2937}
- .nba-hc-empty{border:1px dashed #334155;border-radius:10px;padding:14px;color:#94a3b8;font-size:.76rem;margin-top:10px}
+ .nba-hc-empty{border:1px dashed #334155;border-radius:10px;padding:14px;color:#ffffff;font-size:.76rem;margin-top:10px}
 </style>
 <div id="nba-hotcold-section" style="display:none;max-width:1400px;margin:28px auto 0;padding:0 24px 10px">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px">
     <div><div style="font-size:.78rem;font-weight:700;color:#f97316;text-transform:uppercase;letter-spacing:.15em">&#128293; Hot / &#129482; Cold Players</div>
-    <div class="nba-how" style="font-size:.7rem;color:#94a3b8;margin-top:4px;max-width:900px;line-height:1.5">Hot = OVER in 80%+ of the last 5 current-season games (2+ games in October) with the average above the genuine sportsbook line. Double Hot = Hot plus 70%+ Over in 3+ of the last 5 meetings vs today&#39;s opponent (any venue). Cold = the same as Hot for UNDER. Double Cold = Cold plus 70%+ Under in 3+ of the last 5 meetings vs today&#39;s opponent. Top 10 per form and market, ranks 11-20 as overflow; every play is saved pre-tip and tracked in the Hot / Cold Record. Edge appears only when the app has a same-line estimate and a genuine price.</div></div>
+    <div class="nba-how" style="font-size:.7rem;color:#ffffff;margin-top:4px;max-width:900px;line-height:1.5">Hot = OVER in 80%+ of the last 5 current-season games (2+ games in October) with the average above the genuine sportsbook line. Double Hot = Hot plus 70%+ Over in 3+ of the last 5 meetings vs today&#39;s opponent (any venue). Cold = the same as Hot for UNDER. Double Cold = Cold plus 70%+ Under in 3+ of the last 5 meetings vs today&#39;s opponent. Top 10 per form and market, ranks 11-20 as overflow; every play is saved pre-tip and tracked in the Hot / Cold Record. Edge appears only when the app has a same-line estimate and a genuine price.</div></div>
     <button type="button" class="nba-hc-btn" onclick="openNbaHotColdRecord()">&#128202; Hot / Cold Record</button>
   </div>
   <div id="nbaHcControls"></div>
@@ -7031,20 +7031,20 @@ function _nbaOvClose(){
  .nba-fn-soft{background:rgba(34,197,94,.14);color:#4ade80;border:1px solid rgba(34,197,94,.35)}
  .nba-fn-tough{background:rgba(239,68,68,.14);color:#f87171;border:1px solid rgba(239,68,68,.35)}
  .nba-fn-elite{background:rgba(250,204,21,.14);color:#facc15;border:1px solid rgba(250,204,21,.35)}
- .nba-fn-def{margin-top:6px;color:#cbd5e1;font-size:.7rem;line-height:1.45}
+ .nba-fn-def{margin-top:6px;color:#ffffff;font-size:.7rem;line-height:1.45}
  .nba-fn-wrap{overflow-x:auto;border:1px solid #1e293b;border-radius:12px;margin-top:10px}
  .nba-fn-table{width:100%;border-collapse:collapse;font-size:.74rem;min-width:620px}
  .nba-fn-table th{background:#0a0f1c;color:#818cf8;text-align:center;padding:9px 8px;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
  .nba-fn-table th:first-child,.nba-fn-table td:first-child{text-align:left}
- .nba-fn-table td{padding:7px 8px;border-top:1px solid #1e293b;color:#e2e8f0;text-align:center;white-space:nowrap}
- .nba-fn-table td small{color:#94a3b8;margin-left:3px}
+ .nba-fn-table td{padding:7px 8px;border-top:1px solid #1e293b;color:#ffffff;text-align:center;white-space:nowrap}
+ .nba-fn-table td small{color:#ffffff;margin-left:3px}
  .nba-fn-cell-soft{background:rgba(34,197,94,.10);color:#4ade80!important;font-weight:800}
  .nba-fn-cell-tough{background:rgba(239,68,68,.10);color:#f87171!important;font-weight:800}
 </style>
 <div id="nba-funnel-section" style="display:none;max-width:1400px;margin:28px auto 0;padding:0 24px 10px">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px">
     <div><div style="font-size:.78rem;font-weight:700;color:#22c55e;text-transform:uppercase;letter-spacing:.15em">&#127919; Funnel Plays &middot; Defense Matchups</div>
-    <div class="nba-how" style="font-size:.7rem;color:#94a3b8;margin-top:4px;max-width:900px;line-height:1.5">Every defense is ranked on Points, Rebounds, Assists and 3-Pointers allowed per game this regular season, overall and to Guards / Forwards / Centers. #1 = allows the fewest (toughest), #30 = allows the most (softest). Bottom 10 (softest) defenses = OVER funnels; Top 10 (toughest) = UNDER funnels. Position Funnels use starters at the matching position; Team Funnels use every player with a genuine line. Ranked by Funnel Score (40% matchup size vs league average, 35% last-10 hit rate at today&#39;s line, 25% season hit rate). Top 10 per board, market and side, ranks 11-20 as overflow; every play is saved pre-tip and tracked in the Funnel Record.</div></div>
+    <div class="nba-how" style="font-size:.7rem;color:#ffffff;margin-top:4px;max-width:900px;line-height:1.5">Every defense is ranked on Points, Rebounds, Assists and 3-Pointers allowed per game this regular season, overall and to Guards / Forwards / Centers. #1 = allows the fewest (toughest), #30 = allows the most (softest). Bottom 10 (softest) defenses = OVER funnels; Top 10 (toughest) = UNDER funnels. Position Funnels use starters at the matching position; Team Funnels use every player with a genuine line. Ranked by Funnel Score (40% matchup size vs league average, 35% last-10 hit rate at today&#39;s line, 25% season hit rate). Top 10 per board, market and side, ranks 11-20 as overflow; every play is saved pre-tip and tracked in the Funnel Record.</div></div>
     <button type="button" class="nba-hc-btn" onclick="openNbaFunnelRecord()">&#128202; Funnel Record</button>
   </div>
   <div id="nbaFnControls"></div>
@@ -7053,7 +7053,7 @@ function _nbaOvClose(){
 <div id="nba-locks-section" style="display:none;max-width:1400px;margin:28px auto 0;padding:0 24px 10px">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px">
     <div><div style="font-size:.78rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:.15em">&#128274; 80-100% Locks &middot; Over Top 10 &amp; Under Top 10</div>
-    <div class="nba-how" style="font-size:.7rem;color:#94a3b8;margin-top:4px;max-width:900px;line-height:1.5">Every standard-line play with a True Prob of 80% or higher at the board&#39;s side and line (same side verdict, season check and under-12-MPG rule as the normal boards), highest True Prob first, one play per player, market and side. Ranks 11-20 per side are Locks Overflow. Saved pre-tip and tracked in its own 80-100% Locks record.</div></div>
+    <div class="nba-how" style="font-size:.7rem;color:#ffffff;margin-top:4px;max-width:900px;line-height:1.5">Every standard-line play with a True Prob of 80% or higher at the board&#39;s side and line (same side verdict, season check and under-12-MPG rule as the normal boards), highest True Prob first, one play per player, market and side. Ranks 11-20 per side are Locks Overflow. Saved pre-tip and tracked in its own 80-100% Locks record.</div></div>
     <button type="button" class="nba-hc-btn" onclick="openNbaLocksRecord()">&#128202; 80-100% Locks Record</button>
   </div>
   <div id="nbaLkControls"></div>
@@ -7066,10 +7066,10 @@ function _nbaOvClose(){
     <select id="propsGameSel" class="props-game-sel" onchange="propsSelectGame(this.value)">
       <option value="">-- Select a game --</option>
     </select>
-    <span id="propsGameHint" style="font-size:.75rem;color:#555">Select a game to browse players</span>
+    <span id="propsGameHint" style="font-size:.75rem;color:#ffffff">Select a game to browse players</span>
   </div>
   <div id="propsPlayerList" style="display:none"></div>
-  <p style="font-size:.72rem;color:#555;margin-top:10px">
+  <p style="font-size:.72rem;color:#ffffff;margin-top:10px">
     <strong style="color:#f59e0b">Avg vr Opp</strong> = career avg at this location vs today&#39;s opponent (incl. playoffs) &nbsp;|&nbsp; Click any player to see all their prop lines
   </p>
 </div>
@@ -7077,8 +7077,8 @@ function _nbaOvClose(){
 
 <style>
 .nba-bets-tbl{width:100%;border-collapse:collapse;font-size:.82rem}
-.nba-bets-tbl th{padding:7px 10px;text-align:left;font-size:.72rem;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid #1e293b;white-space:nowrap}
-.nba-bets-tbl td{padding:8px 10px;border-bottom:1px solid #0f172a;vertical-align:middle;color:#e2e8f0}
+.nba-bets-tbl th{padding:7px 10px;text-align:left;font-size:.72rem;color:#ffffff;font-weight:700;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid #1e293b;white-space:nowrap}
+.nba-bets-tbl td{padding:8px 10px;border-bottom:1px solid #0f172a;vertical-align:middle;color:#ffffff}
 .nba-bets-tbl tr:last-child td{border-bottom:none}
 .nba-bets-tbl tr:hover td{background:rgba(255,255,255,.02)}
 </style>
@@ -7088,10 +7088,10 @@ function _nbaOvClose(){
       <div style="font-weight:800;color:#a5b4fc;font-size:1rem">&#128176; MY BETS &mdash; RECORD &amp; ROI</div>
       <div style="display:flex;gap:8px;align-items:center">
         <button onclick="getNbaBetsResults()" style="background:#1d4ed8;color:#fff;border:none;border-radius:8px;padding:8px 13px;font-size:.78rem;font-weight:700;cursor:pointer">&#128200; Settle Results</button>
-        <button onclick="_nbaOvClose();document.getElementById(&#39;nba-mybets-card&#39;).style.display=&#39;none&#39;" style="background:#1e293b;border:none;color:#94a3b8;border-radius:8px;padding:8px 11px;font-size:.9rem;cursor:pointer">&#215;</button>
+        <button onclick="_nbaOvClose();document.getElementById(&#39;nba-mybets-card&#39;).style.display=&#39;none&#39;" style="background:#1e293b;border:none;color:#ffffff;border-radius:8px;padding:8px 11px;font-size:.9rem;cursor:pointer">&#215;</button>
       </div>
     </div>
-    <div id="nba-mybets-body"><p style="color:#94a3b8;font-size:.85rem">Loading&#8230;</p></div>
+    <div id="nba-mybets-body"><p style="color:#ffffff;font-size:.85rem">Loading&#8230;</p></div>
   </div>
 </div>
 <footer>
@@ -7119,40 +7119,40 @@ function _nbaOvClose(){
  .nba-acc-side { font-size: .65rem; padding: 2px 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); font-weight: 700; }
  .nba-acc-side.over { color: #60a5fa; border-color: #1d4ed8; background: rgba(29,78,216,.1); }
  .nba-acc-side.under { color: #fcd34d; border-color: #b45309; background: rgba(180,83,9,.1); }
- .nba-acc-stats { display: flex; gap: 16px; font-size: .8rem; color: #cbd5e1; align-items: center; font-weight: 700; }
+ .nba-acc-stats { display: flex; gap: 16px; font-size: .8rem; color: #ffffff; align-items: center; font-weight: 700; }
  .nba-acc-btn { background: #334155; color: #fff; border: none; border-radius: 4px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; }
  .nba-acc-body { display: none; border-top: 1px solid #1e293b; padding: 0; }
  .nba-acc-row.open .nba-acc-body { display: block; }
  .nba-acc-row.open .nba-acc-btn { background: #475569; transform: rotate(45deg); transition: transform 0.2s; }
  .nba-acc-body table { width: 100%; border-collapse: collapse; font-size: .75rem; }
  .nba-acc-body th { padding: 10px 16px; text-align: left; border-bottom: 1px solid #1e293b; color: #93c5fd; font-size: .65rem; text-transform: uppercase; }
- .nba-acc-body td { padding: 10px 16px; border-bottom: 1px solid #1e293b; color: #e2e8f0; }
+ .nba-acc-body td { padding: 10px 16px; border-bottom: 1px solid #1e293b; color: #ffffff; }
  .nba-acc-body tr:last-child td { border-bottom: none; }
  .nba-record-hero{position:relative;overflow:hidden;border:1px solid #263553;border-radius:18px;padding:22px;background:radial-gradient(circle at 92% 10%,rgba(79,70,229,.2),transparent 38%),linear-gradient(145deg,#111827,#080d19)}
  .nba-record-kicker{color:#818cf8;font-size:.64rem;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
  .nba-record-title{color:#fff;font-family:'Playfair Display',serif;font-size:1.45rem;margin:5px 0 4px}
- .nba-record-sub{color:#94a3b8;font-size:.75rem;line-height:1.5}
+ .nba-record-sub{color:#ffffff;font-size:.75rem;line-height:1.5}
  .nba-record-badge{border:1px solid #166534;background:rgba(20,83,45,.2);color:#86efac;border-radius:999px;padding:6px 10px;font-size:.62rem;font-weight:900;letter-spacing:.05em}
  .nba-record-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid rgba(148,163,184,.15)}
- .nba-record-label{color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+ .nba-record-label{color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
  .nba-record-control{display:block;margin-top:5px;background:#070b14;color:#fff;border:1px solid #334155;border-radius:9px;padding:9px 11px;font-weight:800;outline:none}
  .nba-record-control:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
  .nba-view-tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
- .nba-view-btn{background:#111827;color:#94a3b8;border:1px solid #334155;border-radius:8px;padding:9px 12px;font-size:.7rem;font-weight:900;cursor:pointer}
+ .nba-view-btn{background:#111827;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:9px 12px;font-size:.7rem;font-weight:900;cursor:pointer}
  .nba-view-btn.active{background:#4338ca;color:#fff;border-color:#6366f1}
  .nba-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
  .nba-summary-card{background:linear-gradient(145deg,#111827,#0a0f1c);border:1px solid #1e293b;border-radius:13px;padding:14px}
- .nba-summary-label{color:#64748b;font-size:.58rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+ .nba-summary-label{color:#ffffff;font-size:.58rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
  .nba-summary-value{color:#fff;font-size:1.25rem;font-weight:950;margin-top:5px}
- .nba-summary-note{color:#64748b;font-size:.62rem;margin-top:3px}
+ .nba-summary-note{color:#ffffff;font-size:.62rem;margin-top:3px}
  .nba-record-empty{text-align:center;padding:42px 20px;border:1px dashed #334155;border-radius:14px;background:#0a0f1c}
- .nba-record-empty-icon{font-size:1.7rem;color:#475569;margin-bottom:10px}
- .nba-record-empty-title{color:#e2e8f0;font-weight:900;font-size:.95rem}
- .nba-record-empty-copy{color:#64748b;font-size:.73rem;line-height:1.55;max-width:460px;margin:7px auto 0}
+ .nba-record-empty-icon{font-size:1.7rem;color:#ffffff;margin-bottom:10px}
+ .nba-record-empty-title{color:#ffffff;font-weight:900;font-size:.95rem}
+ .nba-record-empty-copy{color:#ffffff;font-size:.73rem;line-height:1.55;max-width:460px;margin:7px auto 0}
  .nba-full-wrap{overflow-x:auto;border:1px solid #1e293b;border-radius:12px}
  .nba-full-table{width:100%;border-collapse:collapse;min-width:780px;font-size:.73rem}
  .nba-full-table th{background:#0a0f1c;color:#818cf8;text-align:left;padding:10px;font-size:.58rem;letter-spacing:.08em;text-transform:uppercase}
- .nba-full-table td{padding:10px;border-top:1px solid #1e293b;color:#e2e8f0}
+ .nba-full-table td{padding:10px;border-top:1px solid #1e293b;color:#ffffff}
  @media(max-width:700px){.nba-summary-grid{grid-template-columns:1fr 1fr}.nba-view-tabs{margin-left:0;width:100%}.nba-view-btn{flex:1}.nba-acc-head{align-items:flex-start;gap:10px}.nba-acc-stats{gap:7px;font-size:.68rem;flex-wrap:wrap;justify-content:flex-end}.nba-acc-body table{min-width:680px}.nba-record-hero{padding:17px}}
 </style>
 <div id="nba-track-section" style="max-width:1040px;margin:24px auto 0;padding:0 16px 40px">
@@ -7275,15 +7275,15 @@ function _nbaOvClose(){
  .nba-dow-table{width:100%;border-collapse:collapse;font-size:.72rem;min-width:860px}
  .nba-dow-table th{background:#0a0f1c;color:#818cf8;text-align:center;padding:9px 8px;font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
  .nba-dow-table th:first-child,.nba-dow-table td:first-child{text-align:left;position:sticky;left:0;background:#0b1120;z-index:1}
- .nba-dow-table td{padding:8px;border-top:1px solid #1e293b;color:#e2e8f0;text-align:center;white-space:nowrap}
+ .nba-dow-table td{padding:8px;border-top:1px solid #1e293b;color:#ffffff;text-align:center;white-space:nowrap}
  .nba-dow-cell b{display:block;font-size:.8rem}
- .nba-dow-cell small{color:#94a3b8}
- .nba-dow-h3{color:#e2e8f0;font-size:.85rem;font-weight:900;margin:18px 0 4px}
+ .nba-dow-cell small{color:#ffffff}
+ .nba-dow-h3{color:#ffffff;font-size:.85rem;font-weight:900;margin:18px 0 4px}
  .nba-dow-agg{min-width:780px}
  .nba-dow-agg td{text-align:right}
  .nba-dow-agg td:first-child{text-align:left;white-space:normal}
- .nba-dow-pos{color:#4ade80!important;font-weight:900}.nba-dow-neg{color:#f87171!important;font-weight:900}.nba-dow-mut{color:#64748b!important}
- .nba-dow-note{border:1px solid #26334a;border-radius:10px;padding:10px 12px;background:#0f172a;margin:10px 0;color:#94a3b8;font-size:.72rem;line-height:1.45}
+ .nba-dow-pos{color:#4ade80!important;font-weight:900}.nba-dow-neg{color:#f87171!important;font-weight:900}.nba-dow-mut{color:#ffffff!important}
+ .nba-dow-note{border:1px solid #26334a;border-radius:10px;padding:10px 12px;background:#0f172a;margin:10px 0;color:#ffffff;font-size:.72rem;line-height:1.45}
  .nba-dow-details>summary{cursor:pointer;color:#a5b4fc;font-weight:900;font-size:.8rem;margin:16px 0 4px}
 </style>
 <div id="nba-dow-section" style="display:none;max-width:1040px;margin:24px auto 0;padding:0 16px 40px">
@@ -7305,7 +7305,7 @@ function _nbaOvClose(){
         <button class="nba-view-btn" onclick="_nbaDowCsv()">CSV</button>
       </div>
     </div>
-    <div id="nbaDowStatus" style="color:#94a3b8;font-size:.72rem;margin:8px 2px"></div>
+    <div id="nbaDowStatus" style="color:#ffffff;font-size:.72rem;margin:8px 2px"></div>
     <div id="nbaDowBody"></div>
   </div>
 </div>
@@ -7368,7 +7368,7 @@ function aggRow(label,a,attrs){
   var other=[];if(a.push)other.push(a.push+' push');if(a.v)other.push(a.v+' void');if(a.pend)other.push(a.pend+' pending');
   var cls=a.priced?(a.net>=0?'nba-dow-pos':'nba-dow-neg'):'nba-dow-mut';
   return '<tr'+(attrs||'')+'><td>'+label+'</td><td>'+a.n+'</td><td>'+a.nd+'</td><td>'+(a.ntg==null?'n/a':a.ntg)+'</td><td>'+a.w+'-'+a.l+'</td>'+
-    '<td style="color:'+(a.rate==null?'#64748b':rateColor(a.rate))+';font-weight:900">'+pct(a.rate)+'</td><td class="nba-dow-mut">'+(other.join(', ')||'—')+'</td>'+
+    '<td style="color:'+(a.rate==null?'#ffffff':rateColor(a.rate))+';font-weight:900">'+pct(a.rate)+'</td><td class="nba-dow-mut">'+(other.join(', ')||'—')+'</td>'+
     '<td>'+a.priced+'</td><td class="'+cls+'">'+(a.priced?money(a.net):'—')+'</td><td class="'+cls+'">'+pct(a.roi)+'</td></tr>';
 }
 function aggTable(first,rowsHtml){
@@ -7420,7 +7420,7 @@ window._nbaDowRender=function(){
   var tot=agg(list),h='';
   if(selDay!==''){
     var sd={};list.forEach(function(r){sd[r._date]=1;});
-    h+='<div style="color:#94a3b8;font-size:.74rem;margin:0 0 10px">'+WD[Number(selDay)]+' only · slates: '+nbaTrkEsc(Object.keys(sd).sort().reverse().join(', '))+' · <a href="#" onclick="document.getElementById(&quot;nbaDowDay&quot;).value=&quot;&quot;;_nbaDowRender();return false" style="color:#818cf8">show all days</a></div>';
+    h+='<div style="color:#ffffff;font-size:.74rem;margin:0 0 10px">'+WD[Number(selDay)]+' only · slates: '+nbaTrkEsc(Object.keys(sd).sort().reverse().join(', '))+' · <a href="#" onclick="document.getElementById(&quot;nbaDowDay&quot;).value=&quot;&quot;;_nbaDowRender();return false" style="color:#818cf8">show all days</a></div>';
   }
   h+=_nbaRecordSummary(tot.w,tot.l,tot.pend,tot.net,tot.staked,s);
   h+='<div class="nba-dow-note">Win % counts decided picks only; pending, push and void are listed separately. Money (P/L) and ROI use the flat bet amount above and only genuine saved odds (-700 or better); unpriced picks count toward W-L but have no payout. Same-day and same-team picks are related, so read Dates and Team-games, not just Picks. This is a results report only and never changes picks.</div>';
@@ -7445,7 +7445,7 @@ window._nbaDowRender=function(){
     if(days.indexOf(i)<0)return;
     dh+=aggRow('<b style="color:#a5b4fc;text-decoration:underline">'+WD[i]+'</b>',agg(L),' style="cursor:pointer" title="Show '+WD[i]+' only" onclick="document.getElementById(&quot;nbaDowDay&quot;).value=&quot;'+i+'&quot;;_nbaDowRender()"');
   });
-  h+='<div class="nba-dow-h3">By weekday'+(selDay===''?' <span style="color:#64748b;font-weight:600;font-size:.7rem">· tap a day to see only that day</span>':'')+'</div>'+aggTable('Weekday',dh);
+  h+='<div class="nba-dow-h3">By weekday'+(selDay===''?' <span style="color:#ffffff;font-weight:600;font-size:.7rem">· tap a day to see only that day</span>':'')+'</div>'+aggTable('Weekday',dh);
   var cat=$('nbaDowCat').value,side=$('nbaDowSide').value,coach=!fullCats();
   var cats=cat?[cat]:catOrder(list),sides=['OVER','UNDER'];
   if(hasTeam)sides.push('TEAM');
@@ -7786,7 +7786,7 @@ function renderTop10Cards(picks){
   const byPlayer={},order=[];
   picks.forEach(p=>{ if(!byPlayer[p.player]){byPlayer[p.player]=[];order.push(p.player);} byPlayer[p.player].push(p); });
   _nbaGameCounts();
-  const dirColor=d=>d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#9ca3af';
+  const dirColor=d=>d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#ffffff';
   const dirBg=d=>d==='OVER'?'rgba(74,222,128,.14)':d==='UNDER'?'rgba(239,68,68,.14)':'rgba(156,163,175,.1)';
   const _statTitle={PTS:'Points',REB:'Rebounds',AST:'Assists',FG3M:'3-Pointers',PRA:'Pts+Reb+Ast',PTS_REB:'Pts+Reb',PTS_AST:'Pts+Ast',REB_AST:'Reb+Ast',BLK:'Blocks',STL:'Steals'};
   const _catName=activeTopStat==='ALL'?'All Stats':(_statTitle[activeTopStat]||activeTopStat);
@@ -7817,7 +7817,7 @@ function renderTop10Cards(picks){
     // VERDICT RULES (unchanged):
     // 1) PATTERN is the strongest signal. If it qualifies, the pick IS the pattern.
     // 2) If no pattern, fall back to vote-based verdict from LINE/STREAK/MPA.
-    let verdict=null, verdictText='', verdictColor='#9ca3af';
+    let verdict=null, verdictText='', verdictColor='#ffffff';
     if(s.historical_replay && s.side){
       verdict=s.side; verdictText=`${s.side} ${s.line}`; verdictColor=dirColor(s.side);
     } else if(s.has_consistency){
@@ -7877,7 +7877,7 @@ function renderTop10Cards(picks){
         ${hero}
         ${tiles.length?`<div class="nbc-tiles three">${tiles.join('')}</div>`:''}
         <div class="nbc-foot">
-          <div class="nbc-score" style="color:${scorePct==null?'#64748b':_nbaPctClr(scorePct)}">${scorePct==null?'—':scorePct+'%'}<small>hit rate</small></div>
+          <div class="nbc-score" style="color:${scorePct==null?'#ffffff':_nbaPctClr(scorePct)}">${scorePct==null?'—':scorePct+'%'}<small>hit rate</small></div>
           <button type="button" class="nbc-full" onclick="openLadder('${cardKey}')">Full Player Card</button>
         </div>
       </div>
@@ -7921,10 +7921,10 @@ function renderAllByGame(picks){
           <span style="font-size:1.1rem">${first.emoji}</span>
           <div style="flex:1;min-width:0">
             <div style="font-weight:700;color:#fff;font-size:.88rem">${pname} <span style="color:#1e3a5f;font-size:.65rem">${first.team}${first.location==='Home'?' HOME':' AWAY'}</span> ${first.form_badge?`<span style="color:${first.form_badge==='HOT'?'#fb923c':'#60a5fa'};font-size:.62rem;font-weight:900">${first.form_badge}</span>`:''}</div>
-            <div style="color:#777;font-size:.7rem;margin-top:2px">${rows.length} pick${rows.length!==1?'s':''} · ${stats}</div>
+            <div style="color:#ffffff;font-size:.7rem;margin-top:2px">${rows.length} pick${rows.length!==1?'s':''} · ${stats}</div>
           </div>
           ${bestPct>0?`<span style="color:#fbbf24;font-weight:700;font-size:.78rem">${bestPct}%</span>`:''}
-          <span class="pg-chevron" style="color:#666;font-size:.8rem;transition:transform .2s">▼</span>
+          <span class="pg-chevron" style="color:#ffffff;font-size:.8rem;transition:transform .2s">▼</span>
         </div>
         <div id="${pid}" style="display:none;flex-direction:column;background:#0e0e0e">`;
       for(const p of rows){
@@ -7945,11 +7945,11 @@ function renderAllByGame(picks){
           : `${p.stat_label} vs ${p.opp}${p.dk_line ? `  line ${p.dk_line}` : ''}`;
         html+=`<div onclick="openLadder('${ladKey}')" style="display:flex;align-items:center;gap:10px;padding:8px 14px 8px 38px;border-top:1px solid #1a1a1a;cursor:pointer">
           <div style="flex:1;min-width:0">
-            <div style="color:#bbb;font-size:.78rem">${patternLine} <span style="color:#FDB827;font-size:.62rem;font-weight:800">📊 TAP</span></div>
+            <div style="color:#ffffff;font-size:.78rem">${patternLine} <span style="color:#FDB827;font-size:.62rem;font-weight:800">📊 TAP</span></div>
             <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px">${badges.join('')}</div>
           </div>
           
-          ${p.has_consistency ? `<div style="text-align:right"><div class="cr-pct ${pc}" style="font-size:.85rem;font-weight:800">${p.pct}%</div><div style="color:#666;font-size:.65rem">${p.hits}/${p.games}</div></div>` : ''}
+          ${p.has_consistency ? `<div style="text-align:right"><div class="cr-pct ${pc}" style="font-size:.85rem;font-weight:800">${p.pct}%</div><div style="color:#ffffff;font-size:.65rem">${p.hits}/${p.games}</div></div>` : ''}
         </div>`;
       }
       html+='</div></div>';
@@ -7978,7 +7978,7 @@ function _nbaSigBar(sideVar,mktVar,sideFn,mktFn,sideKey,list){
   var sideBase=mktVar==='ALL'?list:list.filter(function(p){return (p.stat_label||p.stat||'Other')===mktVar;});
   var mktBase=sideVar==='ALL'?list:list.filter(function(p){return p[sideKey]===sideVar;});
   var mk=_nbaSigMkts(list),mc=_nbaSigMkts(mktBase).counts;
-  var lab='color:#94a3b8;font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-right:4px;min-width:52px';
+  var lab='color:#ffffff;font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-right:4px;min-width:52px';
   var sides=[['ALL','All'],['OVER','Overs'],['UNDER','Unders']].map(function(o){var n=o[0]==='ALL'?sideBase.length:sideBase.filter(function(p){return p[sideKey]===o[0];}).length;return '<button type="button" class="nba-hc-btn'+(sideVar===o[0]?' active':'')+'" onclick="event.stopPropagation();'+sideFn+'(&#39;'+o[0]+'&#39;)">'+o[1]+' <span class="nba-hc-n">'+n+'</span></button>';}).join('');
   var mkts=[['ALL','All Markets']].concat(mk.order.map(function(m){return [m,m];})).map(function(o){var n=o[0]==='ALL'?mktBase.length:(mc[o[0]]||0);return '<button type="button" class="nba-hc-btn'+(mktVar===o[0]?' active':'')+'" onclick="event.stopPropagation();'+mktFn+'(&#39;'+o[0]+'&#39;)">'+o[1]+' <span class="nba-hc-n">'+n+'</span></button>';}).join('');
   return '<div style="position:sticky;top:0;z-index:3;padding:10px 14px;border-bottom:1px solid #1a1a1a;background:#0a0a0a;display:flex;flex-direction:column;gap:7px"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="'+lab+'">Market</span>'+mkts+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="'+lab+'">Side</span>'+sides+'</div></div>';
@@ -7986,7 +7986,7 @@ function _nbaSigBar(sideVar,mktVar,sideFn,mktFn,sideKey,list){
 function _nbaSigGroup(list,mktVar,rowFn){
   if(mktVar!=='ALL') return list.map(rowFn).join('');
   var mk=_nbaSigMkts(list),html='';
-  mk.order.forEach(function(m){var rows=list.filter(function(p){return (p.stat_label||p.stat||'Other')===m;});html+='<div style="padding:7px 14px;background:#121212;border-bottom:1px solid #1f1f1f;color:#FDB827;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase">'+(rows[0].emoji||'')+' '+m+' <span style="color:#777;font-weight:700">· '+rows.length+'</span></div>'+rows.map(rowFn).join('');});
+  mk.order.forEach(function(m){var rows=list.filter(function(p){return (p.stat_label||p.stat||'Other')===m;});html+='<div style="padding:7px 14px;background:#121212;border-bottom:1px solid #1f1f1f;color:#FDB827;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase">'+(rows[0].emoji||'')+' '+m+' <span style="color:#ffffff;font-weight:700">· '+rows.length+'</span></div>'+rows.map(rowFn).join('');});
   return html;
 }
 function renderSignalLists(picks){
@@ -8005,19 +8005,19 @@ function renderSignalLists(picks){
   const mpaBar=_nbaSigBar(_nbaMpaSide,_nbaMpaMkt,'_nbaMpaSet','_nbaMpaMktSet','alt_rec',mpas);
   const sc=document.getElementById('streakCount'); if(sc) sc.textContent=stkShown.length;
   const mc=document.getElementById('mpaCount'); if(mc) mc.textContent=mpaShown.length;
-  const dirColor=d=>d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#9ca3af';
+  const dirColor=d=>d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#ffffff';
   const dirBg=d=>d==='OVER'?'rgba(74,222,128,.14)':d==='UNDER'?'rgba(239,68,68,.14)':'rgba(156,163,175,.1)';
   const row=(p,sigHTML)=>{const k=ladReg(p);return `<div onclick="openLadder('${k}')" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid #1a1a1a;cursor:pointer">
     <div style="min-width:0">
-      <div style="font-weight:700;color:#fff;font-size:.82rem">${p.emoji} ${p.player} <span style="color:#777;font-size:.7rem">${p.team} vs ${p.opp}</span></div>
-      <div style="color:#999;font-size:.7rem;margin-top:2px">${p.stat_label}${p.dk_line?` · line ${p.dk_line}`:''} <span style="color:#FDB827;font-size:.6rem;font-weight:800">📊 TAP</span></div>
+      <div style="font-weight:700;color:#fff;font-size:.82rem">${p.emoji} ${p.player} <span style="color:#ffffff;font-size:.7rem">${p.team} vs ${p.opp}</span></div>
+      <div style="color:#ffffff;font-size:.7rem;margin-top:2px">${p.stat_label}${p.dk_line?` · line ${p.dk_line}`:''} <span style="color:#FDB827;font-size:.6rem;font-weight:800">📊 TAP</span></div>
     </div>
     ${sigHTML}
   </div>`;};
   const sl=document.getElementById('streakList');
-  if(sl) sl.innerHTML = stkBar + (stkShown.length ? _nbaSigGroup(stkShown,_nbaStreakMkt,p=>row(p,`<span style="background:${dirBg(p.streak_rec)};color:${dirColor(p.streak_rec)};border:1px solid ${dirColor(p.streak_rec)}55;padding:4px 9px;border-radius:6px;font-weight:900;font-size:.72rem;white-space:nowrap">🔥 ${p.streak_n} ${p.streak_rec}</span>`)) : '<div style="padding:18px;text-align:center;color:#555;font-size:.78rem">'+(streaks.length?'No streaks match this filter':'No streaks today')+'</div>');
+  if(sl) sl.innerHTML = stkBar + (stkShown.length ? _nbaSigGroup(stkShown,_nbaStreakMkt,p=>row(p,`<span style="background:${dirBg(p.streak_rec)};color:${dirColor(p.streak_rec)};border:1px solid ${dirColor(p.streak_rec)}55;padding:4px 9px;border-radius:6px;font-weight:900;font-size:.72rem;white-space:nowrap">🔥 ${p.streak_n} ${p.streak_rec}</span>`)) : '<div style="padding:18px;text-align:center;color:#ffffff;font-size:.78rem">'+(streaks.length?'No streaks match this filter':'No streaks today')+'</div>');
   const ml=document.getElementById('mpaList');
-  if(ml) ml.innerHTML = mpaBar + (mpaShown.length ? _nbaSigGroup(mpaShown,_nbaMpaMkt,p=>row(p,`<span style="background:${dirBg(p.alt_rec)};color:${dirColor(p.alt_rec)};border:1px solid ${dirColor(p.alt_rec)}55;padding:4px 9px;border-radius:6px;font-weight:900;font-size:.72rem;white-space:nowrap">⭐ ${p.alt_rec}${p.alt_evens&&p.alt_odds?` (even: ${p.alt_evens} · odd: ${p.alt_odds})`:''}</span>`)) : '<div style="padding:18px;text-align:center;color:#555;font-size:.78rem">'+(mpas.length?'No MPA specials match this filter':'No MPA specials today')+'</div>');
+  if(ml) ml.innerHTML = mpaBar + (mpaShown.length ? _nbaSigGroup(mpaShown,_nbaMpaMkt,p=>row(p,`<span style="background:${dirBg(p.alt_rec)};color:${dirColor(p.alt_rec)};border:1px solid ${dirColor(p.alt_rec)}55;padding:4px 9px;border-radius:6px;font-weight:900;font-size:.72rem;white-space:nowrap">⭐ ${p.alt_rec}${p.alt_evens&&p.alt_odds?` (even: ${p.alt_evens} · odd: ${p.alt_odds})`:''}</span>`)) : '<div style="padding:18px;text-align:center;color:#ffffff;font-size:.78rem">'+(mpas.length?'No MPA specials match this filter':'No MPA specials today')+'</div>');
 }
 // ===== Admin Auto Parlay Builder =====
 function _amToDec(a){var s=String(a==null?'':a).replace('+','').trim();var n=parseFloat(s);if(!n||isNaN(n))return null;return n>0?1+n/100:1+100/Math.abs(n);}
@@ -8066,7 +8066,7 @@ function ladReg(p){const k=ladKeyOf(p);window.__LAD__=window.__LAD__||{};window.
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&document.getElementById('ladderOverlay')&&!document.getElementById('nba-coach-detail-modal'))closeLadder();
 });
-function _nbaDirColor(d){return d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#9ca3af';}
+function _nbaDirColor(d){return d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#ffffff';}
 function _nbaPctClr(v){return v>=80?'#4ade80':v>=65?'#fbbf24':'#f87171';}
 // ── Alt line slider: move the line, see the hit rate ──
 var __NBA_SLIDERS__={},__nbaSliderN=0;
@@ -8106,7 +8106,7 @@ function _nbaSliderStep(id,by){var el=document.getElementById(id);if(!el)return;
 function _nbaCardTiles(p){
   var s=p,loc=(p.location||'').toLowerCase(),tiles=[];
   var tile=function(id,k,v){tiles.push({id:id,html:'<div class="nbc-tile"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>'});};
-  var sgn=function(g){return g>0?'#4ade80':g<0?'#f87171':'#94a3b8';};
+  var sgn=function(g){return g>0?'#4ade80':g<0?'#f87171':'#ffffff';};
   if(s.games && (s.threshold || (s.historical_replay && s.pick))){
     tile('pattern',(s.threshold?s.threshold+'+':s.pick+' '+s.line)+' vs '+p.opp+' '+loc,'<span style="color:'+_nbaPctClr(s.pct)+'">'+s.hits+'/'+s.games+'</span> <small>'+s.pct+'%</small>');
   }
@@ -8138,8 +8138,8 @@ function _nbaCardTiles(p){
     }
   }
   if(s.best_bet){
-    var bb=s.best_bet,isPass=bb.side==='PASS',bc=isPass?'#9ca3af':_nbaDirColor(bb.side);
-    var cc=bb.conf==='STRONG'?'#4ade80':bb.conf==='LEAN'?'#fbbf24':'#9ca3af';
+    var bb=s.best_bet,isPass=bb.side==='PASS',bc=isPass?'#ffffff':_nbaDirColor(bb.side);
+    var cc=bb.conf==='STRONG'?'#4ade80':bb.conf==='LEAN'?'#fbbf24':'#ffffff';
     tile('best','Best bet','<span style="color:'+bc+'">'+(isPass?'NO EDGE '+bb.line:bb.side+' '+bb.line)+'</span> <small>'+bb.hits+'/'+bb.games+' ('+bb.pct+'%)</small> <small style="color:'+cc+';font-weight:900">'+bb.conf+'</small>');
   }
   return tiles;
@@ -8169,7 +8169,7 @@ function _nbaCardPlay(p){
   if(side!=='OVER'&&side!=='UNDER')side='';
   if(side&&(odds==null||odds==='')&&Number(line)===Number(lp))odds=side==='OVER'?ov:un;
   if(!text)text=side?side+(line!=null?' '+line:''):'NO CONSENSUS';
-  return {side:side,line:line,book_line:lp,text:text,color:side?_nbaDirColor(side):(p.has_consistency?'#FDB827':'#9ca3af'),odds:_nbaPriceTxt(odds),book:book,over:_nbaPriceTxt(ov),under:_nbaPriceTxt(un)};
+  return {side:side,line:line,book_line:lp,text:text,color:side?_nbaDirColor(side):(p.has_consistency?'#FDB827':'#ffffff'),odds:_nbaPriceTxt(odds),book:book,over:_nbaPriceTxt(ov),under:_nbaPriceTxt(un)};
 }
 function _nbaCardShell(p,color,badges,body){
   var team=String(p.team||''),logo=team?'https://a.espncdn.com/i/teamlogos/nba/500/'+team.toLowerCase()+'.png':'';
@@ -8241,7 +8241,7 @@ async function openLadder(key){
   const play=_nbaCardPlay(p);
   const line=play.line==null?null:Number(play.line);
   const isHit=v=>{const n=Number(v);if(!play.side||line==null||!isFinite(n))return null;return play.side==='UNDER'?n<line:n>line;};
-  const chips=list=>list.length?list.map(g=>{const h=isHit(g.v),c=h==null?'#cbd5e1':(h?'#4ade80':'#f87171');
+  const chips=list=>list.length?list.map(g=>{const h=isHit(g.v),c=h==null?'#ffffff':(h?'#4ade80':'#f87171');
     return '<span class="nba-pc-chip" title="'+_nbaEsc(String(g.d||'').slice(0,10))+'" style="color:'+c+';border-color:'+c+'55;background:'+c+'14">'+_nbaEsc(String(g.v))+'</span>';}).join(''):'<span class="nba-pc-dim">No qualifying games</span>';
   const count=list=>list.length&&play.side&&line!=null?list.filter(g=>isHit(g.v)===true).length+'/'+list.length:'—';
   const tp=_nbaTruePct(p),tpSide=String(p.normal_side||'').toUpperCase();
@@ -8258,7 +8258,7 @@ async function openLadder(key){
     '<div style="color:'+play.color+';font-size:1.45rem;font-weight:900;line-height:1.15">'+_nbaEsc(play.text)+'</div><div class="nba-pc-sub">'+playSub+'</div></div>'+
     (edge==null?'':'<div class="nba-pc-edge '+(edge>=0?'up':'down')+'"><b>'+(edge>=0?'+':'')+edge.toFixed(1)+'%</b><span>EDGE</span></div>')+'</div>';
   if(model!=null){
-    body+='<div class="nba-pc-sec"><div style="display:flex;justify-content:space-between;font-size:.74rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">TRUE PROB '+_nbaEsc(tpSide)+' '+model.toFixed(1)+'%</span><span style="color:#cbd5e1">'+(implied==null?'':'BOOK IMPLIED '+implied.toFixed(1)+'%')+'</span></div>'+
+    body+='<div class="nba-pc-sec"><div style="display:flex;justify-content:space-between;font-size:.74rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">TRUE PROB '+_nbaEsc(tpSide)+' '+model.toFixed(1)+'%</span><span style="color:#ffffff">'+(implied==null?'':'BOOK IMPLIED '+implied.toFixed(1)+'%')+'</span></div>'+
       (p.true_pct!=null?'<div class="nba-how nba-pc-dim" style="margin-bottom:7px">(season hit rate + hit rate vs opponent, home and away) ÷ 2 · '+_nbaEsc(_nbaTpBreak(p))+'</div>':'')+
       '<div class="nba-pc-bar"><i style="width:'+model.toFixed(1)+'%"></i>'+(implied==null?'':'<em style="left:calc('+implied.toFixed(1)+'% - 1px)"></em>')+'</div>'+
       (implied==null?'':'<div class="nba-pc-dim" style="margin-top:7px">White marker = sportsbook break-even. Bar past the marker = edge.</div>')+'</div>';
@@ -8569,7 +8569,7 @@ function _nbaFnCard(r){
   var diff=Number(r.allowed_diff||0);
   var tag=over?'<span class="nba-fn-tag nba-fn-soft">SOFT &middot; BOTTOM 10</span>':'<span class="nba-fn-tag nba-fn-tough">TOUGH &middot; TOP 10</span>';
   if(r.elite)tag+='<span class="nba-fn-tag nba-fn-elite">'+(over?'BOTTOM 5':'TOP 5')+'</span>';
-  var chips=(r.recent_games||[]).map(function(g){var v=Number(g.v),hit=over?v>r.line:v<r.line,push=v===Number(r.line);return '<span class="nba-hc-chip" style="background:'+(push?'#334155':(hit?'rgba(34,197,94,.18)':'rgba(239,68,68,.18)'))+';color:'+(push?'#cbd5e1':(hit?'#4ade80':'#f87171'))+';border-radius:6px;padding:1px 5px;margin-right:3px;font-weight:800;font-size:.66rem">'+E(g.v)+'</span>';}).join('');
+  var chips=(r.recent_games||[]).map(function(g){var v=Number(g.v),hit=over?v>r.line:v<r.line,push=v===Number(r.line);return '<span class="nba-hc-chip" style="background:'+(push?'#334155':(hit?'rgba(34,197,94,.18)':'rgba(239,68,68,.18)'))+';color:'+(push?'#ffffff':(hit?'#4ade80':'#f87171'))+';border-radius:6px;padding:1px 5px;margin-right:3px;font-weight:800;font-size:.66rem">'+E(g.v)+'</span>';}).join('');
   var odds=r.odds!=null?'<b>'+(r.odds>0?'+':'')+E(r.odds)+'</b> <span class="nba-hc-muted">'+E(r.book||'Book unavailable')+'</span>':'<span class="nba-hc-muted">No genuine price &middot; W/L only</span>';
   var edge=r.edge!=null?' &middot; Edge <b style="color:'+(r.edge>0?'#4ade80':'#f87171')+'">'+(r.edge>0?'+':'')+E(r.edge)+'%</b>':'';
   return '<div class="nba-hc-card" style="--fc:'+fc+'">'+
@@ -8762,7 +8762,7 @@ function propsSelectGame(matchup) {
       (photo?'<img src="'+photo+'" alt="'+name+'" style="width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:top;background:#172554" onerror="this.style.display=\\'none\\'"/>':'') +
       '<div><div style="font-weight:800;color:#fff;font-size:.88rem;font-family:Playfair Display,serif">'+name+
       (first.form_badge?'<span style="margin-left:6px;color:'+(first.form_badge==='HOT'?'#fb923c':'#60a5fa')+';font-size:.62rem;font-weight:900">'+first.form_badge+'</span>':'')+'</div>' +
-      '<div style="font-size:.7rem;color:#888;margin-top:3px">' +
+      '<div style="font-size:.7rem;color:#ffffff;margin-top:3px">' +
         '<span style="background:'+sb+';color:'+sc+';padding:1px 5px;border-radius:3px;font-weight:700;margin-right:4px">'+side+'</span>' +
         'vs '+opp+' &middot; '+cnt+' props</div></div>' +
     '</div>';
@@ -8893,14 +8893,14 @@ function _nbaBetForm(key){
       <div>
         <div style="font-weight:800;color:#fff;font-size:1.02rem">${_nbaEsc(src.name)}</div>
         <div style="color:#a5b4fc;font-size:.82rem;font-weight:800;margin-top:2px">${_nbaEsc(pickTxt)}</div>
-        <div style="color:#94a3b8;font-size:.72rem;margin-top:2px">${_nbaEsc(src.category||'')}${src.opp?' &middot; vs '+_nbaEsc(src.opp):''}${src.date?' &middot; '+src.date:''}</div>
+        <div style="color:#ffffff;font-size:.72rem;margin-top:2px">${_nbaEsc(src.category||'')}${src.opp?' &middot; vs '+_nbaEsc(src.opp):''}${src.date?' &middot; '+src.date:''}</div>
       </div>
-      <button onclick="document.getElementById('nba-bet-modal').style.display='none'" style="background:#1e293b;border:none;color:#cbd5e1;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem">&#215;</button>
+      <button onclick="document.getElementById('nba-bet-modal').style.display='none'" style="background:#1e293b;border:none;color:#ffffff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem">&#215;</button>
     </div>
     <div style="padding:16px 18px;display:grid;gap:12px">
-      <label style="font-size:.72rem;color:#94a3b8;font-weight:600">Odds (American)<input id="nba-bet-odds" type="number" value="${src.odds!=null?src.odds:''}" style="display:block;width:100%;margin-top:5px;background:#0b1120;border:1px solid #334155;border-radius:8px;padding:9px 11px;color:#fbbf24;font-family:monospace;font-weight:700;font-size:.95rem"></label>
-      <label style="font-size:.72rem;color:#94a3b8;font-weight:600">Bet size ($)<input id="nba-bet-stake" type="number" min="0" step="0.01" placeholder="e.g. 50" style="display:block;width:100%;margin-top:5px;background:#0b1120;border:1px solid #334155;border-radius:8px;padding:9px 11px;color:#fff;font-weight:700;font-size:.95rem"></label>
-      <div id="nba-bet-payout" style="font-size:.78rem;color:#64748b;min-height:1em"></div>
+      <label style="font-size:.72rem;color:#ffffff;font-weight:600">Odds (American)<input id="nba-bet-odds" type="number" value="${src.odds!=null?src.odds:''}" style="display:block;width:100%;margin-top:5px;background:#0b1120;border:1px solid #334155;border-radius:8px;padding:9px 11px;color:#fbbf24;font-family:monospace;font-weight:700;font-size:.95rem"></label>
+      <label style="font-size:.72rem;color:#ffffff;font-weight:600">Bet size ($)<input id="nba-bet-stake" type="number" min="0" step="0.01" placeholder="e.g. 50" style="display:block;width:100%;margin-top:5px;background:#0b1120;border:1px solid #334155;border-radius:8px;padding:9px 11px;color:#fff;font-weight:700;font-size:.95rem"></label>
+      <div id="nba-bet-payout" style="font-size:.78rem;color:#ffffff;min-height:1em"></div>
       <div id="nba-bet-msg" style="font-size:.76rem;color:#f87171;min-height:1em"></div>
       <button id="nba-bet-save" onclick="_nbaSaveBet()" style="background:#4338ca;color:#fff;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer;font-size:.92rem">Log Bet</button>
     </div>
@@ -8912,7 +8912,7 @@ function _nbaBetForm(key){
     var pay=document.getElementById('nba-bet-payout');
     if(!isFinite(o)||!isFinite(s)||s<=0){pay.textContent='';return;}
     var win=o>0?s*(o/100):s*(100/Math.abs(o));
-    pay.innerHTML='To win <strong style="color:#4ade80">$'+win.toFixed(2)+'</strong> &middot; total payout <strong style="color:#cbd5e1">$'+(s+win).toFixed(2)+'</strong>';
+    pay.innerHTML='To win <strong style="color:#4ade80">$'+win.toFixed(2)+'</strong> &middot; total payout <strong style="color:#ffffff">$'+(s+win).toFixed(2)+'</strong>';
   }
   so.oninput=_calc;ss.oninput=_calc;_calc();
   setTimeout(function(){ss.focus();},50);
@@ -8939,7 +8939,7 @@ async function openNbaMyBets(scroll){
   var card=document.getElementById('nba-mybets-card');if(!card) return;
   card.style.display='block';
   if(scroll!==false) card.scrollIntoView({behavior:'smooth',block:'start'});
-  document.getElementById('nba-mybets-body').innerHTML='<p style="color:#94a3b8;font-size:.85rem">Loading\u2026</p>';
+  document.getElementById('nba-mybets-body').innerHTML='<p style="color:#ffffff;font-size:.85rem">Loading\u2026</p>';
   try{
     var res=await fetch('/api/bets'+_nbaBetAuthQS());
     if(!res.ok){
@@ -8955,33 +8955,33 @@ async function openNbaMyBets(scroll){
 }
 async function getNbaBetsResults(){await openNbaMyBets();}
 function _nbaBetOddsDisp(o){return o!=null?((o>0?'+':'')+o):'\u2014';}
-function _nbaResColor(r){return r==='WIN'?'#4ade80':(r==='LOSS'?'#f87171':(r==='PUSH'?'#facc15':'#94a3b8'));}
+function _nbaResColor(r){return r==='WIN'?'#4ade80':(r==='LOSS'?'#f87171':(r==='PUSH'?'#facc15':'#ffffff'));}
 function _nbaStatBox(lbl,val,clr){
   return '<div style="background:#111;border-radius:10px;padding:10px 14px;min-width:92px">'
-    +'<div style="font-size:.64rem;color:#64748b;text-transform:uppercase;letter-spacing:.08em">'+lbl+'</div>'
-    +'<div style="font-size:1.12rem;font-weight:800;color:'+(clr||'#e2e8f0')+'">'+val+'</div></div>';
+    +'<div style="font-size:.64rem;color:#ffffff;text-transform:uppercase;letter-spacing:.08em">'+lbl+'</div>'
+    +'<div style="font-size:1.12rem;font-weight:800;color:'+(clr||'#ffffff')+'">'+val+'</div></div>';
 }
 function renderNbaMyBets(d){
   var s=d.summary||{};var bets=d.bets||[];
   var roiTxt=s.roi!=null?((s.roi>0?'+':'')+s.roi+'%'):'\u2014';
-  var roiClr=s.roi==null?'#94a3b8':(s.roi>0?'#4ade80':(s.roi<0?'#f87171':'#facc15'));
-  var netClr=(s.profit||0)>0?'#4ade80':((s.profit||0)<0?'#f87171':'#cbd5e1');
+  var roiClr=s.roi==null?'#ffffff':(s.roi>0?'#4ade80':(s.roi<0?'#f87171':'#facc15'));
+  var netClr=(s.profit||0)>0?'#4ade80':((s.profit||0)<0?'#f87171':'#ffffff');
   var recTxt=(s.wins||0)+'-'+(s.losses||0)+(s.push?('-'+s.push+'P'):'');
   var head='<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px">'
-    +_nbaStatBox('Record',recTxt,'#e2e8f0')
-    +_nbaStatBox('Pending',(s.pending||0),'#94a3b8')
-    +_nbaStatBox('Staked',_nbaMoney(s.staked||0),'#cbd5e1')
+    +_nbaStatBox('Record',recTxt,'#ffffff')
+    +_nbaStatBox('Pending',(s.pending||0),'#ffffff')
+    +_nbaStatBox('Staked',_nbaMoney(s.staked||0),'#ffffff')
     +_nbaStatBox('Net',_nbaMoney(s.profit||0),netClr)
-    +_nbaStatBox('Returned',_nbaMoney(s.returned||0),'#cbd5e1')
+    +_nbaStatBox('Returned',_nbaMoney(s.returned||0),'#ffffff')
     +_nbaStatBox('ROI',roiTxt,roiClr)
     +'<div style="margin-left:auto"><button onclick="downloadNbaMyBetsCSV()" style="background:#4338ca;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:.78rem;font-weight:700;cursor:pointer">&#11015; CSV</button></div>'
     +'</div>';
   var bc=(s.by_category||[]).map(function(c){
     var croi=c.roi!=null?((c.roi>0?'+':'')+c.roi+'%'):'\u2014';
-    var cclr=c.roi==null?'#94a3b8':(c.roi>0?'#4ade80':(c.roi<0?'#f87171':'#facc15'));
+    var cclr=c.roi==null?'#ffffff':(c.roi>0?'#4ade80':(c.roi<0?'#f87171':'#facc15'));
     return '<tr><td style="font-weight:600">'+_nbaEsc(c.category)+'</td>'
       +'<td style="font-family:monospace">'+c.wins+'-'+c.losses+(c.push?('-'+c.push+'P'):'')+'</td>'
-      +'<td style="font-family:monospace;color:#94a3b8">'+(c.pending||0)+'</td>'
+      +'<td style="font-family:monospace;color:#ffffff">'+(c.pending||0)+'</td>'
       +'<td style="font-family:monospace">'+_nbaMoney(c.staked)+'</td>'
       +'<td style="font-family:monospace;color:'+((c.profit||0)>=0?'#4ade80':'#f87171')+'">'+_nbaMoney(c.profit)+'</td>'
       +'<td style="font-family:monospace;font-weight:700;color:'+cclr+'">'+croi+'</td></tr>';
@@ -8989,12 +8989,12 @@ function renderNbaMyBets(d){
   var bcHtml=bc?'<div style="overflow-x:auto;margin-bottom:18px"><table class="nba-bets-tbl"><thead><tr><th>Category</th><th>W-L</th><th>Pend</th><th>Staked</th><th>Net</th><th>ROI</th></tr></thead><tbody>'+bc+'</tbody></table></div>':'';
   var rows=bets.map(function(b){
     var res=b.result||'pending';
-    var delBtn='<button data-delid="'+b.id+'" onclick="_nbaDeleteBet(this.dataset.delid)" title="Remove" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:1rem">&#10006;</button>';
+    var delBtn='<button data-delid="'+b.id+'" onclick="_nbaDeleteBet(this.dataset.delid)" title="Remove" style="background:none;border:none;color:#ffffff;cursor:pointer;font-size:1rem">&#10006;</button>';
     var pk=b.side+' '+b.line+' '+(b.stat_label||'');
-    var actTxt=b.actual!=null?(' <span style="color:#64748b;font-weight:400;font-size:.72rem">('+b.actual+')</span>'):'';
+    var actTxt=b.actual!=null?(' <span style="color:#ffffff;font-weight:400;font-size:.72rem">('+b.actual+')</span>'):'';
     return '<tr>'
-      +'<td style="white-space:nowrap;color:#94a3b8;font-family:monospace;font-size:.76rem">'+(b.date||'')+'</td>'
-      +'<td style="font-weight:600">'+_nbaEsc(b.name||'')+'<div style="font-size:.68rem;color:#64748b">'+_nbaEsc(b.category||'')+'</div></td>'
+      +'<td style="white-space:nowrap;color:#ffffff;font-family:monospace;font-size:.76rem">'+(b.date||'')+'</td>'
+      +'<td style="font-weight:600">'+_nbaEsc(b.name||'')+'<div style="font-size:.68rem;color:#ffffff">'+_nbaEsc(b.category||'')+'</div></td>'
       +'<td style="font-size:.82rem">'+_nbaEsc(pk)+'</td>'
       +'<td style="font-family:monospace">'+_nbaBetOddsDisp(b.odds)+'</td>'
       +'<td style="font-family:monospace">'+_nbaMoney(b.stake)+'</td>'
@@ -9004,7 +9004,7 @@ function renderNbaMyBets(d){
   }).join('');
   var rowsHtml=bets.length
     ?'<div style="overflow-x:auto"><table class="nba-bets-tbl"><thead><tr><th>Date</th><th>Player</th><th>Pick</th><th>Odds</th><th>Stake</th><th>Result</th><th>Profit</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-    :'<p style="color:#94a3b8;padding:16px">No bets logged yet. Click <strong style="color:#c7d2fe">Track Bet</strong> on any pick card to start.</p>';
+    :'<p style="color:#ffffff;padding:16px">No bets logged yet. Click <strong style="color:#c7d2fe">Track Bet</strong> on any pick card to start.</p>';
   document.getElementById('nba-mybets-body').innerHTML=head+bcHtml+rowsHtml;
 }
 async function _nbaDeleteBet(id){
@@ -9085,7 +9085,7 @@ function _nbaRecordEmpty(title,copy){
 }
 function _nbaRecordSummary(w,l,pending,net,staked,stake){
   var n=w+l,rate=n?w/n*100:0,roi=staked?net/staked*100:0;
-  var netColor=net>0?'#4ade80':net<0?'#f87171':'#e2e8f0';
+  var netColor=net>0?'#4ade80':net<0?'#f87171':'#ffffff';
   var rateColor=rate>=60?'#4ade80':rate>=50?'#facc15':'#f87171';
   return '<div class="nba-summary-grid">'+
     '<div class="nba-summary-card"><div class="nba-summary-label">Record</div><div class="nba-summary-value">'+w+'-'+l+'</div><div class="nba-summary-note">'+(pending?pending+' pending':'All graded')+'</div></div>'+
@@ -9100,11 +9100,11 @@ function _nbaRecordFullList(rows,stake,historical){
     var priced=_nbaTrkPriced(b.odds);
     var pl=priced&&(res==='WIN'||res==='LOSS'||res==='PUSH')?nbaProfit(b.odds,stake,res):null,pc=(pl||0)>=0?'#4ade80':'#f87171';
     var name=b.name||b.player,cat=(b.category==='80-100% Locks'&&b.market)?b.market+' (Lock)':(b.category||b.stat_label||b.stat||b.stat_key);
-    return '<tr><td>'+(b.rank!=null?'#'+nbaTrkEsc(b.rank):(i+1))+(b._pdate?'<br><small style="color:#64748b">'+nbaTrkEsc(b._pdate)+'</small>':'')+'</td><td><b>'+nbaTrkEsc(name)+'</b><br><small style="color:#64748b">'+nbaTrkEsc(b.team||'')+(b.opp?' vs '+nbaTrkEsc(b.opp):'')+'</small></td>'+
+    return '<tr><td>'+(b.rank!=null?'#'+nbaTrkEsc(b.rank):(i+1))+(b._pdate?'<br><small style="color:#ffffff">'+nbaTrkEsc(b._pdate)+'</small>':'')+'</td><td><b>'+nbaTrkEsc(name)+'</b><br><small style="color:#ffffff">'+nbaTrkEsc(b.team||'')+(b.opp?' vs '+nbaTrkEsc(b.opp):'')+'</small></td>'+
       '<td>'+nbaTrkEsc(cat)+'</td><td><b style="color:'+(String(b.side).toUpperCase()==='OVER'?'#4ade80':'#fbbf24')+'">'+nbaTrkEsc(b.side)+' '+nbaTrkEsc(b.line)+'</b></td>'+
-      '<td>'+nbaTrkEsc(b.odds)+'<br><small style="color:#64748b">'+nbaTrkEsc(b.book||'')+'</small></td><td>'+(priced?'$'+stake.toFixed(2):'—')+'</td><td>'+nbaTrkEsc(b.actual)+'</td>'+
+      '<td>'+nbaTrkEsc(b.odds)+'<br><small style="color:#ffffff">'+nbaTrkEsc(b.book||'')+'</small></td><td>'+(priced?'$'+stake.toFixed(2):'—')+'</td><td>'+nbaTrkEsc(b.actual)+'</td>'+
       '<td style="color:'+rc+';font-weight:900">'+res+'</td><td style="color:'+pc+';font-weight:900">'+(pl==null?'—':(pl>=0?'+':'−')+'$'+Math.abs(pl).toFixed(2))+'</td>'+
-      (historical?'<td>'+nbaTrkEsc(b.hits)+'/'+nbaTrkEsc(b.games)+'<br><small style="color:#64748b">'+nbaTrkEsc(b.pct)+'% · '+nbaTrkEsc(b.mpg)+' MPG</small></td>':'')+'</tr>';
+      (historical?'<td>'+nbaTrkEsc(b.hits)+'/'+nbaTrkEsc(b.games)+'<br><small style="color:#ffffff">'+nbaTrkEsc(b.pct)+'% · '+nbaTrkEsc(b.mpg)+' MPG</small></td>':'')+'</tr>';
   }).join('');
   return '<div class="nba-full-wrap"><table class="nba-full-table"><thead><tr><th>#</th><th>Player</th><th>Market</th><th>Pick</th><th>Odds / Book</th><th>Stake</th><th>Actual</th><th>Result</th><th>P/L</th>'+(historical?'<th>Evidence</th>':'')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
 }
@@ -9275,16 +9275,16 @@ function renderNbaTrackDay(record){
   var dpctStr = (dw+dl)>0 ? (dw/(dw+dl)*100).toFixed(1)+'%' : '0%';
   if (topPct) topPct.innerHTML = dw+'W/'+dl+'L ('+dpctStr+')';
   if (topStats) {
-    var netColor = dnet > 0 ? '#4ade80' : dnet < 0 ? '#f87171' : '#cbd5e1';
-    var roiColor = (dstaked > 0 && dnet > 0) ? '#4ade80' : (dstaked > 0 && dnet < 0) ? '#f87171' : '#cbd5e1';
+    var netColor = dnet > 0 ? '#4ade80' : dnet < 0 ? '#f87171' : '#ffffff';
+    var roiColor = (dstaked > 0 && dnet > 0) ? '#4ade80' : (dstaked > 0 && dnet < 0) ? '#f87171' : '#ffffff';
     topStats.innerHTML = 
       '<span style="color:'+netColor+'">Net '+(dnet>=0?'+':'')+'$'+dnet.toFixed(2)+'</span>'+
       '<span style="color:'+roiColor+'">ROI '+(dnet>=0?'+':'')+droi+'%</span>'+
       (dpend > 0 ? '<span style="color:#fbbf24">'+dpend+' pending</span>' : '')+
-      '<span style="color:#64748b;font-weight:400;font-size:.75rem;margin-left:8px"> $'+stake.toFixed(2)+'/play · '+(dw+dl)+' priced plays</span>';
+      '<span style="color:#ffffff;font-weight:400;font-size:.75rem;margin-left:8px"> $'+stake.toFixed(2)+'/play · '+(dw+dl)+' priced plays</span>';
   }
   
-  var html = (period==='day'?'':'<div style="color:#94a3b8;font-size:.74rem;margin:0 0 10px">'+nbaTrkEsc(_nbaPeriodLabel(period,bounds,picked))+'</div>')+_nbaRecordSummary(dw,dl,dpend,dnet,dstaked,stake);
+  var html = (period==='day'?'':'<div style="color:#ffffff;font-size:.74rem;margin:0 0 10px">'+nbaTrkEsc(_nbaPeriodLabel(period,bounds,picked))+'</div>')+_nbaRecordSummary(dw,dl,dpend,dnet,dstaked,stake);
   if(view==='full'){
     html+=_nbaRecordFullList(day.detail||[],stake,false);
     if(out)out.innerHTML=html;
@@ -9293,12 +9293,12 @@ function renderNbaTrackDay(record){
   function renderGroup(g) {
     var total = g.w+g.l;
     var pct = total>0 ? (g.w/total*100).toFixed(1)+'%' : '0%';
-    var color = g.net>0 ? '#4ade80' : g.net<0 ? '#f87171' : '#cbd5e1';
+    var color = g.net>0 ? '#4ade80' : g.net<0 ? '#f87171' : '#ffffff';
     var pendStr = g.pend ? ' · '+g.pend+' pending' : '';
     var roi = g.staked>0 ? g.net/g.staked*100 : null;
     html += '<div class="nba-acc-row '+nbaTrkCatClass(g.cat)+'" data-win="'+(total>0?g.w/total*100:'')+'" data-roi="'+(roi==null?'':roi)+'">'+
       '<div class="nba-acc-head" onclick="toggleTrkAcc(this)">'+
-        '<div class="nba-acc-title"><span style="color:#64748b;font-weight:800;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em">Category</span> '+nbaTrkEsc(g.cat)+' <span class="nba-acc-side '+(g.side==='OVER'?'over':'under')+'">'+g.side+'</span></div>'+
+        '<div class="nba-acc-title"><span style="color:#ffffff;font-weight:800;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em">Category</span> '+nbaTrkEsc(g.cat)+' <span class="nba-acc-side '+(g.side==='OVER'?'over':'under')+'">'+g.side+'</span></div>'+
         '<div class="nba-acc-stats">'+
           '<span>'+g.w+'W · '+g.l+'L'+pendStr+'</span>'+
           '<span style="color:#fcd34d">'+pct+'</span>'+
@@ -9314,10 +9314,10 @@ function renderNbaTrackDay(record){
         var rc=b.result==='WIN'?'#4ade80':b.result==='LOSS'?'#f87171':'#fbbf24';
         var pc=(b.clientProfit||0)>=0?'#4ade80':'#f87171';
         return '<tr>'+
-          '<td>#'+b.rank+(b._pdate?'<br><small style="color:#64748b">'+nbaTrkEsc(b._pdate)+'</small>':'')+'</td><td>'+nbaTrkEsc(b.name)+'<br><small style="color:#94a3b8">'+nbaTrkEsc(b.team)+'</small></td>'+
+          '<td>#'+b.rank+(b._pdate?'<br><small style="color:#ffffff">'+nbaTrkEsc(b._pdate)+'</small>':'')+'</td><td>'+nbaTrkEsc(b.name)+'<br><small style="color:#ffffff">'+nbaTrkEsc(b.team)+'</small></td>'+
           '<td>'+nbaTrkEsc(lk&&b.market?b.market:b.category)+'</td>'+
           '<td><span style="font-weight:700">'+nbaTrkEsc(b.side)+'</span> '+nbaTrkEsc(b.line)+'</td>'+
-          '<td style="color:#94a3b8">'+nbaTrkEsc(b.odds)+'<br><small>'+nbaTrkEsc(b.book||'')+'</small></td><td>'+(_nbaTrkPriced(b.odds)?'$'+stake.toFixed(2):'—')+'</td><td>'+nbaTrkEsc(b.actual)+'</td>'+
+          '<td style="color:#ffffff">'+nbaTrkEsc(b.odds)+'<br><small>'+nbaTrkEsc(b.book||'')+'</small></td><td>'+(_nbaTrkPriced(b.odds)?'$'+stake.toFixed(2):'—')+'</td><td>'+nbaTrkEsc(b.actual)+'</td>'+
           '<td style="color:'+rc+';font-weight:700">'+nbaTrkEsc(b.result||'PENDING')+'</td>'+
           '<td style="color:'+pc+';font-weight:700">'+(b.clientProfit!=null?(b.clientProfit>=0?'+':'')+'$'+Number(b.clientProfit).toFixed(2):'—')+'</td>'+
           '</tr>';
@@ -9367,7 +9367,7 @@ NBA_COACH_HTML = r"""
 <style>
 .nba-coach-shell{border:1px solid rgba(245,158,11,.45)!important;background:linear-gradient(145deg,#1f1406,#100902)!important}
 .nba-coach-presets{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 9px}
-.nba-coach-preset{background:#111827;color:#cbd5e1;border:1px solid #334155;border-radius:999px;padding:7px 11px;font-size:.69rem;font-weight:900;cursor:pointer}
+.nba-coach-preset{background:#111827;color:#ffffff;border:1px solid #334155;border-radius:999px;padding:7px 11px;font-size:.69rem;font-weight:900;cursor:pointer}
 .nba-coach-preset:hover{border-color:#f59e0b;color:#fde68a}
 .nba-coach-preset.over-preset{border-color:#1d4ed8;color:#93c5fd}
 .nba-coach-preset.under-preset{border-color:#b45309;color:#fcd34d}
@@ -9379,8 +9379,8 @@ NBA_COACH_HTML = r"""
 .nba-coach-question{margin-left:auto;max-width:82%;background:#271604;border:1px solid rgba(245,158,11,.3);border-radius:12px 12px 3px 12px;padding:9px 12px;color:#fde68a;font-size:.75rem}
 .nba-coach-table-wrap{overflow-x:auto;margin-top:10px;border:1px solid #292929;border-radius:11px}
 .nba-coach-table{width:100%;border-collapse:collapse;font-size:.7rem;min-width:720px}
-.nba-coach-table th{background:#111;color:#9ca3af;text-align:left;padding:8px 9px;font-size:.59rem;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
-.nba-coach-table td{padding:9px;border-top:1px solid #222;color:#e5e7eb;vertical-align:top}
+.nba-coach-table th{background:#111;color:#ffffff;text-align:left;padding:8px 9px;font-size:.59rem;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.nba-coach-table td{padding:9px;border-top:1px solid #222;color:#ffffff;vertical-align:top}
 .nba-coach-table tbody tr{cursor:pointer}
 .nba-coach-table tbody tr:hover{background:rgba(245,158,11,.06)}
 #nba-coach .ncx-grid[hidden],#nba-coach .ncx-rows[hidden]{display:none!important}
@@ -9389,9 +9389,9 @@ NBA_COACH_HTML = r"""
 #nba-coach .ncx-prow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#101828;border:1px solid #1e293b;border-left:3px solid var(--c,#38bdf8);border-radius:11px;padding:10px 13px}
 #nba-coach .ncx-prow-info{min-width:0;flex:1 1 165px}
 #nba-coach .ncx-prow-info b{display:block;font-size:.85rem;color:#f8fafc;line-height:1.25}
-#nba-coach .ncx-prow-info small{display:block;font-size:.71rem;color:#94a3b8;margin-top:2px;line-height:1.3}
+#nba-coach .ncx-prow-info small{display:block;font-size:.71rem;color:#ffffff;margin-top:2px;line-height:1.3}
 #nba-coach .ncx-pills{display:flex;gap:5px;flex-wrap:wrap}
-#nba-coach .ncx-pbtn{background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:6px 11px;border-radius:8px;font-size:.72rem;font-weight:800;cursor:pointer;transition:.12s}
+#nba-coach .ncx-pbtn{background:#1e293b;border:1px solid #334155;color:#ffffff;padding:6px 11px;border-radius:8px;font-size:.72rem;font-weight:800;cursor:pointer;transition:.12s}
 #nba-coach .ncx-pbtn:hover,#nba-coach .ncx-pbtn.is-on{border-color:#60a5fa;background:#1d4ed8;color:#fff}
 #nba-coach .ncx-pbtn.ov{border-color:rgba(34,197,94,.42);color:#86efac}
 #nba-coach .ncx-pbtn.ov:hover,#nba-coach .ncx-pbtn.ov.is-on{background:#15803d;color:#fff}
@@ -9418,19 +9418,19 @@ NBA_COACH_HTML = r"""
 .ncx-parlay{background:linear-gradient(135deg,#0369a1,#7c3aed);color:#fff;border:1px solid rgba(125,211,252,.5);border-radius:10px;padding:9px 14px;font-size:.74rem;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px rgba(124,58,237,.25)}
 .ncx-parlay:hover{filter:brightness(1.12)}
 .ncx-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:18px 0 0;padding:4px;background:#0a101c;border:1px solid #1e293b;border-radius:12px}
-.ncx-tab{flex:1 1 auto;min-width:0;background:transparent;border:0;border-radius:9px;color:#94a3b8;font-size:.7rem;font-weight:900;padding:8px 6px;cursor:pointer;white-space:nowrap;text-align:center}
-.ncx-tab span{display:inline-block;margin-left:3px;background:#1e293b;color:#cbd5e1;border-radius:999px;padding:1px 6px;font-size:.58rem}
-.ncx-tab:hover{color:#e2e8f0}
+.ncx-tab{flex:1 1 auto;min-width:0;background:transparent;border:0;border-radius:9px;color:#ffffff;font-size:.7rem;font-weight:900;padding:8px 6px;cursor:pointer;white-space:nowrap;text-align:center}
+.ncx-tab span{display:inline-block;margin-left:3px;background:#1e293b;color:#ffffff;border-radius:999px;padding:1px 6px;font-size:.58rem}
+.ncx-tab:hover{color:#ffffff}
 .ncx-tab.active{background:linear-gradient(135deg,rgba(56,189,248,.2),rgba(124,58,237,.18));color:#fff;box-shadow:inset 0 0 0 1px rgba(125,211,252,.35)}
 .ncx-tab.active span{background:#38bdf8;color:#0b1220}
 .ncx-panels{margin:10px 0 12px}
 .ncx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .ncx-grid[hidden]{display:none}
-.nba-coach-preset.ncx-preset{position:relative;text-align:left;border-radius:12px;padding:11px 12px 11px 15px;background:linear-gradient(135deg,#0f1726,#0b111d);border:1px solid #1f2b3d;color:#e2e8f0;overflow:hidden;transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
+.nba-coach-preset.ncx-preset{position:relative;text-align:left;border-radius:12px;padding:11px 12px 11px 15px;background:linear-gradient(135deg,#0f1726,#0b111d);border:1px solid #1f2b3d;color:#ffffff;overflow:hidden;transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
 .ncx-preset:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
 .ncx-preset b{display:block;font-size:.76rem;font-weight:900;color:#f8fafc}
-.ncx-preset small{display:block;font-size:.64rem;font-weight:600;color:#8b9ab0;margin-top:3px}
-.nba-coach-preset.ncx-preset:hover{transform:translateY(-1px);border-color:var(--c);box-shadow:0 6px 16px rgba(0,0,0,.35);color:#e2e8f0}
+.ncx-preset small{display:block;font-size:.64rem;font-weight:600;color:#ffffff;margin-top:3px}
+.nba-coach-preset.ncx-preset:hover{transform:translateY(-1px);border-color:var(--c);box-shadow:0 6px 16px rgba(0,0,0,.35);color:#ffffff}
 .ncx .nba-coach-preset.is-on{border-color:var(--c,#38bdf8);box-shadow:0 0 0 1px var(--c,#38bdf8) inset}
 .ncx-mk{position:relative;background:linear-gradient(135deg,#0f1726,#0b111d);border:1px solid #1f2b3d;border-radius:12px;padding:10px 12px 10px 15px;overflow:hidden}
 .ncx-mk:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(#22c55e,#f87171)}
@@ -9456,8 +9456,8 @@ NBA_COACH_HTML = r"""
 .ncx-ask-ico{font-size:1rem;opacity:.8}
 .ncx-ask .nba-coach-input{background:transparent;border:0;box-shadow:none!important}
 .ncx-ask .nba-coach-send{align-self:stretch;padding:10px 20px;font-size:.8rem;background:linear-gradient(135deg,#0284c7,#7c3aed)}
-.ncx-how{margin-top:8px;color:#64748b;font-size:.65rem;line-height:1.45}
-.ncx-how>summary{cursor:pointer;color:#7c8aa0;font-weight:800;list-style:none;display:inline-block}
+.ncx-how{margin-top:8px;color:#ffffff;font-size:.65rem;line-height:1.45}
+.ncx-how>summary{cursor:pointer;color:#ffffff;font-weight:800;list-style:none;display:inline-block}
 .ncx-how>summary::-webkit-details-marker{display:none}
 .ncx-how>div{margin-top:6px}
 @media(max-width:860px){.ncx-hc-grid{grid-template-columns:1fr}}
@@ -9465,27 +9465,27 @@ NBA_COACH_HTML = r"""
 @media(max-width:420px){.ncx-grid{grid-template-columns:1fr}}
 /* ── NBA player card ── */
 #ladderOverlay{position:fixed;inset:0;background:rgba(2,6,23,.84);z-index:10030;display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(4px)}
-.nba-pc{background:linear-gradient(170deg,#111827,#0a0f1c);border:1px solid #334155;border-top:3px solid;border-radius:18px;max-width:600px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.7);color:#e2e8f0;text-align:left}
+.nba-pc{background:linear-gradient(170deg,#111827,#0a0f1c);border:1px solid #334155;border-top:3px solid;border-radius:18px;max-width:600px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.7);color:#ffffff;text-align:left}
 .nba-pc-hd{display:flex;align-items:center;gap:14px;padding:18px 18px 14px;background:radial-gradient(ellipse at top left,rgba(99,102,241,.18),transparent 65%)}
-.nba-pc-hs{position:relative;width:68px;height:68px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a3445,#141922);border:2px solid;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.25rem;color:#94a3b8}
+.nba-pc-hs{position:relative;width:68px;height:68px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a3445,#141922);border:2px solid;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.25rem;color:#ffffff}
 .nba-pc-hs .face{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .nba-pc-hs .team{position:absolute;right:-5px;bottom:-4px;width:27px;height:27px;background:#0b1220;border:1px solid #334155;border-radius:50%;padding:2px;object-fit:contain}
 .nba-pc-name{color:#fff;font-size:1.22rem;font-weight:900;line-height:1.15}
-.nba-pc-meta{color:#cbd5e1;font-size:.8rem;font-weight:700;margin-top:4px}
+.nba-pc-meta{color:#ffffff;font-size:.8rem;font-weight:700;margin-top:4px}
 .nba-pc-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 .nba-pc-badge{font-size:.68rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#a5b4fc;border:1px solid rgba(165,180,252,.45);background:rgba(99,102,241,.12);padding:3px 8px;border-radius:6px}
-.nba-pc-x{align-self:flex-start;background:#1e293b;border:0;color:#cbd5e1;width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:1.1rem;flex-shrink:0}
+.nba-pc-x{align-self:flex-start;background:#1e293b;border:0;color:#ffffff;width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:1.1rem;flex-shrink:0}
 .nba-pc-bd{padding:4px 18px 18px}
 .nba-pc-k{color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
-.nba-pc-dim{color:#94a3b8;font-size:.7rem}
-.nba-pc-sub{color:#cbd5e1;font-size:.8rem;margin-top:2px}.nba-pc-sub b{color:#fbbf24;font-family:monospace;font-size:.92rem}
+.nba-pc-dim{color:#ffffff;font-size:.7rem}
+.nba-pc-sub{color:#ffffff;font-size:.8rem;margin-top:2px}.nba-pc-sub b{color:#fbbf24;font-family:monospace;font-size:.92rem}
 .nba-pc-play{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid;border-radius:14px;padding:13px 15px}
 .nba-pc-edge{text-align:center;border:1px solid;border-radius:12px;padding:8px 12px}.nba-pc-edge b{display:block;font-size:1.35rem;line-height:1}.nba-pc-edge span{font-size:.62rem;font-weight:900}
 .nba-pc-edge.up{color:#4ade80;border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.1)}.nba-pc-edge.down{color:#f87171;border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.1)}
 .nba-pc-sec,.nba-sl{margin-top:12px;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:12px 14px}
 .nba-pc-bar{position:relative;height:12px;background:#1e293b;border-radius:999px}
 .nba-pc-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#4338ca,#818cf8);border-radius:999px}
-.nba-pc-bar em{position:absolute;top:-4px;bottom:-4px;width:3px;background:#f8fafc;border-radius:2px}
+::placeholder{color:#ffffff!important;opacity:.85}.nba-pc-bar em{position:absolute;top:-4px;bottom:-4px;width:3px;background:#f8fafc;border-radius:2px}
 .nba-pc-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .nba-pc-tile{background:#0f172a;border:1px solid #1e293b;border-radius:11px;padding:10px;text-align:center}.nba-pc-tile .v{font-weight:900;font-size:1.05rem}
 .nba-pc-chips{display:flex;flex-wrap:wrap;gap:5px}
@@ -9496,11 +9496,11 @@ NBA_COACH_HTML = r"""
 .nba-sl-line{display:flex;align-items:center;justify-content:center;gap:18px}
 .nba-sl-line button{width:40px;height:40px;border-radius:50%;background:#2563eb;color:#fff;border:0;font-size:1.4rem;font-weight:900;cursor:pointer}
 .nba-sl-val{min-width:110px;text-align:center;font-size:1.9rem;font-weight:900;color:#fff;line-height:1.1}
-.nba-sl-val small{display:block;font-size:.62rem;color:#fbbf24;letter-spacing:.08em}.nba-sl-val small.alt{color:#94a3b8}
+.nba-sl-val small{display:block;font-size:.62rem;color:#fbbf24;letter-spacing:.08em}.nba-sl-val small.alt{color:#ffffff}
 .nba-sl input[type=range]{width:100%;margin:10px 0;accent-color:#3b82f6;height:28px;cursor:pointer}
 .nba-sl-row{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:7px 0;border-top:1px solid #1e293b;font-weight:900;font-size:.95rem;text-align:center}
-.nba-sl-row>span:first-child{text-align:left;color:#cbd5e1;font-size:.82rem}
-.nba-sl-row.head{font-size:.78rem;border-top:0}.nba-sl-row small{font-size:.72rem;opacity:.85}.nba-sl-none{color:#64748b}
+.nba-sl-row>span:first-child{text-align:left;color:#ffffff;font-size:.82rem}
+.nba-sl-row.head{font-size:.78rem;border-top:0}.nba-sl-row small{font-size:.72rem;opacity:.85}.nba-sl-none{color:#ffffff}
 .nbc-full{flex:1;background:#2563eb;border:0;color:#fff;border-radius:9px;padding:10px 12px;font-size:.84rem;font-weight:800;cursor:pointer;font-family:inherit}
 .nbc-full:hover{background:#1d4ed8}
 .nbc-tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -9552,16 +9552,16 @@ body.pbx-lock #nba-bet-modal{z-index:10025!important}
 .pbx-th b{font-size:1.05rem}.pbx-th span{font-size:1.6rem;font-weight:900;color:#fbbf24}
 .pbx-leg{border-top:1px solid #263247;padding:10px 0;margin-top:8px}.pbx-leg.locked{border-top-color:#f59e0b}
 .pbx-leg .top{display:flex;justify-content:space-between;gap:8px}.pbx .pbx-leg .who{background:none;padding:0;font-size:1.1rem;font-weight:900;text-align:left}
-.pbx-leg .odds{font-size:1.1rem}.pbx-leg .mid{font-size:1rem;font-weight:700;margin-top:2px}.pbx-leg .meta{font-size:.85rem;color:#d5ddea;margin-top:2px}
+.pbx-leg .odds{font-size:1.1rem}.pbx-leg .mid{font-size:1rem;font-weight:700;margin-top:2px}.pbx-leg .meta{font-size:.85rem;color:#ffffff;margin-top:2px}
 .pbx .ov{color:#4ade80;font-weight:900}.pbx .un{color:#f87171;font-weight:900}.pbx-sides .ov,.pbx-sides .un{color:#fff}
 .pbx-leg .acts{display:flex;gap:6px;margin-top:7px}.pbx-leg .acts button{background:#23304a;border-radius:7px;padding:5px 9px;font-size:.85rem;font-weight:700}
 .pbx-pay{display:flex;gap:18px;align-items:flex-end;border-top:1px solid #263247;padding-top:10px}
 .pbx-pay small{display:block;font-size:.85rem}.pbx-pay b{font-size:1.3rem;color:#4ade80}.pbx-pay button{margin-left:auto;background:#23304a;border-radius:8px;padding:8px 14px;font-weight:800}
 .pbx-stake{display:block;margin-top:12px;font-weight:800}.pbx-stake input{display:block;width:130px;margin-top:5px}
-.pbx-fine{margin-top:8px;font-size:.82rem;color:#d5ddea}
+.pbx-fine{margin-top:8px;font-size:.82rem;color:#ffffff}
 .pbx-find{width:100%;box-sizing:border-box;margin-bottom:10px}
 .pbx-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,.8fr) 70px 44px;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid #263247}
-.pbx-row b,.pbx-row span{font-size:1.02rem}.pbx-row small{display:block;font-size:.83rem;color:#d5ddea}
+.pbx-row b,.pbx-row span{font-size:1.02rem}.pbx-row small{display:block;font-size:.83rem;color:#ffffff}
 .pbx-row button{width:40px;height:40px;border-radius:50%;background:#2563eb;font-size:1.4rem;font-weight:900}.pbx-row button:disabled{background:#16a34a;cursor:default}
 .pbx .pbx-jump{display:none}
 @media(max-width:900px){.pbx-body{grid-template-columns:1fr}.pbx aside{position:static;max-height:none}.pbx .pbx-jump{display:block;position:sticky;bottom:6px;width:100%;margin-top:12px;background:#2563eb;border-radius:12px;padding:13px;font-size:1.05rem;font-weight:900}}
@@ -9764,20 +9764,20 @@ function _nbaBoGamesHtml(list){
  var cards=list.map(function(g){
   var sc=Number(g.score||0),col=sc>=70?'#ef4444':(sc>=50?'#f97316':'#eab308');
   var sp=g.strong_spread!=null?(' · spread '+(Number(g.strong_spread)>0?'+':'')+g.strong_spread):'';
-  var chip=function(arr,strong){return (arr||[]).map(function(x){var bo=strong?x.m>=15:x.m<=-15,cc=bo?'#fb923c':'#475569';
-   return '<span title="'+_nbaEsc(String(x.d||''))+' vs '+_nbaEsc(String(x.opp||''))+' '+x.pf+'-'+x.pa+'" style="font-size:.6rem;font-weight:900;padding:2px 5px;border-radius:5px;color:'+(bo?'#fed7aa':'#94a3b8')+';border:1px solid '+cc+';background:'+(bo?'rgba(251,146,60,.14)':'transparent')+'">'+(x.m>0?'+':'')+x.m+'</span>';}).join(' ');};
+  var chip=function(arr,strong){return (arr||[]).map(function(x){var bo=strong?x.m>=15:x.m<=-15,cc=bo?'#fb923c':'#ffffff';
+   return '<span title="'+_nbaEsc(String(x.d||''))+' vs '+_nbaEsc(String(x.opp||''))+' '+x.pf+'-'+x.pa+'" style="font-size:.6rem;font-weight:900;padding:2px 5px;border-radius:5px;color:'+(bo?'#fed7aa':'#ffffff')+';border:1px solid '+cc+';background:'+(bo?'rgba(251,146,60,.14)':'transparent')+'">'+(x.m>0?'+':'')+x.m+'</span>';}).join(' ');};
   return '<div style="flex:1 1 250px;min-width:230px;background:#0b1220;border:1px solid #1e293b;border-left:3px solid '+col+';border-radius:11px;padding:10px 12px">'+
    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="color:#fff;font-size:.8rem">'+_nbaEsc(String(g.strong||''))+' vs '+_nbaEsc(String(g.weak||''))+'</b>'+
    '<span style="color:'+col+';font-weight:950;font-size:.78rem">SCORE '+_nbaEsc(String(g.score==null?'—':g.score))+'</span></div>'+
-   '<div style="color:#94a3b8;font-size:.64rem;margin-top:3px">'+_nbaEsc(String(g.strong||''))+' '+_nbaEsc(String(g.strong_rec||''))+' ('+_nbaEsc(String(g.strong_venue||'').toLowerCase())+') vs '+_nbaEsc(String(g.weak||''))+' '+_nbaEsc(String(g.weak_rec||''))+' · '+Math.round(Number(g.blowout_prob||0)*100)+'% blowout chance'+_nbaEsc(sp)+'</div>'+
-   '<div style="margin-top:6px;color:#cbd5e1;font-size:.64rem;font-weight:800">'+_nbaEsc(String(g.strong||''))+' won by 15+ in '+g.strong_blowouts+'/'+g.strong_total+' '+_nbaEsc(String(g.strong_venue||'').toLowerCase())+' · avg '+(g.strong_avg_margin>0?'+':'')+g.strong_avg_margin+'</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:3px">'+chip(g.strong_games,true)+'</div>'+
-   '<div style="margin-top:6px;color:#cbd5e1;font-size:.64rem;font-weight:800">'+_nbaEsc(String(g.weak||''))+' lost by 15+ in '+g.weak_blowouts+'/'+g.weak_total+' '+_nbaEsc(String(g.weak_venue||'').toLowerCase())+' · avg '+(g.weak_avg_margin>0?'+':'')+g.weak_avg_margin+'</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:3px">'+chip(g.weak_games,false)+'</div>'+
-   '<div style="margin-top:6px;color:#64748b;font-size:.6rem;font-weight:800">'+(g.overs||0)+' Over'+(g.overs===1?'':'s')+' · '+(g.unders||0)+' Under'+(g.unders===1?'':'s')+' qualified</div></div>';
+   '<div style="color:#ffffff;font-size:.64rem;margin-top:3px">'+_nbaEsc(String(g.strong||''))+' '+_nbaEsc(String(g.strong_rec||''))+' ('+_nbaEsc(String(g.strong_venue||'').toLowerCase())+') vs '+_nbaEsc(String(g.weak||''))+' '+_nbaEsc(String(g.weak_rec||''))+' · '+Math.round(Number(g.blowout_prob||0)*100)+'% blowout chance'+_nbaEsc(sp)+'</div>'+
+   '<div style="margin-top:6px;color:#ffffff;font-size:.64rem;font-weight:800">'+_nbaEsc(String(g.strong||''))+' won by 15+ in '+g.strong_blowouts+'/'+g.strong_total+' '+_nbaEsc(String(g.strong_venue||'').toLowerCase())+' · avg '+(g.strong_avg_margin>0?'+':'')+g.strong_avg_margin+'</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:3px">'+chip(g.strong_games,true)+'</div>'+
+   '<div style="margin-top:6px;color:#ffffff;font-size:.64rem;font-weight:800">'+_nbaEsc(String(g.weak||''))+' lost by 15+ in '+g.weak_blowouts+'/'+g.weak_total+' '+_nbaEsc(String(g.weak_venue||'').toLowerCase())+' · avg '+(g.weak_avg_margin>0?'+':'')+g.weak_avg_margin+'</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:3px">'+chip(g.weak_games,false)+'</div>'+
+   '<div style="margin-top:6px;color:#ffffff;font-size:.6rem;font-weight:800">'+(g.overs||0)+' Over'+(g.overs===1?'':'s')+' · '+(g.unders||0)+' Under'+(g.unders===1?'':'s')+' qualified</div></div>';
  }).join('');
- return '<div style="margin-top:12px"><div style="color:#fb923c;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:6px">&#128165; TONIGHT&#39;S BLOWOUT SPOTS <span style="color:#64748b;font-weight:700;letter-spacing:0">(margins in each team&#39;s last 5 at today&#39;s venue · orange = 15+ blowout)</span></div><div style="display:flex;flex-wrap:wrap;gap:8px">'+cards+'</div></div>';
+ return '<div style="margin-top:12px"><div style="color:#fb923c;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:6px">&#128165; TONIGHT&#39;S BLOWOUT SPOTS <span style="color:#ffffff;font-weight:700;letter-spacing:0">(margins in each team&#39;s last 5 at today&#39;s venue · orange = 15+ blowout)</span></div><div style="display:flex;flex-wrap:wrap;gap:8px">'+cards+'</div></div>';
 }
 function _nbaBoDetailHtml(x,tileCss,kCss,secCss){
- var tile=function(k,v,sub,col){return '<div style="'+tileCss+'"><div style="'+kCss+'">'+k+'</div><div style="color:'+(col||'#e2e8f0')+';font-weight:900;font-size:1.05rem;margin-top:3px">'+v+'</div>'+(sub?'<div style="color:#64748b;font-size:.62rem;margin-top:2px">'+sub+'</div>':'')+'</div>';};
+ var tile=function(k,v,sub,col){return '<div style="'+tileCss+'"><div style="'+kCss+'">'+k+'</div><div style="color:'+(col||'#ffffff')+';font-weight:900;font-size:1.05rem;margin-top:3px">'+v+'</div>'+(sub?'<div style="color:#ffffff;font-size:.62rem;margin-top:2px">'+sub+'</div>':'')+'</div>';};
  var sw=Number(x.bo_min_swing||0),swc=sw<0?'#f87171':'#4ade80',ln=Number(x.line);
  var hit=function(v){var n=Number(v);return x.side==='UNDER'?n<ln:n>ln;};
  var hist=(x.bo_history||[]).map(function(g){var h=hit(g.v),c=h?'#4ade80':'#f87171';
@@ -9792,8 +9792,8 @@ function _nbaBoDetailHtml(x,tileCss,kCss,secCss){
    tile('In blowouts',_nbaEsc(String(x.bo_hits))+'/'+_nbaEsc(String(x.bo_total)),'avg '+_nbaEsc(String(x.bo_avg)))+
    tile('Other games',_nbaEsc(String(x.bo_other_hits))+'/'+_nbaEsc(String(x.bo_other_total)),'avg '+_nbaEsc(String(x.bo_other_avg==null?'—':x.bo_other_avg)))+
    tile('Role',_nbaEsc(String(x.bo_role||'')),_nbaEsc(String(x.bo_mpg))+' MPG · '+_nbaEsc(String(x.bo_team_role||'').toLowerCase()))+'</div>'+
-  '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">HIS BLOWOUT GAMES (15+ MARGIN) · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#64748b;font-weight:700;letter-spacing:0">('+_nbaEsc(String(x.bo_seasons||'this season'))+', newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(hist||'<span style="color:#64748b;font-size:.78rem">No blowout games saved</span>')+'</div>'+
-  '<div style="color:#64748b;font-size:.64rem;margin-top:9px">(+/-) = his team&#39;s final margin · <span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>';
+  '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">HIS BLOWOUT GAMES (15+ MARGIN) · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">('+_nbaEsc(String(x.bo_seasons||'this season'))+', newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(hist||'<span style="color:#ffffff;font-size:.78rem">No blowout games saved</span>')+'</div>'+
+  '<div style="color:#ffffff;font-size:.64rem;margin-top:9px">(+/-) = his team&#39;s final margin · <span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>';
 }
 function _ncxTab(key){
   document.querySelectorAll('#nba-coach .ncx-tab').forEach(function(t){t.classList.toggle('active',t.getAttribute('data-ncx-tab')===key);});
@@ -10414,7 +10414,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
     __nbaCoachRows=(d.results||[]).slice(0,10); msg.textContent='';
     var questionHtml='<div class="nba-coach-question">'+_nbaEsc(question)+'</div>';
     if(!__nbaCoachRows.length){
-      box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'+_nbaEsc(document.body.classList.contains('is-admin')?(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.'):'No plays for this list right now.')+'</div>'+'';
+      box.innerHTML=questionHtml+'<div style="margin-top:11px;color:#ffffff;font-size:.78rem;line-height:1.5">'+_nbaEsc(document.body.classList.contains('is-admin')?(d.message||'No loaded NBA prop matched that request with a genuine sportsbook price and positive Coach Edge.'):'No plays for this list right now.')+'</div>'+'';
       box.style.display='block';return;
     }
     var isSafe=(mode==='safest'||mode==='safest_over'||mode==='safest_under'), isSo=mode==='starter_out'||mode==='starter_out_over'||mode==='starter_out_under', isDd=mode==='double_double', isTpf=mode==='true_prob'||mode==='true_prob_over'||mode==='true_prob_under'||mode==='true_prob_value'||mode==='true_prob_value_over'||mode==='true_prob_value_under', isBo=mode==='blowout_over'||mode==='blowout_under', isSit=(mode==='b2b_under'||mode==='rest_over'||mode==='shootout_over'||mode==='grinder_under'||mode==='usage_spike_over'||mode==='turnovers_over'||mode==='turnovers_under');
@@ -10459,9 +10459,9 @@ async function nbaCoachSearch(forceMode,presetQuery){
         if(eVal!=null)stats.push('<span>'+_nbaEsc(edgeLbl)+': <b style="color:'+(eVal>=0?'#4ade80':'#f87171')+'">'+(eVal>=0?'+':'')+eVal.toFixed(1)+'%</b></span>');
         if(x.season_hits!=null&&x.season_games){
           var sr=Math.round((Number(x.season_hits)/Number(x.season_games))*100);
-          stats.push('<span>Season: <b style="color:#e2e8f0">'+_nbaEsc(String(x.season_hits))+'/'+_nbaEsc(String(x.season_games))+' ('+sr+'%)</b></span>');
+          stats.push('<span>Season: <b style="color:#ffffff">'+_nbaEsc(String(x.season_hits))+'/'+_nbaEsc(String(x.season_games))+' ('+sr+'%)</b></span>');
         }else if(x.season_rate!=null){
-          stats.push('<span>Season: <b style="color:#e2e8f0">'+Math.round(Number(x.season_rate)*100)+'%</b></span>');
+          stats.push('<span>Season: <b style="color:#ffffff">'+Math.round(Number(x.season_rate)*100)+'%</b></span>');
         }
         if(isSafe&&x.games){
           var moved=x.base_line!=null&&Number(x.base_line)!==Number(x.line);
@@ -10479,18 +10479,18 @@ async function nbaCoachSearch(forceMode,presetQuery){
         }
       }
       var subTxt=(mode!=='season_consistency'&&x.true_pct!=null)?_nbaTpBreak(x):'';
-      var subHtml=subTxt?'<div style="margin-top:4px;font-size:.7rem;color:#64748b">'+_nbaEsc(subTxt)+'</div>':'';
+      var subHtml=subTxt?'<div style="margin-top:4px;font-size:.7rem;color:#ffffff">'+_nbaEsc(subTxt)+'</div>':'';
       return '<div tabindex="0" data-mpa-stat="'+_nbaEsc(x.stat||'')+'" data-mpa-market="'+_nbaEsc(x.category||x.stat||'')+'" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();nbaCoachDetail('+i+')}" style="cursor:pointer;border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
         +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_nbaEsc(x.player)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_nbaEsc(x.team||'NBA')+oppPart+')</span>'+bdg+badges+'</div>'
-        +'<div style="font-weight:800;color:'+playClr+'">'+playTxt+' &middot; '+_nbaEsc(oddsStr)+(bookTxt?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
+        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_nbaEsc(x.player)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_nbaEsc(x.team||'NBA')+oppPart+')</span>'+bdg+badges+'</div>'
+        +'<div style="font-weight:800;color:'+playClr+'">'+playTxt+' &middot; '+_nbaEsc(oddsStr)+(bookTxt?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
         +'</div>'
-        +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'+stats.join('')+'</div>'
+        +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'+stats.join('')+'</div>'
         +subHtml+'</div>';
     }).join('');
     var summary='<div class="nba-coach-summary nba-user">Here are '+__nbaCoachRows.length+' plays.</div><div class="nba-how">'+(mode==='season_consistency'
       ?'<div class="nba-coach-summary">Players clearing one specific OVER line in <b>70%+ of their games this full season</b> (10+ games), priced <b>-200 or better</b> (standard + alternate lines, 1 best category per player). Tracked automatically before tipoff in Edge Coach Record.</div>'
-      :'<div style="margin-top:11px;color:#e5e7eb;font-size:.76rem;line-height:1.5">'+_nbaEsc(d.message||(isSafe
+      :'<div style="margin-top:11px;color:#ffffff;font-size:.76rem;line-height:1.5">'+_nbaEsc(d.message||(isSafe
       ?('I found '+__nbaCoachRows.length+' players who hit the book line 80%+ against today’s opponent at this venue, then moved each to the safer line with the best hit rate. Ranked by True Prob.')
       :(isSo?('I found '+__nbaCoachRows.length+' backups whose regular starter (24+ MPG) is Out or Doubtful today ('+(mode==='starter_out_over'?'Top 10 Over':mode==='starter_out_under'?'Top 10 Under':'Top 10')+'). Each shows his best '+(mode==='starter_out_over'?'OVER':mode==='starter_out_under'?'UNDER':'side')+' at the book line, '+(mode==='starter_out_under'?'no Blocks or Steals, any odds':'any market or odds')+', ranked by True Prob, with no edge filter.')
       :('I checked the loaded NBA board and ranked '+__nbaCoachRows.length+' matching positive-edge plays.'))))+(isBo||isSit?'':isDd?' DD Prob = (double-double rate in his last 5 home/away games + rate in his last 5 vs today’s opponent) ÷ 2.':' True Prob = (season hit rate + hit rate vs today’s opponent, home and away) ÷ 2; under 4 meetings the season rate counts more, no meetings = season rate only.')+(isSafe?' Not a guarantee.':' Probability edge is shown in percentage points, not traditional expected ROI.')+'</div>')+'</div>';
@@ -10516,13 +10516,13 @@ function renderNbaLivePlays(side){
   var tabs=[['ALL','All Top 10'],['OVER','Overs'],['UNDER','Unders']];
   var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 10px">'+tabs.map(function(it){
     var on=_nbaLiveSide===it[0];
-    return '<button type="button" onclick="renderNbaLivePlays(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#cbd5e1')+'">'+it[1]+'</button>';
+    return '<button type="button" onclick="renderNbaLivePlays(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#ffffff')+'">'+it[1]+'</button>';
   }).join('')+'<button type="button" onclick="askNbaLivePlays()" style="margin-left:auto;padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid #10b981;background:#064e3b;color:#6ee7b7">&#8635; Refresh Live Now</button></div>';
   var gCount=Number(_nbaLiveMeta.liveGames||0);
   var html='<div class="nba-coach-question">&#9889; Best Live NBA Plays Now ('+gCount+' live game'+(gCount===1?'':'s')+')</div>'
-    +'<div style="margin-top:8px;color:#cbd5e1;font-size:.78rem;line-height:1.5">Combines live NBA box scores (current stat, quarter/clock, live minutes), your app&#39;s pregame True Prob, and fresh live in-game odds. <b>100% isolated</b> — never modifies pregame picks or records.</div>'+bar;
+    +'<div style="margin-top:8px;color:#ffffff;font-size:.78rem;line-height:1.5">Combines live NBA box scores (current stat, quarter/clock, live minutes), your app&#39;s pregame True Prob, and fresh live in-game odds. <b>100% isolated</b> — never modifies pregame picks or records.</div>'+bar;
   if(!list.length){
-    html+='<div style="margin-top:10px;color:#94a3b8;font-size:.82rem">'+_nbaEsc(document.body.classList.contains('is-admin')&&_nbaLiveMeta.message||'No live NBA plays right now (check during a live game or halftime).')+'</div>';
+    html+='<div style="margin-top:10px;color:#ffffff;font-size:.82rem">'+_nbaEsc(document.body.classList.contains('is-admin')&&_nbaLiveMeta.message||'No live NBA plays right now (check during a live game or halftime).')+'</div>';
   }else{
     html+=list.map(function(p,i){
       var isUnder=p.side==='UNDER',accent=isUnder?'#f87171':'#10b981',playClr=isUnder?'#f87171':'#34d399';
@@ -10531,10 +10531,10 @@ function renderNbaLivePlays(side){
       var tagFg=p.spotTag==='Buy the Dip'?'#fdba74':(p.spotTag==='Almost There'?'#6ee7b7':(p.spotTag==='Pace Fade'?'#93c5fd':'#c7d2fe'));
       return '<div style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
         +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_nbaEsc(p.player)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_nbaEsc(p.team)+' vs '+_nbaEsc(p.opponent)+' &middot; '+_nbaEsc(p.clock||'')+' &middot; '+_nbaEsc(p.score||'')+')</span><span style="background:'+tagBg+';color:'+tagFg+';padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">'+_nbaEsc(p.spotTag||'Live Edge')+'</span></div>'
-        +'<div style="font-weight:800;color:'+playClr+'">'+_nbaEsc(p.side)+' '+_nbaEsc(String(p.line))+' '+_nbaEsc(p.market)+' &middot; '+_nbaEsc(oddsStr)+(p.book?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+_nbaEsc(p.book)+'</span>':'')+'</div>'
+        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_nbaEsc(p.player)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_nbaEsc(p.team)+' vs '+_nbaEsc(p.opponent)+' &middot; '+_nbaEsc(p.clock||'')+' &middot; '+_nbaEsc(p.score||'')+')</span><span style="background:'+tagBg+';color:'+tagFg+';padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">'+_nbaEsc(p.spotTag||'Live Edge')+'</span></div>'
+        +'<div style="font-weight:800;color:'+playClr+'">'+_nbaEsc(p.side)+' '+_nbaEsc(String(p.line))+' '+_nbaEsc(p.market)+' &middot; '+_nbaEsc(oddsStr)+(p.book?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+_nbaEsc(p.book)+'</span>':'')+'</div>'
         +'</div>'
-        +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'
+        +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'
         +'<span>Now: <b style="color:#38bdf8">'+_nbaEsc(String(p.current))+' / '+_nbaEsc(String(p.line))+'</b>'+(p.mins!=null?' ('+_nbaEsc(String(p.mins))+' min)':'')+'</span>'
         +'<span>Pregame Prob: <b>'+_nbaEsc(String(p.pregameProb))+'%</b></span>'
         +'<span>Live Prob: <b style="color:'+accent+'">'+_nbaEsc(String(p.liveProb))+'%</b></span>'
@@ -10557,7 +10557,7 @@ async function openNbaLivePlaysRecord(){
       +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">'
       +'<b style="color:#f8fafc;font-size:1.05rem">&#9889; NBA Live Plays Record</b>'
       +'<button type="button" onclick="document.getElementById(&#39;liveRecModal_nba&#39;).remove()" style="padding:5px 12px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-weight:800;cursor:pointer">&#10005; Close</button></div>'
-      +'<div id="liveRecBody_nba" style="color:#cbd5e1;font-size:.84rem">Loading &amp; grading NBA Live Plays Record&#8230;</div></div>';
+      +'<div id="liveRecBody_nba" style="color:#ffffff;font-size:.84rem">Loading &amp; grading NBA Live Plays Record&#8230;</div></div>';
     document.body.appendChild(ov);
   }
   var body=document.getElementById('liveRecBody_nba');if(!body)return;
@@ -10567,7 +10567,7 @@ async function openNbaLivePlaysRecord(){
     if(!res.ok)throw new Error((data&&data.detail)||('HTTP '+res.status));
     var sm=data.summary||{},days=data.days||[];
     var pClr=(sm.profit||0)>=0?'#4ade80':'#f87171';
-    var html='<div style="display:flex;gap:14px;flex-wrap:wrap;padding:10px 12px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;margin-bottom:12px;font-size:.82rem;color:#cbd5e1">'
+    var html='<div style="display:flex;gap:14px;flex-wrap:wrap;padding:10px 12px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;margin-bottom:12px;font-size:.82rem;color:#ffffff">'
       +'<span>Record: <b style="color:#f8fafc">'+(sm.wins||0)+'-'+(sm.losses||0)+((sm.pushes||0)?'-'+sm.pushes:'')+'</b> ('+(sm.winPct||0)+'%)</span>'
       +'<span>Pending: <b style="color:#fbbf24">'+(sm.pending||0)+'</b></span>'
       +'<span>Profit ($100): <b style="color:'+pClr+'">'+((sm.profit||0)>=0?'+':'')+'$'+Number(sm.profit||0).toFixed(0)+'</b></span>'
@@ -10575,7 +10575,7 @@ async function openNbaLivePlaysRecord(){
       +'<span>Overs: <b>'+(sm.overWins||0)+'-'+(sm.overLosses||0)+'</b> &middot; Unders: <b>'+(sm.underWins||0)+'-'+(sm.underLosses||0)+'</b></span>'
       +'</div>';
     if(!days.length){
-      html+='<div style="color:#94a3b8;font-size:.82rem">No live plays saved yet. Plays auto-save every 10 minutes during live games (and whenever you press Gather Best Live Plays Now).</div>';
+      html+='<div style="color:#ffffff;font-size:.82rem">No live plays saved yet. Plays auto-save every 10 minutes during live games (and whenever you press Gather Best Live Plays Now).</div>';
     }else{
       html+=days.map(function(d){
         var plist=d.picks||d.detail||d.plays||[];
@@ -10590,19 +10590,19 @@ async function openNbaLivePlaysRecord(){
         var dClr=dpl>=0?'#4ade80':'#f87171';
         var rowsHtml=plist.map(function(p){
           var rs=String(p.result||'PENDING').toUpperCase();
-          var rc=rs==='WIN'?'#4ade80':(rs==='LOSS'?'#f87171':(rs==='PUSH'?'#94a3b8':'#fbbf24'));
+          var rc=rs==='WIN'?'#4ade80':(rs==='LOSS'?'#f87171':(rs==='PUSH'?'#ffffff':'#fbbf24'));
           var accent=p.side==='UNDER'?'#f87171':'#10b981';
           var oddsStr=p.odds!=null?(Number(p.odds)>0?'+'+p.odds:String(p.odds)):'--';
-          var bk=p.book?(' <span style="color:#94a3b8;font-size:.74rem">('+_nbaEsc(p.book)+')</span>'):'';
+          var bk=p.book?(' <span style="color:#ffffff;font-size:.74rem">('+_nbaEsc(p.book)+')</span>'):'';
           var tag=p.spotTag?(' <span style="background:rgba(56,189,248,.14);color:#38bdf8;padding:1px 6px;border-radius:999px;font-size:.7rem;font-weight:700">'+_nbaEsc(p.spotTag)+'</span>'):'';
           return '<div style="border-left:3px solid '+accent+';padding:8px 12px;margin:6px 0;background:#0f172a;border-radius:6px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:.8rem">'
-            +'<div><b style="color:#f8fafc">'+_nbaEsc(p.player)+'</b> <span style="color:#94a3b8">('+_nbaEsc(p.team)+' vs '+_nbaEsc(p.opponent)+(p.clock?' &middot; '+_nbaEsc(p.clock):'')+')</span> &middot; <b style="color:'+accent+'">'+_nbaEsc(p.side)+' '+_nbaEsc(String(p.line))+' '+_nbaEsc(p.market)+'</b> '+_nbaEsc(oddsStr)+bk+tag+'</div>'
+            +'<div><b style="color:#f8fafc">'+_nbaEsc(p.player)+'</b> <span style="color:#ffffff">('+_nbaEsc(p.team)+' vs '+_nbaEsc(p.opponent)+(p.clock?' &middot; '+_nbaEsc(p.clock):'')+')</span> &middot; <b style="color:'+accent+'">'+_nbaEsc(p.side)+' '+_nbaEsc(String(p.line))+' '+_nbaEsc(p.market)+'</b> '+_nbaEsc(oddsStr)+bk+tag+'</div>'
             +'<div>'+(p.actual!=null?'Final: <b style="color:#f8fafc">'+_nbaEsc(String(p.actual))+'</b> &middot; ':'')+'<b style="color:'+rc+'">'+rs+'</b></div></div>';
         }).join('');
         return '<details style="margin:8px 0;background:#0f172a;border:1px solid #1e293b;border-radius:10px;overflow:hidden">'
           +'<summary style="cursor:pointer;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:.86rem;color:#38bdf8;list-style:none">'
-          +'<span>&#9662; '+_nbaEsc(d.date)+' <span style="color:#94a3b8;font-weight:600;font-size:.78rem">('+plist.length+' plays &middot; click to view)</span></span>'
-          +'<span style="color:#e2e8f0">'+dw+'-'+dl+(dpe?' &middot; '+dpe+' pend':'')+' &middot; <span style="color:'+dClr+'">'+(dpl>=0?'+':'')+'$'+Math.round(dpl)+'</span></span>'
+          +'<span>&#9662; '+_nbaEsc(d.date)+' <span style="color:#ffffff;font-weight:600;font-size:.78rem">('+plist.length+' plays &middot; click to view)</span></span>'
+          +'<span style="color:#ffffff">'+dw+'-'+dl+(dpe?' &middot; '+dpe+' pend':'')+' &middot; <span style="color:'+dClr+'">'+(dpl>=0?'+':'')+'$'+Math.round(dpl)+'</span></span>'
           +'</summary>'
           +'<div style="padding:4px 12px 10px;border-top:1px solid #1e293b">'+rowsHtml+'</div></details>';
       }).join('');
@@ -10616,7 +10616,7 @@ async function askNbaLivePlays(){
   var btn=document.getElementById('nbaLivePlaysBtn'),box=document.getElementById('nbaCoachResults'),msg=document.getElementById('nbaCoachMsg');
   if(btn){btn.disabled=true;btn.textContent='⚡ Scanning…';}
   if(msg)msg.textContent='';
-  if(box){box.style.display='block';box.innerHTML='<div style="padding:12px;color:#cbd5e1;font-size:.84rem">&#9889; Fetching live NBA box scores &amp; fresh in-game prop odds&#8230;</div>';try{box.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}}
+  if(box){box.style.display='block';box.innerHTML='<div style="padding:12px;color:#ffffff;font-size:.84rem">&#9889; Fetching live NBA box scores &amp; fresh in-game prop odds&#8230;</div>';try{box.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}}
   try{
     var tok=localStorage.getItem('__mpa_token')||'',dp=document.getElementById('datePicker'),ds=(dp&&dp.value)||'__TODAY__';
     var res=await fetch('/api/nba/live-plays?date_str='+encodeURIComponent(ds)+'&_tok='+encodeURIComponent(tok),{cache:'no-store'});
@@ -10654,8 +10654,8 @@ function nbaCoachDetail(i){
  var lineNum=Number(x.line);
  var _isHit=function(v){var n=Number(v);if(!isFinite(n)||!isFinite(lineNum))return null;return x.side==='UNDER'?n<lineNum:n>lineNum;};
  var _chips=function(list){
-  if(!list.length)return '<span style="color:#64748b;font-size:.78rem">No qualifying games</span>';
-  return list.map(function(v){var h=_isHit(v),c=h==null?'#94a3b8':(h?'#4ade80':'#f87171');
+  if(!list.length)return '<span style="color:#ffffff;font-size:.78rem">No qualifying games</span>';
+  return list.map(function(v){var h=_isHit(v),c=h==null?'#ffffff':(h?'#4ade80':'#f87171');
    return '<span style="min-width:30px;text-align:center;font-size:.8rem;font-weight:900;padding:4px 7px;border-radius:7px;color:'+c+';border:1px solid '+c+'55;background:'+c+'14">'+_nbaEsc(String(v))+'</span>';}).join('');
  };
  var games=(x.game_log||[]).filter(function(v){return v!=null&&v!=='';});
@@ -10674,63 +10674,63 @@ function nbaCoachDetail(i){
  var model=Math.max(0,Math.min(1,Number(x.model_probability)||0)),implied=Math.max(0,Math.min(1,Number(x.implied_probability)||0));
  var oddsTxt=(Number(x.odds)>0?'+':'')+String(x.odds);
  var tileCss='background:#0f172a;border:1px solid #1e293b;border-radius:11px;padding:10px;text-align:center';
- var kCss='color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase';
+ var kCss='color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase';
  var secCss='margin-top:12px;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:12px 14px';
  var ddHtml='',boHtml=isBo?_nbaBoDetailHtml(x,tileCss,kCss,secCss):'';
  if(isDd){
   var _ddChips=function(list,withOpp){
-   if(!list||!list.length)return '<span style="color:#64748b;font-size:.78rem">No games</span>';
+   if(!list||!list.length)return '<span style="color:#ffffff;font-size:.78rem">No games</span>';
    return list.map(function(g){var c=g.dd?'#4ade80':'#f87171';
     return '<span title="'+_nbaEsc(String(g.d||''))+'" style="font-size:.72rem;font-weight:800;padding:4px 7px;border-radius:7px;color:'+c+';border:1px solid '+c+'55;background:'+c+'14">'+_nbaEsc(String(g.d||'').slice(5))+(withOpp&&g.opp?' vs '+_nbaEsc(g.opp):(g.loc?' '+_nbaEsc(String(g.loc).charAt(0)):''))+' · '+_nbaEsc(g.box||'')+'</span>';}).join('');
   };
-  var _ddTile=function(k,h,t){return '<div style="'+tileCss+'"><div style="'+kCss+'">'+k+'</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+(t?_nbaEsc(String(h))+'/'+_nbaEsc(String(t)):'—')+'</div></div>';};
+  var _ddTile=function(k,h,t){return '<div style="'+tileCss+'"><div style="'+kCss+'">'+k+'</div><div style="color:#ffffff;font-weight:900;font-size:1.05rem;margin-top:3px">'+(t?_nbaEsc(String(h))+'/'+_nbaEsc(String(t)):'—')+'</div></div>';};
   var vWord=x.venue==='HOME'?'Home':'Away';
   ddHtml='<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">'+
    _ddTile('Last 5 '+vWord,x.dd_venue_hits,x.dd_venue_total)+_ddTile('Last 5 vs opp',x.dd_opp_hits,x.dd_opp_total)+
    _ddTile('Last 10',x.dd_l10_hits,x.dd_l10_total)+_ddTile('This season',x.dd_season_hits,x.dd_season_total)+'</div>'+
-   '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+((x.dd_venue_games||[]).length)+' '+vWord.toUpperCase()+' GAMES <span style="color:#64748b;font-weight:700;letter-spacing:0">(newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+_ddChips(x.dd_venue_games,true)+'</div>'+
-   '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">LAST '+((x.dd_opp_games||[]).length)+' VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' <span style="color:#64748b;font-weight:700;letter-spacing:0">(any venue, all seasons)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+_ddChips(x.dd_opp_games,false)+'</div>'+
-   '<div style="color:#64748b;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = double-double · <span style="color:#f87171">Red</span> = no double-double · p/r/a = points/rebounds/assists</div></div>';
+   '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+((x.dd_venue_games||[]).length)+' '+vWord.toUpperCase()+' GAMES <span style="color:#ffffff;font-weight:700;letter-spacing:0">(newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+_ddChips(x.dd_venue_games,true)+'</div>'+
+   '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">LAST '+((x.dd_opp_games||[]).length)+' VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">(any venue, all seasons)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+_ddChips(x.dd_opp_games,false)+'</div>'+
+   '<div style="color:#ffffff;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = double-double · <span style="color:#f87171">Red</span> = no double-double · p/r/a = points/rebounds/assists</div></div>';
  }
  var slHtml=isDd?'':_nbaSliderHtml(x.base_line!=null?x.base_line:x.line,[{label:'Last '+(games.length||10),vals:games},{label:'Vs '+_nbaEsc(x.opp||'opponent'),vals:oppList}]);
  ov.innerHTML='<style>@keyframes nbaCoachFadeIn{from{opacity:0}to{opacity:1}}@keyframes nbaCoachSlideIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}</style>'+
  '<div style="background:linear-gradient(170deg,#111827,#0a0f1c);border:1px solid #334155;border-top:3px solid '+sideColor+';border-radius:18px;max-width:600px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.7);animation:nbaCoachSlideIn .18s ease-out">'+
  '<div style="display:flex;align-items:center;gap:14px;padding:18px 18px 14px;background:radial-gradient(ellipse at top left,rgba(99,102,241,.18),transparent 65%)">'+
   '<div style="position:relative;width:68px;height:68px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a3445,#141922);border:2px solid '+sideColor+';display:flex;align-items:center;justify-content:center">'+
-   '<span style="font-weight:900;font-size:1.25rem;color:#94a3b8">'+_nbaEsc(ini)+'</span>'+
+   '<span style="font-weight:900;font-size:1.25rem;color:#ffffff">'+_nbaEsc(ini)+'</span>'+
    (head?'<img src="'+head+'" alt="" onerror="this.style.display=&#39;none&#39;" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%">':'')+
    (logo?'<img src="'+logo+'" alt="" onerror="this.style.display=&#39;none&#39;" style="position:absolute;right:-5px;bottom:-4px;width:27px;height:27px;background:#0b1220;border:1px solid #334155;border-radius:50%;padding:2px;object-fit:contain">':'')+
   '</div>'+
   '<div style="flex:1;min-width:0"><div style="color:#fff;font-size:1.22rem;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+_nbaEsc(x.player)+'</div>'+
-   '<div style="color:#94a3b8;font-size:.78rem;font-weight:700;margin-top:4px">'+meta+'</div>'+
+   '<div style="color:#ffffff;font-size:.78rem;font-weight:700;margin-top:4px">'+meta+'</div>'+
    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px"><span style="font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#a5b4fc;border:1px solid rgba(165,180,252,.45);background:rgba(99,102,241,.12);padding:3px 8px;border-radius:6px">'+_nbaEsc(x.category)+'</span>'+
    (x.alternate?'<span style="font-size:.66rem;font-weight:900;letter-spacing:.08em;color:#fbbf24;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.1);padding:3px 8px;border-radius:6px">GENUINE ALTERNATE</span>':'')+'</div></div>'+
-  '<button onclick="_nbaCloseCoachDetail()" aria-label="Close Coach details" style="align-self:flex-start;background:#1e293b;border:0;color:#cbd5e1;width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:1.1rem;flex-shrink:0">&#215;</button></div>'+
+  '<button onclick="_nbaCloseCoachDetail()" aria-label="Close Coach details" style="align-self:flex-start;background:#1e293b;border:0;color:#ffffff;width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:1.1rem;flex-shrink:0">&#215;</button></div>'+
  '<div style="padding:4px 18px 18px">'+
  '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid '+sideColor+'55;background:linear-gradient(135deg,'+sideColor+'1c,rgba(255,255,255,.02));border-radius:14px;padding:13px 15px">'+
-  '<div><div style="color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.1em">THE PLAY</div>'+
+  '<div><div style="color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.1em">THE PLAY</div>'+
   '<div style="color:'+sideColor+';font-size:1.45rem;font-weight:900;line-height:1.15">'+_nbaEsc(playTxt)+'</div>'+
-  '<div style="color:#94a3b8;font-size:.74rem;margin-top:2px"><b style="color:#fbbf24;font-family:monospace;font-size:.92rem">'+_nbaEsc(oddsTxt)+'</b> · '+_nbaEsc(x.source||'Sportsbook line')+'</div></div>'+
-  '<div style="text-align:center;background:'+(x.edge>=0?'rgba(74,222,128,.1)':'rgba(248,113,113,.1)')+';border:1px solid '+(x.edge>=0?'rgba(74,222,128,.35)':'rgba(248,113,113,.35)')+';border-radius:12px;padding:8px 12px"><div style="color:'+(x.edge>=0?'#4ade80':'#f87171')+';font-size:1.35rem;font-weight:900;line-height:1">'+(x.edge==null?'—':(x.edge>=0?'+':'')+(x.edge*100).toFixed(1)+'%')+'</div><div style="color:#94a3b8;font-size:.58rem;font-weight:900;letter-spacing:.1em;margin-top:3px">'+(x.safest?'EDGE':'COACH EDGE')+'</div></div></div>'+
+  '<div style="color:#ffffff;font-size:.74rem;margin-top:2px"><b style="color:#fbbf24;font-family:monospace;font-size:.92rem">'+_nbaEsc(oddsTxt)+'</b> · '+_nbaEsc(x.source||'Sportsbook line')+'</div></div>'+
+  '<div style="text-align:center;background:'+(x.edge>=0?'rgba(74,222,128,.1)':'rgba(248,113,113,.1)')+';border:1px solid '+(x.edge>=0?'rgba(74,222,128,.35)':'rgba(248,113,113,.35)')+';border-radius:12px;padding:8px 12px"><div style="color:'+(x.edge>=0?'#4ade80':'#f87171')+';font-size:1.35rem;font-weight:900;line-height:1">'+(x.edge==null?'—':(x.edge>=0?'+':'')+(x.edge*100).toFixed(1)+'%')+'</div><div style="color:#ffffff;font-size:.58rem;font-weight:900;letter-spacing:.1em;margin-top:3px">'+(x.safest?'EDGE':'COACH EDGE')+'</div></div></div>'+
  (x.base_line!=null?'<div style="display:flex;align-items:center;gap:10px;margin-top:12px;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:11px 14px">'+
-  '<div style="flex:1;text-align:center"><div style="color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em">BOOK LINE</div><div style="color:#cbd5e1;font-weight:900;font-size:1.05rem;margin-top:2px">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.base_line))+'</div><div style="color:#94a3b8;font-size:.72rem">'+_nbaEsc(String(x.base_hits))+'/'+_nbaEsc(String(x.games))+' · '+Math.round(Number(x.base_hit_rate)*100)+'%</div></div>'+
+  '<div style="flex:1;text-align:center"><div style="color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.08em">BOOK LINE</div><div style="color:#ffffff;font-weight:900;font-size:1.05rem;margin-top:2px">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.base_line))+'</div><div style="color:#ffffff;font-size:.72rem">'+_nbaEsc(String(x.base_hits))+'/'+_nbaEsc(String(x.games))+' · '+Math.round(Number(x.base_hit_rate)*100)+'%</div></div>'+
   '<div style="color:'+sideColor+';font-size:1.3rem;font-weight:900">&#8594;</div>'+
-  '<div style="flex:1;text-align:center"><div style="color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em">SAFER LINE</div><div style="color:'+sideColor+';font-weight:900;font-size:1.05rem;margin-top:2px">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+'</div><div style="color:'+(x.exact_app?'#fbbf24':'#94a3b8')+';font-size:.72rem;font-weight:800">'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+' · '+(Number(x.games)?Math.round(Number(x.hits)/Number(x.games)*100):0)+'%</div></div></div>':'')+
- '<div style="'+secCss+'"><div style="display:flex;justify-content:space-between;font-size:.7rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">'+(isBo?'BLOWOUT PROB ':(isDd?'DD PROB ':'TRUE PROB '))+(x.model_probability==null?'— (no same-line app estimate)':(model*100).toFixed(1)+'%')+'</span><span style="color:#94a3b8">BOOK IMPLIED '+(implied*100).toFixed(1)+'%</span></div>'+
-  (x.true_pct!=null?'<div class="nba-how" style="color:#94a3b8;font-size:.64rem;margin-bottom:7px">(season hit rate + hit rate vs opponent, home and away) ÷ 2 · '+_nbaEsc(_nbaTpBreak(x))+'</div>':'')+
+  '<div style="flex:1;text-align:center"><div style="color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.08em">SAFER LINE</div><div style="color:'+sideColor+';font-weight:900;font-size:1.05rem;margin-top:2px">'+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+'</div><div style="color:'+(x.exact_app?'#fbbf24':'#ffffff')+';font-size:.72rem;font-weight:800">'+_nbaEsc(String(x.hits))+'/'+_nbaEsc(String(x.games))+' · '+(Number(x.games)?Math.round(Number(x.hits)/Number(x.games)*100):0)+'%</div></div></div>':'')+
+ '<div style="'+secCss+'"><div style="display:flex;justify-content:space-between;font-size:.7rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">'+(isBo?'BLOWOUT PROB ':(isDd?'DD PROB ':'TRUE PROB '))+(x.model_probability==null?'— (no same-line app estimate)':(model*100).toFixed(1)+'%')+'</span><span style="color:#ffffff">BOOK IMPLIED '+(implied*100).toFixed(1)+'%</span></div>'+
+  (x.true_pct!=null?'<div class="nba-how" style="color:#ffffff;font-size:.64rem;margin-bottom:7px">(season hit rate + hit rate vs opponent, home and away) ÷ 2 · '+_nbaEsc(_nbaTpBreak(x))+'</div>':'')+
   '<div style="position:relative;height:12px;background:#1e293b;border-radius:999px;overflow:visible">'+
    '<div style="position:absolute;left:0;top:0;bottom:0;width:'+(model*100).toFixed(1)+'%;background:linear-gradient(90deg,#4338ca,#818cf8);border-radius:999px"></div>'+
    '<div title="Book implied" style="position:absolute;top:-4px;bottom:-4px;left:calc('+(implied*100).toFixed(1)+'% - 1px);width:3px;background:#f8fafc;border-radius:2px;box-shadow:0 0 6px rgba(255,255,255,.6)"></div>'+
-  '</div><div style="color:#64748b;font-size:.66rem;margin-top:7px">White marker = sportsbook break-even. Bar past the marker = edge.</div></div>'+
+  '</div><div style="color:#ffffff;font-size:.66rem;margin-top:7px">White marker = sportsbook break-even. Bar past the marker = edge.</div></div>'+
  slHtml+
  (isDd?ddHtml:isBo?boHtml:('<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">'+
-  '<div style="'+tileCss+'"><div style="'+kCss+'">'+(games.length?'L'+games.length+' avg (this season)':'Season avg')+'</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+_nbaEsc(String(x.recent_average==null?'—':x.recent_average))+'</div></div>'+
-  '<div style="'+tileCss+'"><div style="'+kCss+'">'+(games.length?'L'+games.length+' vs line':'Last 10 vs line')+'</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+(games.length?gHits+'/'+games.length:'—')+'</div></div>'+
-  '<div style="'+tileCss+'"><div style="'+kCss+'">Vs opponent</div><div style="color:#e2e8f0;font-weight:900;font-size:1.05rem;margin-top:3px">'+(oppList.length?oHits+'/'+oppList.length:'—')+'</div></div></div>'+
- '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+(games.length||10)+' GAMES · THIS SEASON · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#64748b;font-weight:700;letter-spacing:0">(newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(games.length?_chips(games):'<span style="color:#64748b;font-size:.78rem">No current-season games saved for this play. Run the date again to load them.</span>')+'</div>'+
-  '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">OPPONENT HISTORY'+(x.opp?' · VS '+_nbaEsc(String(x.opp).toUpperCase()):'')+(x.opp_venue==='HOME'||x.opp_venue==='AWAY'?' · '+_nbaEsc(x.opp_venue):'')+' <span style="color:#64748b;font-weight:700;letter-spacing:0">(all seasons, newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(oppList.length?_chips(oppList):'<span style="color:#64748b;font-size:.78rem">'+_nbaEsc(String(x.opponent_history||'No qualifying opponent history'))+'</span>')+'</div>'+
-  '<div style="color:#64748b;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>'))+
- '<div class="nba-how" style="margin-top:10px;color:#94a3b8;font-size:.76rem;line-height:1.5">'+_nbaEsc(x.selection_reason||'Positive Coach Edge based on opponent history and the exact sportsbook price.')+'</div>'+
+  '<div style="'+tileCss+'"><div style="'+kCss+'">'+(games.length?'L'+games.length+' avg (this season)':'Season avg')+'</div><div style="color:#ffffff;font-weight:900;font-size:1.05rem;margin-top:3px">'+_nbaEsc(String(x.recent_average==null?'—':x.recent_average))+'</div></div>'+
+  '<div style="'+tileCss+'"><div style="'+kCss+'">'+(games.length?'L'+games.length+' vs line':'Last 10 vs line')+'</div><div style="color:#ffffff;font-weight:900;font-size:1.05rem;margin-top:3px">'+(games.length?gHits+'/'+games.length:'—')+'</div></div>'+
+  '<div style="'+tileCss+'"><div style="'+kCss+'">Vs opponent</div><div style="color:#ffffff;font-weight:900;font-size:1.05rem;margin-top:3px">'+(oppList.length?oHits+'/'+oppList.length:'—')+'</div></div></div>'+
+ '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+(games.length||10)+' GAMES · THIS SEASON · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">(newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(games.length?_chips(games):'<span style="color:#ffffff;font-size:.78rem">No current-season games saved for this play. Run the date again to load them.</span>')+'</div>'+
+  '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">OPPONENT HISTORY'+(x.opp?' · VS '+_nbaEsc(String(x.opp).toUpperCase()):'')+(x.opp_venue==='HOME'||x.opp_venue==='AWAY'?' · '+_nbaEsc(x.opp_venue):'')+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">(all seasons, newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(oppList.length?_chips(oppList):'<span style="color:#ffffff;font-size:.78rem">'+_nbaEsc(String(x.opponent_history||'No qualifying opponent history'))+'</span>')+'</div>'+
+  '<div style="color:#ffffff;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>'))+
+ '<div class="nba-how" style="margin-top:10px;color:#ffffff;font-size:.76rem;line-height:1.5">'+_nbaEsc(x.selection_reason||'Positive Coach Edge based on opponent history and the exact sportsbook price.')+'</div>'+
  '<button onclick="_nbaCoachOpenBet()" style="width:100%;margin-top:14px;padding:12px 14px;background:linear-gradient(90deg,#4338ca,#6366f1);color:#fff;border:0;border-radius:11px;font-weight:900;cursor:pointer;letter-spacing:.02em">Open exact bet form</button>'+
  '</div></div>';
  document.body.appendChild(ov);
@@ -10803,8 +10803,8 @@ NBA_SORT_HTML = r"""
 <style>
 th.nba-sortable{cursor:pointer;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;user-select:none}
 th.nba-sortable:hover,th.nba-sortable.on{color:#fcd34d!important}
-.nba-sortbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;color:#94a3b8;font-size:.72rem;font-weight:800}
-.nba-sortbar button{background:#111827;color:#cbd5e1;border:1px solid #334155;border-radius:999px;padding:6px 12px;font-weight:900;font-size:.72rem;cursor:pointer}
+.nba-sortbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;color:#ffffff;font-size:.72rem;font-weight:800}
+.nba-sortbar button{background:#111827;color:#ffffff;border:1px solid #334155;border-radius:999px;padding:6px 12px;font-weight:900;font-size:.72rem;cursor:pointer}
 .nba-sortbar button.on{background:#f59e0b;border-color:#f59e0b;color:#111827}
 </style>
 <script>
@@ -11044,14 +11044,14 @@ NBA_HISTORICAL_HTML = r"""
  .nba-acc-side { font-size: .65rem; padding: 2px 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); font-weight: 700; }
  .nba-acc-side.over { color: #60a5fa; border-color: #1d4ed8; background: rgba(29,78,216,.1); }
  .nba-acc-side.under { color: #fcd34d; border-color: #b45309; background: rgba(180,83,9,.1); }
- .nba-acc-stats { display: flex; gap: 16px; font-size: .8rem; color: #cbd5e1; align-items: center; font-weight: 700; }
+ .nba-acc-stats { display: flex; gap: 16px; font-size: .8rem; color: #ffffff; align-items: center; font-weight: 700; }
  .nba-acc-btn { background: #334155; color: #fff; border: none; border-radius: 4px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; }
  .nba-acc-body { display: none; border-top: 1px solid #1e293b; padding: 0; }
  .nba-acc-row.open .nba-acc-body { display: block; }
  .nba-acc-row.open .nba-acc-btn { background: #475569; transform: rotate(45deg); transition: transform 0.2s; }
  .nba-acc-body table { width: 100%; border-collapse: collapse; font-size: .75rem; }
  .nba-acc-body th { padding: 10px 16px; text-align: left; border-bottom: 1px solid #1e293b; color: #93c5fd; font-size: .65rem; text-transform: uppercase; }
- .nba-acc-body td { padding: 10px 16px; border-bottom: 1px solid #1e293b; color: #e2e8f0; }
+ .nba-acc-body td { padding: 10px 16px; border-bottom: 1px solid #1e293b; color: #ffffff; }
  .nba-acc-body tr:last-child td { border-bottom: none; }
  @media(max-width:600px){.nba-acc-body table{min-width:680px}.nba-acc-stats{gap:8px;font-size:.7rem}}
  </style>
@@ -11159,13 +11159,13 @@ function nbaHistRenderAll() {
   var dpctStr = (dw+dl)>0 ? (dw/(dw+dl)*100).toFixed(1)+'%' : '0%';
   if (topPct) topPct.innerHTML = dw+'W/'+(dw+dl)+'L ('+dpctStr+')';
   if (topStats) {
-    var netColor = dnet > 0 ? '#4ade80' : dnet < 0 ? '#f87171' : '#cbd5e1';
-    var roiColor = (dstaked > 0 && dnet > 0) ? '#4ade80' : (dstaked > 0 && dnet < 0) ? '#f87171' : '#cbd5e1';
+    var netColor = dnet > 0 ? '#4ade80' : dnet < 0 ? '#f87171' : '#ffffff';
+    var roiColor = (dstaked > 0 && dnet > 0) ? '#4ade80' : (dstaked > 0 && dnet < 0) ? '#f87171' : '#ffffff';
     topStats.innerHTML = 
       '<span style="color:'+netColor+'">Net '+(dnet>=0?'+':'')+'$'+dnet.toFixed(2)+'</span>'+
       '<span style="color:'+roiColor+'">ROI '+(dnet>=0?'+':'')+droi+'%</span>'+
       (dpend > 0 ? '<span style="color:#fbbf24">'+dpend+' pending</span>' : '')+
-      '<span style="color:#64748b;font-weight:400;font-size:.75rem;margin-left:8px"> $'+stake.toFixed(2)+'/play · '+(dw+dl)+' priced plays</span>';
+      '<span style="color:#ffffff;font-weight:400;font-size:.75rem;margin-left:8px"> $'+stake.toFixed(2)+'/play · '+(dw+dl)+' priced plays</span>';
   }
   
   var html = _nbaRecordSummary(dw,dl,dpend,dnet,dstaked,stake);
@@ -11177,12 +11177,12 @@ function nbaHistRenderAll() {
   function renderGroup(g) {
     var total = g.w+g.l;
     var pct = total>0 ? (g.w/total*100).toFixed(1)+'%' : '0%';
-    var color = g.net>0 ? '#4ade80' : g.net<0 ? '#f87171' : '#cbd5e1';
+    var color = g.net>0 ? '#4ade80' : g.net<0 ? '#f87171' : '#ffffff';
     var pendStr = g.pend ? ' · '+g.pend+' pending' : '';
     var roi = g.staked>0 ? g.net/g.staked*100 : null;
     html += '<div class="nba-acc-row '+nbaHistCatClass(g.cat)+'" data-win="'+(total>0?g.w/total*100:'')+'" data-roi="'+(roi==null?'':roi)+'">'+
       '<div class="nba-acc-head" onclick="toggleHistAcc(this)">'+
-        '<div class="nba-acc-title"><span style="color:#64748b;font-weight:800;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em">Category</span> '+nbaHistEsc(g.cat)+' <span class="nba-acc-side '+(g.side==='OVER'?'over':'under')+'">'+g.side+'</span></div>'+
+        '<div class="nba-acc-title"><span style="color:#ffffff;font-weight:800;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em">Category</span> '+nbaHistEsc(g.cat)+' <span class="nba-acc-side '+(g.side==='OVER'?'over':'under')+'">'+g.side+'</span></div>'+
         '<div class="nba-acc-stats">'+
           '<span>'+g.w+'W · '+g.l+'L'+pendStr+'</span>'+
           '<span style="color:#fcd34d">'+pct+'</span>'+
@@ -11198,10 +11198,10 @@ function nbaHistRenderAll() {
         var rc=b.result==='WIN'?'#4ade80':b.result==='LOSS'?'#f87171':'#fbbf24';
         var pc=(b.clientProfit||0)>=0?'#4ade80':'#f87171';
         return '<tr>'+
-          '<td>'+nbaHistEsc(b.player||b.name)+'<br><small style="color:#94a3b8">'+nbaHistEsc(b.team)+' vs '+nbaHistEsc(b.opp)+'</small></td>'+
+          '<td>'+nbaHistEsc(b.player||b.name)+'<br><small style="color:#ffffff">'+nbaHistEsc(b.team)+' vs '+nbaHistEsc(b.opp)+'</small></td>'+
           '<td>'+nbaHistEsc(b.stat_label||b.category||b.stat)+'</td>'+
           '<td><span style="font-weight:700">'+nbaHistEsc(b.side)+'</span> '+nbaHistEsc(b.line)+'</td>'+
-          '<td style="color:#94a3b8">'+nbaHistEsc(b.odds)+'<br><small>'+nbaHistEsc(b.book)+'</small></td><td>'+nbaHistEsc(b.actual)+'</td>'+
+          '<td style="color:#ffffff">'+nbaHistEsc(b.odds)+'<br><small>'+nbaHistEsc(b.book)+'</small></td><td>'+nbaHistEsc(b.actual)+'</td>'+
           '<td style="color:'+rc+';font-weight:700">'+nbaHistEsc(b.result||'PENDING')+'</td>'+
           '<td style="color:'+pc+';font-weight:700">'+(b.clientProfit!=null?(b.clientProfit>=0?'+':'')+'$'+Number(b.clientProfit).toFixed(2):'—')+'</td>'+
           '<td>'+(b.hits!=null?nbaHistEsc(b.hits)+'/'+nbaHistEsc(b.games)+' ('+nbaHistEsc(b.pct)+'%)<br><small>'+nbaHistEsc(b.mpg)+' MPG</small>':'')+'</td>'+
@@ -11257,16 +11257,16 @@ NBA_GP_HTML = r"""
 .ngp-badge{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:1.55rem;background:radial-gradient(circle at 30% 25%,rgba(167,139,250,.4),rgba(56,189,248,.2));border:1px solid rgba(196,181,253,.45)}
 .ngp-kicker{color:#a78bfa;font-size:.62rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
 .ngp-title{font-family:'Playfair Display',serif;color:#fff;font-size:1.55rem;margin:2px 0 0;line-height:1.15}
-.ngp-sub{color:#94a3b8;font-size:.74rem;margin-top:3px}
+.ngp-sub{color:#ffffff;font-size:.74rem;margin-top:3px}
 .ngp-side{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 .ngp-btn{background:#15122a;color:#c4b5fd;border:1px solid rgba(167,139,250,.45);border-radius:10px;padding:8px 12px;font-size:.72rem;font-weight:900;cursor:pointer;white-space:nowrap}
 .ngp-btn:hover{background:rgba(167,139,250,.14)}
 .ngp-msg{color:#fbbf24;font-size:.74rem;margin:10px 0 0}
 .ngp-rec-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .ngp-rec-box{flex:1;min-width:150px;background:#0d0b1a;border:1px solid #262046;border-radius:12px;padding:9px 12px;cursor:pointer}
-.ngp-rec-box .k{color:#8b86b5;font-size:.58rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+.ngp-rec-box .k{color:#ffffff;font-size:.58rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
 .ngp-rec-box .v{color:#fff;font-size:1.05rem;font-weight:900;margin-top:2px}
-.ngp-rec-box .s{color:#94a3b8;font-size:.66rem;margin-top:1px}
+.ngp-rec-box .s{color:#ffffff;font-size:.66rem;margin-top:1px}
 .ngp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;margin-top:16px}
 @media(max-width:760px){.ngp-grid{grid-template-columns:1fr}.ngp-head{grid-template-columns:auto 1fr}.ngp-side{grid-column:1/-1;justify-content:flex-start}}
 .ngp-card{background:linear-gradient(180deg,#14121f,#0e0d16);border:1px solid #29243f;border-radius:18px;padding:16px;overflow:hidden;position:relative}
@@ -11274,36 +11274,36 @@ NBA_GP_HTML = r"""
 .ngp-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ngp-mu{display:flex;align-items:center;gap:8px;font-weight:900;color:#fff;font-size:1rem}
 .ngp-mu img{width:30px;height:30px;object-fit:contain}
-.ngp-at{color:#4b5563;font-weight:500}
-.ngp-time{color:#94a3b8;font-size:.7rem;text-align:right}
+.ngp-at{color:#ffffff;font-weight:500}
+.ngp-time{color:#ffffff;font-size:.7rem;text-align:right}
 .ngp-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
-.ngp-tag{border-radius:999px;padding:2px 8px;font-size:.58rem;font-weight:900;letter-spacing:.06em;border:1px solid #334155;color:#cbd5e1}
+.ngp-tag{border-radius:999px;padding:2px 8px;font-size:.58rem;font-weight:900;letter-spacing:.06em;border:1px solid #334155;color:#ffffff}
 .ngp-tag.saved{border-color:rgba(74,222,128,.45);color:#86efac;background:rgba(74,222,128,.08)}
 .ngp-tag.retro{border-color:rgba(251,191,36,.45);color:#fcd34d;background:rgba(251,191,36,.08)}
 .ngp-tag.live{border-color:rgba(248,113,113,.5);color:#fca5a5;background:rgba(248,113,113,.1)}
 .ngp-hero{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(167,139,250,.16),rgba(167,139,250,.04));border:1px solid rgba(167,139,250,.35)}
 .ngp-hero img{width:44px;height:44px;object-fit:contain}
-.ngp-hero .lbl{color:#a5a0d0;font-size:.6rem;font-weight:900;letter-spacing:.1em}
+.ngp-hero .lbl{color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.1em}
 .ngp-hero .team{color:#fff;font-size:1.08rem;font-weight:900;line-height:1.15}
 .ngp-hero .score{color:#c4b5fd;font-size:.76rem;font-weight:800;margin-top:2px}
 .ngp-hero .prob{margin-left:auto;text-align:center}
 .ngp-hero .prob b{display:block;color:#fff;font-size:1.45rem;font-weight:900;line-height:1}
-.ngp-hero .prob small{color:#a5a0d0;font-size:.56rem;font-weight:900;letter-spacing:.1em}
+.ngp-hero .prob small{color:#ffffff;font-size:.56rem;font-weight:900;letter-spacing:.1em}
 .ngp-bar-l{display:flex;justify-content:space-between;font-size:.68rem;font-weight:900;margin:12px 0 4px}
 .ngp-bar{height:9px;border-radius:999px;background:#1e1b31;overflow:hidden;display:flex}
 .ngp-bar .a{background:linear-gradient(90deg,#3b82f6,#60a5fa)}
 .ngp-bar .h{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
 .ngp-boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
 .ngp-box{background:#0b0a13;border:1px solid #221e36;border-radius:11px;padding:8px 6px;text-align:center}
-.ngp-box .k{color:#7c7799;font-size:.55rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.ngp-box .k{color:#ffffff;font-size:.55rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
 .ngp-box .v{color:#fff;font-size:.95rem;font-weight:900;margin-top:2px}
-.ngp-box .s{color:#8b93a7;font-size:.6rem;margin-top:1px}
+.ngp-box .s{color:#ffffff;font-size:.6rem;margin-top:1px}
 .ngp-box.over{border-color:rgba(74,222,128,.45);background:rgba(74,222,128,.07)}.ngp-box.over .v{color:#4ade80}
 .ngp-box.under{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.07)}.ngp-box.under .v{color:#f87171}
 .ngp-box.pick{border-color:rgba(167,139,250,.5);background:rgba(167,139,250,.08)}.ngp-box.pick .v{color:#c4b5fd}
-.ngp-box.lean .v{color:#94a3b8}
-.ngp-ml{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#a1a1aa;font-size:.68rem;margin-top:9px}
-.ngp-ml b{color:#e5e7eb}
+.ngp-box.lean .v{color:#ffffff}
+.ngp-ml{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#ffffff;font-size:.68rem;margin-top:9px}
+.ngp-ml b{color:#ffffff}
 .ngp-res{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .ngp-chip{border-radius:8px;padding:4px 8px;font-size:.64rem;font-weight:900}
 .ngp-chip.WIN{background:rgba(74,222,128,.14);color:#4ade80;border:1px solid rgba(74,222,128,.4)}
@@ -11312,15 +11312,15 @@ NBA_GP_HTML = r"""
 .ngp-sec{border-top:1px solid #221e36;margin-top:12px;padding-top:10px}
 .ngp-sec>summary{cursor:pointer;color:#c4b5fd;font-size:.74rem;font-weight:900;list-style:none}
 .ngp-sec>summary::-webkit-details-marker{display:none}
-.ngp-sec>summary:before{content:"\25B8  ";color:#7c7799}
+.ngp-sec>summary:before{content:"\25B8  ";color:#ffffff}
 .ngp-sec[open]>summary:before{content:"\25BE  "}
 .ngp-tbl{width:100%;border-collapse:collapse;font-size:.66rem;margin-top:8px}
-.ngp-tbl th{color:#7c7799;font-weight:900;text-align:left;padding:5px 4px;font-size:.56rem;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #221e36}
-.ngp-tbl td{padding:6px 4px;border-bottom:1px solid #1a1729;color:#e2e8f0;vertical-align:top}
-.ngp-tbl td.n{color:#8b93a7;font-size:.6rem}
+.ngp-tbl th{color:#ffffff;font-weight:900;text-align:left;padding:5px 4px;font-size:.56rem;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #221e36}
+.ngp-tbl td{padding:6px 4px;border-bottom:1px solid #1a1729;color:#ffffff;vertical-align:top}
+.ngp-tbl td.n{color:#ffffff;font-size:.6rem}
 .ngp-tbl tr.same td{background:rgba(245,158,11,.1);color:#fde68a}
 .ngp-tbl tr.today td{background:linear-gradient(90deg,rgba(167,139,250,.28),rgba(167,139,250,.1));color:#fff;font-weight:900;border-top:1px solid rgba(167,139,250,.6);border-bottom:1px solid rgba(167,139,250,.6)}
-.ngp-pos{color:#4ade80!important;font-weight:800}.ngp-neg{color:#f87171!important;font-weight:800}.ngp-zero{color:#64748b!important}
+.ngp-pos{color:#4ade80!important;font-weight:800}.ngp-neg{color:#f87171!important;font-weight:800}.ngp-zero{color:#ffffff!important}
 .ngp-teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .ngp-team{background:#0b0a13;border:1px solid #221e36;border-radius:12px;padding:10px}
 .ngp-thdr{display:flex;align-items:center;gap:6px;margin-bottom:6px}
@@ -11329,7 +11329,7 @@ NBA_GP_HTML = r"""
 .ngp-ha{margin-left:auto;font-size:.54rem;font-weight:900;border-radius:999px;padding:1px 7px}
 .ngp-ha.h{background:rgba(245,158,11,.15);color:#fbbf24}.ngp-ha.a{background:rgba(96,165,250,.15);color:#93c5fd}
 .ngp-sr{display:flex;justify-content:space-between;gap:6px;font-size:.64rem;padding:3px 0;border-bottom:1px dashed #1c1930}
-.ngp-sr span:first-child{color:#8b93a7}.ngp-sr span:last-child{color:#e5e7eb;font-weight:800;text-align:right}
+.ngp-sr span:first-child{color:#ffffff}.ngp-sr span:last-child{color:#ffffff;font-weight:800;text-align:right}
 .ngp-l10{display:flex;gap:3px;flex-wrap:wrap;margin-top:7px}
 .ngp-l10 span{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:.58rem;font-weight:900;cursor:default}
 .ngp-l10 .W{background:rgba(74,222,128,.16);color:#4ade80;border:1px solid rgba(74,222,128,.35)}
@@ -11337,17 +11337,17 @@ NBA_GP_HTML = r"""
 .ngp-badge2{display:inline-block;font-size:.55rem;font-weight:900;border-radius:6px;padding:1px 6px;margin:5px 4px 0 0}
 .ngp-badge2.b2b{background:rgba(248,113,113,.15);color:#fca5a5}.ngp-badge2.stk{background:#1e1b31;color:#c4b5fd}.ngp-badge2.rest{background:rgba(56,189,248,.12);color:#7dd3fc}
 .ngp-inj{font-size:.64rem;padding:4px 0;border-bottom:1px dashed #1c1930;display:flex;justify-content:space-between;gap:6px}
-.ngp-inj .st{font-weight:900}.ngp-inj .st.out{color:#f87171}.ngp-inj .st.q{color:#fbbf24}.ngp-inj .st.p{color:#94a3b8}
+.ngp-inj .st{font-weight:900}.ngp-inj .st.out{color:#f87171}.ngp-inj .st.q{color:#fbbf24}.ngp-inj .st.p{color:#ffffff}
 .ngp-inj .imp{color:#f87171;font-weight:900;white-space:nowrap}
 .ngp-crewtag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.6rem;font-weight:900;margin-left:6px}
 .ngp-crewtag.hi{background:rgba(248,113,113,.14);color:#fca5a5}.ngp-crewtag.lo{background:rgba(74,222,128,.12);color:#86efac}.ngp-crewtag.nt{background:#1e1b31;color:#c4b5fd}
-.ngp-note{color:#8b93a7;font-size:.62rem;margin-top:7px;line-height:1.45}
-.ngp-how{margin-top:14px;color:#94a3b8;font-size:.72rem}
+.ngp-note{color:#ffffff;font-size:.62rem;margin-top:7px;line-height:1.45}
+.ngp-how{margin-top:14px;color:#ffffff;font-size:.72rem}
 .ngp-how summary{cursor:pointer;color:#a78bfa;font-weight:900}
 .ngp-how div{margin-top:8px;line-height:1.55}
 .ngp-recpanel{margin-top:16px;border-top:1px solid #262046;padding-top:14px}
 .ngp-day{background:#0d0b1a;border:1px solid #221e36;border-radius:12px;margin-top:8px}
-.ngp-day>summary{cursor:pointer;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.72rem;color:#e5e7eb;font-weight:800}
+.ngp-day>summary{cursor:pointer;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.72rem;color:#ffffff;font-weight:800}
 .ngp-day .body{padding:0 12px 10px;overflow-x:auto}
 </style>
 <div class="card ngp-shell" id="nbaGpSection">
@@ -11414,7 +11414,7 @@ function _ngpTeamPanel(g,side){
   var ab=side==='h'?g.home:g.away,logo=side==='h'?g.home_logo:g.away_logo,isH=side==='h';
   var pv=p.prev_venue||{},cv=p.cur_venue||{},cur=p.cur||{},l10=p.l10||{};
   var ss=Number(g.season)||0,prevLbl=(ss-2)+'–'+String(ss-1).slice(-2),curLbl=(ss-1)+'–'+String(ss).slice(-2);
-  function pf(x){return x&&x.games?x.pf+' / '+x.pa+' <span style="color:#64748b">('+x.games+')</span>':'—';}
+  function pf(x){return x&&x.games?x.pf+' / '+x.pa+' <span style="color:#ffffff">('+x.games+')</span>':'—';}
   var chips=(p.l10_games||[]).map(function(x){var w=x.pf>x.pa;return '<span class="'+(w?'W':'L')+'" title="'+_ngpEsc(x.date+' '+(x.home?'vs ':'@ ')+x.opp+' '+x.pf+'-'+x.pa)+'">'+(w?'W':'L')+'</span>';}).join('');
   var badges='';
   if(p.b2b)badges+='<span class="ngp-badge2 b2b">BACK-TO-BACK</span>';
@@ -11431,11 +11431,11 @@ function _ngpTeamPanel(g,side){
 }
 function _ngpInj(list,ab){
   if(!list||!list.length)return '<div class="ngp-note">'+_ngpEsc(ab)+': no injuries listed.</div>';
-  return '<div style="margin-top:6px"><div style="color:#e5e7eb;font-size:.66rem;font-weight:900">'+_ngpEsc(ab)+'</div>'+list.map(function(x){
+  return '<div style="margin-top:6px"><div style="color:#ffffff;font-size:.66rem;font-weight:900">'+_ngpEsc(ab)+'</div>'+list.map(function(x){
     var s=String(x.status||'').toLowerCase(),c=s.indexOf('out')>=0||s.indexOf('doubt')>=0?'out':(s.indexOf('quest')>=0||s.indexOf('day')>=0?'q':'p');
-    return '<div class="ngp-inj"><span><b style="color:#fff">'+_ngpEsc(x.name)+'</b> <span style="color:#64748b">'+_ngpEsc(x.pos||'')+'</span> · <span class="st '+c+'">'+_ngpEsc(x.status)+'</span>'
-      +(x.detail?' <span style="color:#64748b">'+_ngpEsc(x.detail)+'</span>':'')
-      +'<br><span style="color:#8b93a7">'+(x.ppg!=null?x.ppg+' ppg · '+x.mpg+' mpg · ':'')+_ngpEsc(x.reason||'')+'</span></span>'
+    return '<div class="ngp-inj"><span><b style="color:#fff">'+_ngpEsc(x.name)+'</b> <span style="color:#ffffff">'+_ngpEsc(x.pos||'')+'</span> · <span class="st '+c+'">'+_ngpEsc(x.status)+'</span>'
+      +(x.detail?' <span style="color:#ffffff">'+_ngpEsc(x.detail)+'</span>':'')
+      +'<br><span style="color:#ffffff">'+(x.ppg!=null?x.ppg+' ppg · '+x.mpg+' mpg · ':'')+_ngpEsc(x.reason||'')+'</span></span>'
       +'<span class="imp">'+(x.counted?'-'+x.lost+' pts':'')+'</span></div>';
   }).join('')+'</div>';
 }
@@ -11450,7 +11450,7 @@ function _ngpCrew(c){
       +'<td>'+(r.pts!=null?r.pts:'—')+' <span class="'+_ngpCls(r.pts_rel)+'">('+_ngpSigned(r.pts_rel)+')</span></td>'
       +'<td>'+(r.home_win!=null?Math.round(r.home_win*1000)/10+'%':'—')+'</td></tr>';
   }).join('');
-  return '<div style="margin-top:6px;font-size:.68rem;color:#e5e7eb;font-weight:900">Crew'+tag+'</div>'
+  return '<div style="margin-top:6px;font-size:.68rem;color:#ffffff;font-weight:900">Crew'+tag+'</div>'
     +'<div style="overflow-x:auto"><table class="ngp-tbl"><thead><tr><th>Referee</th><th>G</th><th>Fouls/G</th><th>FTA/G</th><th>Pts/G</th><th>Home W%</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
     +(c.known?'<div class="ngp-note">Crew vs league average: fouls '+_ngpSigned(c.pf_rel)+', free-throw attempts '+_ngpSigned(c.fta_rel)+', points '+_ngpSigned(c.pts_rel)+' per game (sample-adjusted)'
       +(c.home_win!=null&&c.league_home_win!=null?'; home teams win '+Math.round(c.home_win*1000)/10+'% with this crew vs '+Math.round(c.league_home_win*1000)/10+'% league-wide':'')
@@ -11504,7 +11504,7 @@ function _ngpCard(g){
       +(r.ou?'<span class="ngp-chip '+r.ou+'">'+r.ou_pick+' '+r.ou_line+' ('+r.ou_total+') · '+r.ou+'</span>':'')+'</div>';}
   var fx=(g.factors||[]).map(function(f){
     var isBase=f.name==='Home/road scoring baseline';
-    return '<tr><td><b>'+_ngpEsc(f.name)+'</b><div class="n" style="color:#8b93a7;font-weight:500">'+_ngpEsc(f.note||'')+'</div></td>'
+    return '<tr><td><b>'+_ngpEsc(f.name)+'</b><div class="n" style="color:#ffffff;font-weight:500">'+_ngpEsc(f.note||'')+'</div></td>'
       +'<td class="'+(isBase?'':_ngpCls(f.away))+'">'+(isBase?f.away:_ngpSigned(f.away))+'</td><td class="'+(isBase?'':_ngpCls(f.home))+'">'+(isBase?f.home:_ngpSigned(f.home))+'</td></tr>';
   }).join('')+'<tr><td><b>Projected score</b></td><td><b>'+g.projAway+'</b></td><td><b>'+g.projHome+'</b></td></tr>';
   return '<div class="ngp-card'+(g.completed?' final':'')+'">'
@@ -11558,7 +11558,7 @@ function _ngpRenderRecord(){
         +'<td>'+(r.ou?r.ou_pick+' '+r.ou_line+' <span class="ngp-chip '+r.ou+'">'+r.ou+'</span>':'<span class="n">no play</span>')+'</td></tr>';
     }).join('');
     var pend=day.saved-(day.games||[]).length;
-    return '<details class="ngp-day"><summary><span>'+_ngpEsc(day.date)+'</span><span>Winner '+_ngpRec(day.winner)+' · ATS '+_ngpRec(day.ats)+' · O/U '+_ngpRec(day.ou)+(pend>0?' · <span style="color:#94a3b8">'+pend+' pending</span>':'')+'</span></summary>'
+    return '<details class="ngp-day"><summary><span>'+_ngpEsc(day.date)+'</span><span>Winner '+_ngpRec(day.winner)+' · ATS '+_ngpRec(day.ats)+' · O/U '+_ngpRec(day.ou)+(pend>0?' · <span style="color:#ffffff">'+pend+' pending</span>':'')+'</span></summary>'
       +'<div class="body">'+(rows?'<table class="ngp-tbl"><thead><tr><th>Game</th><th>Final</th><th>Winner pick</th><th>ATS</th><th>O/U</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="ngp-note">Games not final yet.</div>')+'</div></details>';
   }).join('');
   p.innerHTML=html;
@@ -11573,7 +11573,7 @@ function _ngpIdle(){
   __nbaGp.data=null;__nbaGp.date='';
   if(grid)grid.innerHTML='';
   if(lb)lb.innerHTML='&#128302; Load predictions';
-  if(msg)msg.innerHTML='<span style="color:#94a3b8">Predictions run automatically once after the daily picks run finishes and are saved to the Predictor Record. Click <b style="color:#c4b5fd">Load predictions</b> to view '+_ngpEsc(_ngpDate())+'.</span>';
+  if(msg)msg.innerHTML='<span style="color:#ffffff">Predictions run automatically once after the daily picks run finishes and are saved to the Predictor Record. Click <b style="color:#c4b5fd">Load predictions</b> to view '+_ngpEsc(_ngpDate())+'.</span>';
 }
 (function(){
   function init(){var dp=document.getElementById('datePicker');if(dp)dp.addEventListener('change',function(){if(!__nbaGp.loading)_ngpIdle();});_ngpIdle();}
@@ -11595,16 +11595,16 @@ NBA_SIM_HTML = r"""
 .nsm-shell .ngp-box.pick{border-color:rgba(45,212,191,.5);background:rgba(45,212,191,.08)}.nsm-shell .ngp-box.pick .v{color:#5eead4}
 .nsm-shell .ngp-sec>summary{color:#5eead4}
 .nsm-dist{display:grid;gap:4px;margin-top:6px}
-.nsm-drow{display:grid;grid-template-columns:96px 1fr 42px;gap:6px;align-items:center;font-size:.64rem;color:#cbd5e1}
+.nsm-drow{display:grid;grid-template-columns:96px 1fr 42px;gap:6px;align-items:center;font-size:.64rem;color:#ffffff}
 .nsm-dbar{height:8px;border-radius:999px;background:#13202a;overflow:hidden}
 .nsm-dbar i{display:block;height:100%;background:linear-gradient(90deg,#14b8a6,#5eead4)}
 .nsm-dbar i.a{background:linear-gradient(90deg,#3b82f6,#60a5fa)}.nsm-dbar i.h{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
 .nsm-drow.line{color:#fde68a;font-weight:900}
 .nsm-pos{color:#4ade80;font-weight:900}.nsm-neg{color:#f87171;font-weight:900}
 .nsm-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
-.nsm-filters button{background:#0f1a1d;color:#94a3b8;border:1px solid #1f3a3d;border-radius:999px;padding:4px 10px;font-size:.64rem;font-weight:900;cursor:pointer}
+.nsm-filters button{background:#0f1a1d;color:#ffffff;border:1px solid #1f3a3d;border-radius:999px;padding:4px 10px;font-size:.64rem;font-weight:900;cursor:pointer}
 .nsm-filters button.on{color:#0b1416;background:#2dd4bf;border-color:#2dd4bf}
-.nsm-filters input{width:70px;background:#0b1416;color:#e2e8f0;border:1px solid #1f3a3d;border-radius:8px;padding:3px 6px;font-size:.66rem}
+.nsm-filters input{width:70px;background:#0b1416;color:#ffffff;border:1px solid #1f3a3d;border-radius:8px;padding:3px 6px;font-size:.66rem}
 </style>
 <div class="card ngp-shell nsm-shell" id="nbaSimSection">
   <div class="ngp-head">
@@ -11671,7 +11671,7 @@ function _nsmCard(g){
   if(s.totalDist)detail+='<details class="ngp-sec"><summary>Total points distribution</summary>'+_nsmDist(s.totalDist,'t')+'<div class="ngp-note">Median total '+s.medTotal+'.</div></details>';
   if(s.topScores)detail+='<details class="ngp-sec"><summary>Most common final scores</summary><table class="ngp-tbl"><thead><tr><th>Final</th><th>Winner</th><th>Share of sims</th></tr></thead><tbody>'+s.topScores.map(function(t){return '<tr><td>'+_ngpEsc(g.away)+' '+t.away+' – '+t.home+' '+_ngpEsc(g.home)+'</td><td>'+_ngpEsc(t.home>t.away?g.home:g.away)+'</td><td>'+_nsmPct(t.pct)+'</td></tr>';}).join('')+'</tbody></table><div class="ngp-note">Exact scores are spread thin across 10,000 games, so even the most common one is rare.</div></details>';
   if(s.factors)detail+='<details class="ngp-sec nba-how"><summary>Sim inputs</summary><table class="ngp-tbl"><thead><tr><th>Factor</th><th>'+_ngpEsc(g.away)+'</th><th>'+_ngpEsc(g.home)+'</th></tr></thead><tbody>'+s.factors.map(function(f,i){
-      var base=i===0;return '<tr><td><b>'+_ngpEsc(f.name)+'</b><div style="color:#8b93a7;font-weight:500">'+_ngpEsc(f.note||'')+'</div></td><td class="'+(base?'':_ngpCls(f.away))+'">'+(base?f.away:_ngpSigned(f.away))+'</td><td class="'+(base?'':_ngpCls(f.home))+'">'+(base?f.home:_ngpSigned(f.home))+'</td></tr>';
+      var base=i===0;return '<tr><td><b>'+_ngpEsc(f.name)+'</b><div style="color:#ffffff;font-weight:500">'+_ngpEsc(f.note||'')+'</div></td><td class="'+(base?'':_ngpCls(f.away))+'">'+(base?f.away:_ngpSigned(f.away))+'</td><td class="'+(base?'':_ngpCls(f.home))+'">'+(base?f.home:_ngpSigned(f.home))+'</td></tr>';
     }).join('')+'<tr><td><b>Expected points</b></td><td><b>'+s.expAway+'</b></td><td><b>'+s.expHome+'</b></td></tr></tbody></table></details>';
   return '<div class="ngp-card'+(g.completed?' final':'')+'">'+head
     +'<div class="ngp-hero"><img src="'+_ngpEsc(logo)+'" alt="" onerror="this.style.display=&#39;none&#39;"><div><div class="lbl">SIM WINNER</div><div class="team">'+_ngpEsc(name)+'</div><div class="score">Avg '+_ngpEsc(g.away)+' '+s.avgAway+' – '+s.avgHome+' '+_ngpEsc(g.home)+'</div></div><div class="prob"><b>'+_nsmPct(w.prob)+'</b><small>OF '+(s.sims||10000).toLocaleString()+' SIMS</small></div></div>'
@@ -11689,7 +11689,7 @@ function nbaSimRun(){
     .then(function(d){
       __nbaSim.data=d;var gs=d.games||[];
       if(!gs.length){msg.textContent=d.message||'No NBA games on this date.';grid.innerHTML='';return;}
-      msg.innerHTML='<span style="color:#94a3b8">'+gs.length+' game'+(gs.length===1?'':'s')+' &middot; 10,000 sims each'+(d.partialHistory?' &middot; some team history could not be loaded; affected games use what was available':'')+'</span>';
+      msg.innerHTML='<span style="color:#ffffff">'+gs.length+' game'+(gs.length===1?'':'s')+' &middot; 10,000 sims each'+(d.partialHistory?' &middot; some team history could not be loaded; affected games use what was available':'')+'</span>';
       grid.innerHTML=gs.map(function(g){try{return _nsmCard(g);}catch(e){return '<div class="ngp-card"><div class="ngp-note">Could not draw this game: '+_ngpEsc(e.message)+'</div></div>';}}).join('');
       nbaSimLoadRecord();
     })
@@ -11748,7 +11748,7 @@ function _nsmRenderRecord(){
   var agg=_nsmTotals(days),t=agg.tot;
   var per=['day','week','month','all'].map(function(k){return '<button type="button" class="'+(__nbaSim.period===k?'on':'')+'" onclick="nbaSimSetPeriod(&#39;'+k+'&#39;)">'+({day:'Today',week:'Week',month:'Month',all:'All time'})[k]+'</button>';}).join('');
   var html='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div style="color:#fff;font-weight:900;font-size:1rem">&#128200; Sim Record</div><button type="button" class="ngp-btn" onclick="_nbaOvClose()">Close</button></div>'
-    +'<div class="nsm-filters">'+per+'<span style="color:#94a3b8;font-size:.64rem;margin-left:6px">Stake $</span><input type="number" min="1" value="'+__nbaSim.stake+'" onchange="nbaSimSetStake(this.value)"></div>';
+    +'<div class="nsm-filters">'+per+'<span style="color:#ffffff;font-size:.64rem;margin-left:6px">Stake $</span><input type="number" min="1" value="'+__nbaSim.stake+'" onchange="nbaSimSetStake(this.value)"></div>';
   var sum='<table class="ngp-tbl"><thead><tr><th>Market</th><th>W-L-P</th><th>Win %</th><th>P/L</th><th>ROI</th><th>Pending</th></tr></thead><tbody>';
   [['winner','Winner'],['ats','Spread'],['ou','Total']].forEach(function(m){var b=t[m[0]],l=_nsmLine(b);sum+='<tr><td><b>'+m[1]+'</b></td><td>'+l.rec+'</td><td>'+l.pct+'</td><td>'+l.pl+'</td><td>'+l.roi+'</td><td>'+b.pending+'</td></tr>';});
   sum+='</tbody></table>';
@@ -11771,7 +11771,7 @@ function _nsmRenderRecord(){
     }).join('');
     var pend=(day.pending||[]).map(function(pp){var k=pp.picks||{};
       return '<tr><td>'+_ngpEsc(pp.away)+' @ '+_ngpEsc(pp.home)+'</td><td class="n">pending</td><td>'+(k.winner?_ngpEsc(k.winner.pick)+' '+_nsmPct(k.winner.prob):'—')+'</td><td>'+(k.ats?_ngpEsc(k.ats.pick)+' '+_ngpSpread(k.ats.line):'<span class="n">no line</span>')+'</td><td>'+(k.ou?k.ou.pick+' '+k.ou.line:'<span class="n">no line</span>')+'</td></tr>';}).join('');
-    return '<details class="ngp-day"><summary><span>'+_ngpEsc(day.date)+'</span><span>Winner '+_nsmLine(a.winner).rec+' · Spread '+_nsmLine(a.ats).rec+' · Total '+_nsmLine(a.ou).rec+((day.pending||[]).length?' · <span style="color:#94a3b8">'+day.pending.length+' pending</span>':'')+'</span></summary>'
+    return '<details class="ngp-day"><summary><span>'+_ngpEsc(day.date)+'</span><span>Winner '+_nsmLine(a.winner).rec+' · Spread '+_nsmLine(a.ats).rec+' · Total '+_nsmLine(a.ou).rec+((day.pending||[]).length?' · <span style="color:#ffffff">'+day.pending.length+' pending</span>':'')+'</span></summary>'
       +'<div class="body"><table class="ngp-tbl"><thead><tr><th>Game</th><th>Final</th><th>Winner</th><th>Spread</th><th>Total</th></tr></thead><tbody>'+rows+pend+'</tbody></table></div></details>';
   }).join('');
   p.innerHTML=html;
@@ -11784,7 +11784,7 @@ function openNbaGameSim(){if(!_nbaOvOpen('nbaSimSection'))return;if(!__nbaSim.da
 function _nsmIdle(){
   var msg=document.getElementById('nbaSimMsg'),grid=document.getElementById('nbaSimGrid');
   __nbaSim.data=null;if(grid)grid.innerHTML='';
-  if(msg)msg.innerHTML='<span style="color:#94a3b8">Sims run automatically once after the daily picks run finishes and are saved to the Sim Record. Click <b style="color:#5eead4">Run Sims</b> to view '+_ngpEsc(_ngpDate())+'.</span>';
+  if(msg)msg.innerHTML='<span style="color:#ffffff">Sims run automatically once after the daily picks run finishes and are saved to the Sim Record. Click <b style="color:#5eead4">Run Sims</b> to view '+_ngpEsc(_ngpDate())+'.</span>';
 }
 (function(){
   function init(){var dp=document.getElementById('datePicker');if(dp)dp.addEventListener('change',function(){if(!__nbaSim.loading)_nsmIdle();});_nsmIdle();}
@@ -18381,58 +18381,58 @@ _T3_UI = r"""
 <style>
 #t3Ov{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #t3Ov.open{display:block}
-#t3Panel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#t3Panel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .t3-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2}
 .t3-title{font-weight:800;font-size:1.1rem;color:#fff}
-.t3-close{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.t3-close{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 .t3-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap}
-.t3-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.t3-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
 .t3-tab.on{background:#10b981;color:#04130d;border-color:#10b981}
 .t3-mode.on{background:#6366f1;color:#fff;border-color:#6366f1}
 .t3-tk{border-top:1px dashed #23314d;margin-top:8px;padding-top:6px}
 .t3-catbtn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#475569;text-underline-offset:3px}.t3-catbtn:hover{color:#6ee7b7}
-.t3-tk-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.76rem;color:#cbd5e1;font-weight:700}
+.t3-tk-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.76rem;color:#ffffff;font-weight:700}
 .t3-tk-h b{color:#a5b4fc}
 .t3-body{padding:14px 18px 22px}
-.t3-note{font-size:.76rem;color:#94a3b8;margin:0 0 12px;line-height:1.45}
+.t3-note{font-size:.76rem;color:#ffffff;margin:0 0 12px;line-height:1.45}
 .t3-group{font-size:1rem;font-weight:800;color:#fbbf24;margin:16px 0 8px;letter-spacing:.02em}
 .t3-size{border:1px solid #1f2a44;border-radius:12px;margin:0 0 14px;background:#0f172a}
 .t3-size-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #1f2a44;flex-wrap:wrap}
 .t3-size-h b{color:#34d399;font-size:.95rem}
-.t3-size-h span{font-size:.72rem;color:#94a3b8}
+.t3-size-h span{font-size:.72rem;color:#ffffff}
 .t3-lock{font-size:.68rem;color:#fbbf24;border:1px solid #92400e;border-radius:999px;padding:2px 8px}
 .t3-par{padding:10px 14px;border-bottom:1px solid #162036}
 .t3-par:last-child{border-bottom:none}
 .t3-cat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .t3-cat-n{font-weight:800;color:#fff;font-size:.9rem}
-.t3-cat-n small{color:#94a3b8;font-weight:600;font-size:.72rem;margin-left:6px}
+.t3-cat-n small{color:#ffffff;font-weight:600;font-size:.72rem;margin-left:6px}
 .t3-roi{font-weight:800;font-size:.9rem}
 .t3-pos{color:#34d399}.t3-neg{color:#f87171}
-.t3-hist{font-size:.72rem;color:#94a3b8;margin:3px 0 7px}
+.t3-hist{font-size:.72rem;color:#ffffff;margin:3px 0 7px}
 .t3-legs{width:100%;border-collapse:collapse;font-size:.78rem}
 .t3-legs td{padding:5px 6px;border-top:1px solid #162036;vertical-align:top}
 .t3-legs td.r{text-align:right;white-space:nowrap}
-.t3-legs .nm{font-weight:700;color:#e2e8f0}
-.t3-legs .sub{color:#94a3b8;font-size:.7rem}
+.t3-legs .nm{font-weight:700;color:#ffffff}
+.t3-legs .sub{color:#ffffff;font-size:.7rem}
 .t3-started{color:#fbbf24;font-size:.66rem;font-weight:700;margin-left:4px}
-.t3-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#cbd5e1;margin-top:6px;flex-wrap:wrap}
+.t3-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#ffffff;margin-top:6px;flex-wrap:wrap}
 .t3-bank-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:12px 14px;margin:10px 0 12px}
 .t3-bank-field{display:flex;flex-direction:column;gap:5px}
-.t3-bank-field label{font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:.04em}
+.t3-bank-field label{font-size:11px;font-weight:800;color:#ffffff;letter-spacing:.04em}
 .t3-bank-field input{width:130px;background:#111827;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:14px;font-weight:800}
 .t3-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin:0 0 14px}
 .t3-kpi{background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:11px 13px}
-.t3-kpi-l{font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.t3-kpi-l{font-size:10px;font-weight:800;color:#ffffff;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
 .t3-kpi-v{font-size:18px;font-weight:900;color:#f8fafc;line-height:1.2}
-.t3-kpi-s{font-size:11px;color:#94a3b8;margin-top:3px;font-weight:700}
-.t3-empty{font-size:.78rem;color:#64748b;padding:10px 14px}
+.t3-kpi-s{font-size:11px;color:#ffffff;margin-top:3px;font-weight:700}
+.t3-empty{font-size:.78rem;color:#ffffff;padding:10px 14px}
 .t3-tbl{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:10px}
 .t3-tbl th,.t3-tbl td{padding:7px 8px;border-bottom:1px solid #1f2a44;text-align:left}
 .t3-tbl th{color:#818cf8;font-size:.66rem;text-transform:uppercase;letter-spacing:.08em}
 .t3-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
 .t3-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;display:flex;justify-content:space-between;gap:8px}
 .t3-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
-.t3-WIN{background:#064e3b;color:#6ee7b7}.t3-LOSS{background:#7f1d1d;color:#fecaca}.t3-PUSH,.t3-PENDING{background:#334155;color:#e2e8f0}
+.t3-WIN{background:#064e3b;color:#6ee7b7}.t3-LOSS{background:#7f1d1d;color:#fecaca}.t3-PUSH,.t3-PENDING{background:#334155;color:#ffffff}
 @media (max-width:600px){#t3Ov{padding:8px 4px}.t3-body{padding:10px}.t3-legs .bk{display:none}}
 </style>
 <div id="t3Ov" role="dialog" aria-modal="true" aria-labelledby="t3Title" onclick="if(event.target===this)closeT3Roi()">
@@ -18476,7 +18476,7 @@ function monthButtons(id,months,selected,select,dowSel,dowSelect,slates,slateSel
   var node=document.getElementById(id);if(!node)return;
   node.innerHTML='';
   var css='background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer';
-  function wrap(label,sel){var l=document.createElement('label');l.style.cssText='display:inline-flex;align-items:center;gap:6px;color:#cbd5e1;font-size:12px;font-weight:800;margin-right:12px';l.appendChild(document.createTextNode(label));l.appendChild(sel);node.appendChild(l);}
+  function wrap(label,sel){var l=document.createElement('label');l.style.cssText='display:inline-flex;align-items:center;gap:6px;color:#ffffff;font-size:12px;font-weight:800;margin-right:12px';l.appendChild(document.createTextNode(label));l.appendChild(sel);node.appendChild(l);}
   var m=document.createElement('select');m.setAttribute('aria-label','Month');m.style.cssText=css;
   [''].concat(months||[]).forEach(function(value){var o=document.createElement('option');o.value=value;o.textContent=monthName(value);if(value===selected)o.selected=true;m.appendChild(o);});
   m.onchange=function(){select(m.value);};
@@ -18525,20 +18525,20 @@ window.MPA_BANK=(function(){
   (function css(){
     if(document.getElementById('mpabCss'))return;
     var s=document.createElement('style');s.id='mpabCss';
-    s.textContent='.mpab{background:linear-gradient(160deg,#0f1b33,#0b1220);border:1px solid #2b3a58;border-radius:12px;padding:12px 14px;margin:0 0 12px;color:#e2e8f0;font-family:system-ui,sans-serif}'+
+    s.textContent='.mpab{background:linear-gradient(160deg,#0f1b33,#0b1220);border:1px solid #2b3a58;border-radius:12px;padding:12px 14px;margin:0 0 12px;color:#ffffff;font-family:system-ui,sans-serif}'+
       '.mpab-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}'+
-      '.mpab-f{display:flex;flex-direction:column;gap:4px}.mpab-f label{font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#94a3b8}'+
-      '.mpab-in{display:flex;align-items:center;background:#0b1220;border:1px solid #475569;border-radius:8px;padding:0 8px}.mpab-in span{color:#94a3b8;font-weight:800}'+
+      '.mpab-f{display:flex;flex-direction:column;gap:4px}.mpab-f label{font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#ffffff}'+
+      '.mpab-in{display:flex;align-items:center;background:#0b1220;border:1px solid #475569;border-radius:8px;padding:0 8px}.mpab-in span{color:#ffffff;font-weight:800}'+
       '.mpab-in input{width:120px;background:transparent;border:0;color:#fff;font-size:16px;font-weight:800;padding:8px 6px;outline:none}.mpab-in input:disabled{color:#6ee7b7;cursor:not-allowed}'+
-      '.mpab-btn{background:#172238;border:1px solid #475569;color:#e2e8f0;border-radius:8px;padding:9px 13px;font-weight:800;font-size:13px;cursor:pointer}'+
-      '.mpab-btn.lock{background:#10b981;border-color:#10b981;color:#041b13}.mpab-btn.locked{background:#064e3b;border-color:#10b981;color:#6ee7b7}.mpab-btn.wf{background:#f59e0b;border-color:#f59e0b;color:#1a1204}.mpab-btn.ss{background:#172238;border-color:#475569;color:#cbd5e1}.mpab-btn.ss.on{background:#10b981;border-color:#10b981;color:#041b13}'+
+      '.mpab-btn{background:#172238;border:1px solid #475569;color:#ffffff;border-radius:8px;padding:9px 13px;font-weight:800;font-size:13px;cursor:pointer}'+
+      '.mpab-btn.lock{background:#10b981;border-color:#10b981;color:#041b13}.mpab-btn.locked{background:#064e3b;border-color:#10b981;color:#6ee7b7}.mpab-btn.wf{background:#f59e0b;border-color:#f59e0b;color:#1a1204}.mpab-btn.ss{background:#172238;border-color:#475569;color:#ffffff}.mpab-btn.ss.on{background:#10b981;border-color:#10b981;color:#041b13}'+
       '.mpab-sep{width:1px;align-self:stretch;background:#2b3a58;margin:0 4px}'+
-      '.mpab-st{font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5}.mpab-st b{color:#e2e8f0}.mpab-ok{color:#6ee7b7!important}.mpab-warn{color:#fbbf24!important}'+
-      '.mpab-sz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mpab-chip{background:#0b1220;border:1px solid #2b3a58;border-radius:999px;padding:3px 10px;font-size:12px;color:#cbd5e1}.mpab-chip b{color:#fff}'+
+      '.mpab-st{font-size:12px;color:#ffffff;margin-top:8px;line-height:1.5}.mpab-st b{color:#ffffff}.mpab-ok{color:#6ee7b7!important}.mpab-warn{color:#fbbf24!important}'+
+      '.mpab-sz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mpab-chip{background:#0b1220;border:1px solid #2b3a58;border-radius:999px;padding:3px 10px;font-size:12px;color:#ffffff}.mpab-chip b{color:#fff}'+
       '.mpab-banner{margin-top:10px;background:#451a03;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;font-size:12px;color:#fde68a;font-weight:700}'+
       '.mpab-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 12px}'+
-      '.mpab-kpi{background:#0f172a;border:1px solid #243047;border-radius:10px;padding:9px 11px}.mpab-kpi span{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8}'+
-      '.mpab-kpi b{display:block;font-size:17px;font-weight:900;color:#f8fafc;margin-top:3px}.mpab-kpi small{display:block;font-size:11px;color:#94a3b8;margin-top:2px}'+
+      '.mpab-kpi{background:#0f172a;border:1px solid #243047;border-radius:10px;padding:9px 11px}.mpab-kpi span{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#ffffff}'+
+      '.mpab-kpi b{display:block;font-size:17px;font-weight:900;color:#f8fafc;margin-top:3px}.mpab-kpi small{display:block;font-size:11px;color:#ffffff;margin-top:2px}'+
       '.mpab-kpi b.p{color:#34d399}.mpab-kpi b.n{color:#f87171}.mpab-lbl{font-size:12px;font-weight:800;color:#c7d2fe;margin:4px 0 6px}'+
       '@media(max-width:600px){.mpab-in input{width:96px}.mpab-sep{display:none}}';
     (document.head||document.documentElement).appendChild(s);
@@ -19309,32 +19309,32 @@ _EA_UI = r"""
 <style>
 #eaOv{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #eaOv.open{display:block}
-#eaPanel{max-width:960px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;overflow:hidden}
+#eaPanel{max-width:960px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;overflow:hidden}
 .ea-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;z-index:2}
 .ea-title{font-weight:800;font-size:1.08rem;color:#fff}
-.ea-close{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.ea-close{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 .ea-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap;align-items:center}
-.ea-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.ea-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
 .ea-tab.on{background:#10b981;color:#04130d;border-color:#10b981}
 .ea-resbtn{margin-left:auto;background:#1e3a5f;color:#93c5fd;border:1px solid #3b82f6;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:.8rem}
 .ea-body{padding:14px 18px 22px}
-.ea-note{color:#94a3b8;font-size:.82rem;margin:0 0 12px;line-height:1.45}
+.ea-note{color:#ffffff;font-size:.82rem;margin:0 0 12px;line-height:1.45}
 .ea-card{background:#111827;border:1px solid #1f2a44;border-radius:10px;padding:11px 13px;margin-bottom:10px}
 .ea-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
-.ea-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;color:#e2e8f0;display:flex;justify-content:space-between;gap:8px}
+.ea-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;color:#ffffff;display:flex;justify-content:space-between;gap:8px}
 .ea-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .ea-tag{font-size:.75rem;color:#fbbf24;font-weight:700}
 .ea-kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
 .ea-kpi{background:#111827;border:1px solid #1f2a44;border-radius:9px;padding:9px 11px}
-.ea-kpi span{display:block;color:#94a3b8;font-size:.7rem;text-transform:uppercase;font-weight:700}
+.ea-kpi span{display:block;color:#ffffff;font-size:.7rem;text-transform:uppercase;font-weight:700}
 .ea-kpi b{font-size:1.05rem;color:#fff}
 .ea-legs{width:100%;border-collapse:collapse;font-size:.83rem}
 .ea-legs td{padding:5px 4px;border-top:1px solid #1e293b}
 .ea-legs .r{text-align:right;white-space:nowrap}
-.ea-sub{color:#94a3b8;font-size:.72rem}
+.ea-sub{color:#ffffff;font-size:.72rem}
 .ea-pos{color:#4ade80}.ea-neg{color:#f87171}
 .ea-res{display:inline-block;padding:2px 7px;border-radius:999px;font-size:.7rem;font-weight:800}
-.ea-WIN{background:rgba(34,197,94,.18);color:#4ade80}.ea-LOSS{background:rgba(248,113,113,.18);color:#f87171}.ea-PENDING{background:rgba(148,163,184,.18);color:#cbd5e1}.ea-PUSH{background:rgba(251,191,36,.18);color:#fbbf24}
+.ea-WIN{background:rgba(34,197,94,.18);color:#4ade80}.ea-LOSS{background:rgba(248,113,113,.18);color:#f87171}.ea-PENDING{background:rgba(148,163,184,.18);color:#ffffff}.ea-PUSH{background:rgba(251,191,36,.18);color:#fbbf24}
 </style>
 <div id="eaOv" onclick="if(event.target===this)closeEA()">
   <div id="eaPanel">
@@ -19370,11 +19370,11 @@ function paint(){
     var st=(window.MPA_BANK&&window.MPA_BANK.stakeFor)?window.MPA_BANK.stakeFor('ea_'+EA.kind,nLeg,d.stake||10):(d.stake||10);
     var strip=(window.MPA_BANK&&window.MPA_BANK.todayStrip)?window.MPA_BANK.todayStrip({id:'ea_'+EA.kind,date:d.date,tickets:tks.length,risk:tks.length*st,flatDef:d.stake||10}):'';
     var h=strip+'<p class="ea-note">'+esc(d.desc||'')+'</p>';
-    if(!tks.length){var _ssMsg=(window.MPA_BANK&&window.MPA_BANK.sweetSpot&&window.MPA_BANK.sweetSpot()&&(d.tickets||[]).length)?'No plays have all legs priced -150 to +120 today.':'No qualifying plays found for today&#39;s slate.';body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center">'+_ssMsg+'</div>';return;}
+    if(!tks.length){var _ssMsg=(window.MPA_BANK&&window.MPA_BANK.sweetSpot&&window.MPA_BANK.sweetSpot()&&(d.tickets||[]).length)?'No plays have all legs priced -150 to +120 today.':'No qualifying plays found for today&#39;s slate.';body.innerHTML=h+'<div class="ea-card" style="color:#ffffff;text-align:center">'+_ssMsg+'</div>';return;}
     tks.forEach(function(t,i){
       var pay=st*((Number(t.dec)||1)-1);
       h+='<div class="ea-card"><div class="ea-hdr"><b>#'+(i+1)+' '+esc(t.board||t.section||'Play')+(t.locked?' <span style="color:#fbbf24;font-size:.72rem">LOCKED</span>':'')+'</b>'
-        +'<span style="font-size:.8rem;color:#cbd5e1">Odds <b>'+esc(odds(t.parlay_odds))+'</b> &middot; Bet '+money(st)+' &middot; Pays '+money(pay)+'</span></div>'
+        +'<span style="font-size:.8rem;color:#ffffff">Odds <b>'+esc(odds(t.parlay_odds))+'</b> &middot; Bet '+money(st)+' &middot; Pays '+money(pay)+'</span></div>'
         +(t.tag?'<div class="ea-tag" style="margin-bottom:6px">'+esc(t.tag)+'</div>':'')
         +legsTbl(t.legs,false)+'</div>';
     });
@@ -19398,7 +19398,7 @@ function paint(){
     });
     var _roi=_decBet>0?(_net/_decBet*100):null;
     var h=(window.MPA_BANK&&window.MPA_BANK.recordStrip)?window.MPA_BANK.recordStrip({id:'ea_'+EA.kind,w:_w,l:_l,pe:_pe,bet:_bet,decBet:_decBet,pendBet:_pendBet,ret:_ret,net:_net,roi:_roi}):'';
-    if(!_days.length){var _em=(window.MPA_BANK&&window.MPA_BANK.sweetSpot&&window.MPA_BANK.sweetSpot()&&(d.days||[]).length)?'No saved plays have all legs priced -150 to +120.':'No saved pregame plays yet. Open Today&#39;s Plays on a game day to start tracking.';body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center">'+_em+'</div>';return;}
+    if(!_days.length){var _em=(window.MPA_BANK&&window.MPA_BANK.sweetSpot&&window.MPA_BANK.sweetSpot()&&(d.days||[]).length)?'No saved plays have all legs priced -150 to +120.':'No saved pregame plays yet. Open Today&#39;s Plays on a game day to start tracking.';body.innerHTML=h+'<div class="ea-card" style="color:#ffffff;text-align:center">'+_em+'</div>';return;}
     _days.forEach(function(day){
       var dw=0,dl=0,dn=0;
       (day.tickets||[]).forEach(function(t){
@@ -19424,7 +19424,7 @@ function paint(){
   }
 }
 function load(){
-  var body=document.getElementById('eaBody');if(body)body.innerHTML='<div style="padding:24px;text-align:center;color:#94a3b8">Loading...</div>';
+  var body=document.getElementById('eaBody');if(body)body.innerHTML='<div style="padding:24px;text-align:center;color:#ffffff">Loading...</div>';
   if(window.MPA_BANK&&window.MPA_BANK.register)window.MPA_BANK.register('ea_'+EA.kind,paint);
   var url='/api/edge-angles/'+encodeURIComponent(EA.kind)+(EA.tab==='record'?'/record':'');
   fetch(url,{credentials:'include',cache:'no-store'}).then(function(r){return r.json();}).then(function(d){EA.data=d;paint();})
@@ -19945,20 +19945,20 @@ _BP_UI = r"""
 <style>
 #bpOv{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #bpOv.open{display:block}
-#bpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#bpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .bp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2}
 .bp-title{font-weight:800;font-size:1.1rem;color:#fff}
-.bp-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.bp-btn{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 .bp-body{padding:14px 18px 22px}
-.bp-note{font-size:.76rem;color:#94a3b8;margin:0 0 10px;line-height:1.45}
+.bp-note{font-size:.76rem;color:#ffffff;margin:0 0 10px;line-height:1.45}
 .bp-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#0f172a;border:1px solid #1f2a44;border-radius:12px;padding:12px 14px;margin-bottom:12px}
-.bp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#94a3b8;font-weight:700}
+.bp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#ffffff;font-weight:700}
 .bp-ctl input[type=number]{width:120px;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:.9rem;font-weight:700}
-.bp-ctl .chk{flex-direction:row;align-items:center;gap:6px;color:#e2e8f0}
+.bp-ctl .chk{flex-direction:row;align-items:center;gap:6px;color:#ffffff}
 .bp-ctl input[type=date]{background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:5px 8px;font-size:.86rem;font-weight:700;color-scheme:dark}
 .bp-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin:0 0 14px}
 .bp-kpi{background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:11px 13px}
-.bp-kpi span{display:block;font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em;font-weight:800;margin-bottom:5px}
+.bp-kpi span{display:block;font-size:10px;color:#ffffff;text-transform:uppercase;letter-spacing:.07em;font-weight:800;margin-bottom:5px}
 .bp-kpi b{font-size:18px;font-weight:900;color:#f8fafc;line-height:1.2}
 .bp-warn{border-radius:10px;padding:9px 12px;font-size:.8rem;font-weight:700;margin-bottom:10px}
 .bp-warn.red{background:#450a0a;border:1px solid #b91c1c;color:#fecaca}
@@ -19966,36 +19966,36 @@ _BP_UI = r"""
 .bp-size{border:1px solid #1f2a44;border-radius:12px;margin:0 0 14px;background:#0f172a}
 .bp-size-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #1f2a44;flex-wrap:wrap}
 .bp-size-h b{color:#34d399;font-size:.95rem}
-.bp-size-h span{font-size:.72rem;color:#94a3b8}
+.bp-size-h span{font-size:.72rem;color:#ffffff}
 .bp-tk{padding:10px 14px;border-bottom:1px solid #162036}
 .bp-tk:last-child{border-bottom:none}
 .bp-tk.off{opacity:.55}
 .bp-cat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .bp-cat-n{font-weight:800;color:#fff;font-size:.9rem}
-.bp-cat-n small{color:#94a3b8;font-weight:600;font-size:.72rem;margin-left:6px}
+.bp-cat-n small{color:#ffffff;font-weight:600;font-size:.72rem;margin-left:6px}
 .bp-stake{font-weight:800;font-size:.92rem;color:#34d399;white-space:nowrap}
-.bp-hist{font-size:.72rem;color:#94a3b8;margin:3px 0 7px}
+.bp-hist{font-size:.72rem;color:#ffffff;margin:3px 0 7px}
 .bp-tag{display:inline-block;font-size:.68rem;font-weight:800;border-radius:999px;padding:2px 8px;margin-top:4px}
-.bp-tag.skip{background:#334155;color:#e2e8f0}.bp-tag.cap{background:#7c2d12;color:#fed7aa}.bp-tag.st{background:#713f12;color:#fde68a}
+.bp-tag.skip{background:#334155;color:#ffffff}.bp-tag.cap{background:#7c2d12;color:#fed7aa}.bp-tag.st{background:#713f12;color:#fde68a}
 .bp-legs{width:100%;border-collapse:collapse;font-size:.78rem}
 .bp-legs td{padding:5px 6px;border-top:1px solid #162036;vertical-align:top}
 .bp-legs td.r{text-align:right;white-space:nowrap}
-.bp-legs .nm{font-weight:700;color:#e2e8f0}
-.bp-legs .sub{color:#94a3b8;font-size:.7rem}
-.bp-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#cbd5e1;margin-top:6px;flex-wrap:wrap}
-.bp-empty{font-size:.78rem;color:#64748b;padding:10px 14px}
+.bp-legs .nm{font-weight:700;color:#ffffff}
+.bp-legs .sub{color:#ffffff;font-size:.7rem}
+.bp-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#ffffff;margin-top:6px;flex-wrap:wrap}
+.bp-empty{font-size:.78rem;color:#ffffff;padding:10px 14px}
 .bp-rules{background:#0f172a;border:1px solid #1f2a44;border-radius:12px;margin-top:6px}
 .bp-rules summary{cursor:pointer;padding:10px 14px;font-weight:800;color:#fbbf24;font-size:.86rem}
-.bp-rules ul,.bp-rules ol{margin:0;padding:0 18px 12px 34px;font-size:.78rem;color:#cbd5e1;line-height:1.5}
+.bp-rules ul,.bp-rules ol{margin:0;padding:0 18px 12px 34px;font-size:.78rem;color:#ffffff;line-height:1.5}
 .bp-tbl{width:calc(100% - 28px);margin:0 14px 12px;border-collapse:collapse;font-size:.76rem}
 .bp-tbl th,.bp-tbl td{padding:5px 7px;border-bottom:1px solid #1f2a44;text-align:left}
 .bp-tbl th{color:#818cf8;font-size:.64rem;text-transform:uppercase;letter-spacing:.06em}
 .bp-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap}
-.bp-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.bp-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
 .bp-tab.on{background:#f59e0b;color:#1a1204;border-color:#f59e0b}
 .bp-tag.sv{background:#064e3b;color:#6ee7b7}.bp-tag.lk{background:#1e3a8a;color:#bfdbfe}
 .bp-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
-.bp-WIN{background:#064e3b;color:#6ee7b7}.bp-LOSS{background:#7f1d1d;color:#fecaca}.bp-PUSH,.bp-PENDING{background:#334155;color:#e2e8f0}
+.bp-WIN{background:#064e3b;color:#6ee7b7}.bp-LOSS{background:#7f1d1d;color:#fecaca}.bp-PUSH,.bp-PENDING{background:#334155;color:#ffffff}
 .bp-pos{color:#34d399}.bp-neg{color:#f87171}
 .bp-catbtn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#475569;text-underline-offset:3px}.bp-catbtn:hover{color:#fcd34d}
 .bp-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
@@ -20004,9 +20004,9 @@ _BP_UI = r"""
 .bp-cat-det{margin:12px 0;background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:2px 10px 6px}
 .bp-cat-sum{cursor:pointer;color:#fbbf24;font-size:.88rem;font-weight:900;padding:10px 4px;list-style:none;display:flex;justify-content:space-between;align-items:center}
 .bp-cat-sum::-webkit-details-marker{display:none}
-.bp-cat-sum::before{content:"\25B6\00A0";font-size:.72rem;color:#94a3b8;margin-right:4px}
+.bp-cat-sum::before{content:"\25B6\00A0";font-size:.72rem;color:#ffffff;margin-right:4px}
 .bp-cat-det[open] .bp-cat-sum::before{content:"\25BC\00A0"}
-.bp-cat-sum span{color:#94a3b8;font-size:.76rem;font-weight:700}
+.bp-cat-sum span{color:#ffffff;font-size:.76rem;font-weight:700}
 .bp-cat-sum span:first-child{color:#fbbf24;font-size:.88rem;font-weight:900}
 .bp-rt{width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:10px}
 .bp-rt th,.bp-rt td{padding:6px 7px;border-bottom:1px solid #1f2a44;text-align:left}
@@ -22082,28 +22082,28 @@ async def roi_category_history(key: str = "", size: int = 1, method: str = "top"
 
 _RC_UI = r"""
 <style>
-#rcOv{position:fixed;inset:0;z-index:10090;background:rgba(0,0,0,.82);display:none;overflow-y:auto;padding:20px 10px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif}
+#rcOv{position:fixed;inset:0;z-index:10090;background:rgba(0,0,0,.82);display:none;overflow-y:auto;padding:20px 10px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif}
 #rcOv.open{display:block}
 #rcPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #334155;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .rc-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2}
-.rc-title{font-weight:800;font-size:1.05rem;color:#fff}.rc-title small{display:block;color:#94a3b8;font-weight:600;font-size:.74rem;margin-top:3px}
-#rcOv button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.rc-title{font-weight:800;font-size:1.05rem;color:#fff}.rc-title small{display:block;color:#ffffff;font-weight:600;font-size:.74rem;margin-top:3px}
+#rcOv button{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 #rcOv button.on{background:#10b981;border-color:#10b981;color:#04130d}
-.rc-body{padding:14px 18px 22px}.rc-note{font-size:.76rem;color:#94a3b8;margin:0 0 10px;line-height:1.45}
+.rc-body{padding:14px 18px 22px}.rc-note{font-size:.76rem;color:#ffffff;margin:0 0 10px;line-height:1.45}
 .rc-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .rc-kpi{background:#0f172a;border:1px solid #1f2a44;border-radius:10px;padding:7px 11px;min-width:96px}
-.rc-kpi span{display:block;font-size:.62rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.rc-kpi b{font-size:1rem;color:#fff}
+.rc-kpi span{display:block;font-size:.62rem;color:#ffffff;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.rc-kpi b{font-size:1rem;color:#fff}
 .rc-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .rc-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
 .rc-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .rc-tk{padding:8px 12px;border-top:1px solid #162036}
-.rc-tk-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.78rem;font-weight:700;color:#cbd5e1;margin-bottom:4px}
+.rc-tk-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.78rem;font-weight:700;color:#ffffff;margin-bottom:4px}
 .rc-legs{width:100%;border-collapse:collapse;font-size:.78rem}
 .rc-legs td{padding:5px 6px;border-top:1px solid #162036;vertical-align:top}.rc-legs td.r{text-align:right;white-space:nowrap}
-.rc-legs .nm{font-weight:700;color:#e2e8f0}.rc-legs .sub{color:#94a3b8;font-size:.7rem}
+.rc-legs .nm{font-weight:700;color:#ffffff}.rc-legs .sub{color:#ffffff;font-size:.7rem}
 .rc-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
-.rc-WIN{background:#064e3b;color:#6ee7b7}.rc-LOSS{background:#7f1d1d;color:#fecaca}.rc-PUSH,.rc-PENDING{background:#334155;color:#e2e8f0}
-.rc-pos{color:#34d399}.rc-neg{color:#f87171}.rc-empty{font-size:.8rem;color:#64748b;padding:10px 0}
+.rc-WIN{background:#064e3b;color:#6ee7b7}.rc-LOSS{background:#7f1d1d;color:#fecaca}.rc-PUSH,.rc-PENDING{background:#334155;color:#ffffff}
+.rc-pos{color:#34d399}.rc-neg{color:#f87171}.rc-empty{font-size:.8rem;color:#ffffff;padding:10px 0}
 @media (max-width:600px){#rcOv{padding:6px 3px}.rc-body{padding:10px}.rc-legs .bk{display:none}}
 </style>
 <div id="rcOv" role="dialog" aria-modal="true" aria-labelledby="rcTitle" onclick="if(event.target===this)closeRoiCat()">
@@ -22210,35 +22210,35 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el('rcOv').
 
 _R30_UI = r"""
 <style>
-#r30Ov{display:none;position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.84);overflow-y:auto;padding:20px 10px;color:#e2e8f0;font-family:system-ui,sans-serif}
+#r30Ov{display:none;position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.84);overflow-y:auto;padding:20px 10px;color:#ffffff;font-family:system-ui,sans-serif}
 #r30Ov.open{display:block}
 #r30Panel{max-width:1250px;margin:auto;background:#0b1220;border:1px solid #334155;border-radius:12px}
 .r30-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;border-bottom:1px solid #334155;flex-wrap:wrap}
 .r30-controls{display:flex;flex-wrap:wrap;gap:8px;padding:12px 15px 0;align-items:center}
-#r30Ov button,#r30Stake{background:#172238;border:1px solid #475569;color:#e2e8f0;border-radius:7px;padding:8px 12px}
+#r30Ov button,#r30Stake{background:#172238;border:1px solid #475569;color:#ffffff;border-radius:7px;padding:8px 12px}
 #r30Ov button{cursor:pointer}#r30Ov button.on{background:#10b981;border-color:#10b981;color:#041b13;font-weight:800}
-#r30Ov button:disabled{opacity:.5;cursor:wait}#r30Body{padding:15px}.r30-note{color:#94a3b8;font-size:12px;line-height:1.6}
+#r30Ov button:disabled{opacity:.5;cursor:wait}#r30Body{padding:15px}.r30-note{color:#ffffff;font-size:12px;line-height:1.6}
 .r30-scroll{overflow-x:auto;margin:12px 0 20px}.r30-table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
 .r30-table th,.r30-table td{text-align:right;padding:9px 8px;border-bottom:1px solid #243047}
 .r30-table th{color:#a5b4fc}.r30-table th:nth-child(2),.r30-table td:nth-child(2){text-align:left;white-space:normal;min-width:215px}
-.r30-table td small{display:block;color:#94a3b8;margin-top:4px}.r30-pos{color:#34d399}.r30-neg{color:#f87171}
+.r30-table td small{display:block;color:#ffffff;margin-top:4px}.r30-pos{color:#34d399}.r30-neg{color:#f87171}
 .r30-sort{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.r30-sort.on{color:#6ee7b7}
 .r30-category{border:0!important;background:none!important;padding:0!important;text-align:left;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .r30-detail{padding:12px;border:1px solid #334155;border-radius:8px;margin-bottom:15px}
 .sp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0 16px}
 .sp-kpi{background:linear-gradient(160deg,#111c33,#0b1220);border:1px solid #2b3a58;border-radius:12px;padding:12px 14px}
 .sp-kpi.sp-best{border-color:#10b981;box-shadow:0 0 0 1px #10b98155 inset}.sp-kpi.sp-worst{border-color:#ef4444aa}
-.sp-kpi h4{margin:0 0 4px;font-size:13px;color:#c7d2fe;letter-spacing:.3px}.sp-kpi .sp-sub{color:#94a3b8;font-size:11px}
-.sp-kpi .sp-big{font-size:26px;font-weight:900;margin:6px 0 2px}.sp-kpi .sp-row{display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;margin-top:3px}
-.sp-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0 6px}.sp-tools label{display:inline-flex;gap:6px;align-items:center;color:#cbd5e1;font-size:12px;font-weight:800}
+.sp-kpi h4{margin:0 0 4px;font-size:13px;color:#c7d2fe;letter-spacing:.3px}.sp-kpi .sp-sub{color:#ffffff;font-size:11px}
+.sp-kpi .sp-big{font-size:26px;font-weight:900;margin:6px 0 2px}.sp-kpi .sp-row{display:flex;justify-content:space-between;font-size:12px;color:#ffffff;margin-top:3px}
+.sp-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0 6px}.sp-tools label{display:inline-flex;gap:6px;align-items:center;color:#ffffff;font-size:12px;font-weight:800}
 .sp-tools select{background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:7px 9px;font-weight:700;cursor:pointer}
 .sp-table td.sp-c{padding:4px;vertical-align:top;text-align:center;min-width:132px}.sp-table th.sp-h{text-align:center;min-width:132px}
-.sp-btn{display:block;width:100%;background:#0f172a!important;border:1px solid #243047!important;border-radius:9px!important;padding:7px 8px!important;text-align:center;cursor:pointer;color:#e2e8f0}
+.sp-btn{display:block;width:100%;background:#0f172a!important;border:1px solid #243047!important;border-radius:9px!important;padding:7px 8px!important;text-align:center;cursor:pointer;color:#ffffff}
 .sp-btn:hover{border-color:#64748b!important}.sp-best .sp-btn{border-color:#10b981!important;background:#062a20!important}.sp-worst .sp-btn{border-color:#ef444499!important;background:#2a0f12!important}
-.sp-roi{display:block;font-size:16px;font-weight:900}.sp-line{display:block;font-size:11px;color:#cbd5e1;margin-top:2px}
+.sp-roi{display:block;font-size:16px;font-weight:900}.sp-line{display:block;font-size:11px;color:#ffffff;margin-top:2px}
 .sp-bar{display:block;height:4px;background:#1e293b;border-radius:3px;margin-top:5px;overflow:hidden}.sp-bar i{display:block;height:100%;background:#38bdf8}
-.sp-none{color:#475569}.sp-chip{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;background:#064e3b;color:#6ee7b7;border:1px solid #10b981}
-.sp-chip.sp-flat{background:#1e293b;color:#94a3b8;border-color:#334155}
+.sp-none{color:#ffffff}.sp-chip{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;background:#064e3b;color:#6ee7b7;border:1px solid #10b981}
+.sp-chip.sp-flat{background:#1e293b;color:#ffffff;border-color:#334155}
 @media(max-width:600px){#r30Ov{padding:5px}.r30-head{padding:12px}.r30-controls{padding:10px 10px 0}#r30Body{padding:10px}}
 </style>
 <div id="r30Ov" role="dialog" aria-modal="true" aria-labelledby="r30Title" onclick="if(event.target===this)closeRoi30()">
@@ -22249,7 +22249,7 @@ _R30_UI = r"""
 <div class="r30-controls" id="r30Months" aria-label="ROI month"></div>
 <div class="r30-controls" aria-label="Betting method"><button type="button" id="r30Top" class="on" onclick="r30Method('top')">Top Picks</button><button type="button" id="r30Top2" onclick="r30Method('top2')">Start at #2</button><button type="button" id="r30Mix" onclick="r30Method('mix')">Mix (#1 / #2)</button><button type="button" id="r30Full" onclick="r30Method('full')">Full Category</button></div>
 <div class="r30-controls" aria-label="Ticket size"><button type="button" data-r30-size="1" class="on" onclick="r30Size(1)">Singles</button><button type="button" data-r30-size="2" onclick="r30Size(2)">2 Legs</button><button type="button" data-r30-size="3" onclick="r30Size(3)">3 Legs</button><button type="button" data-r30-size="4" onclick="r30Size(4)">4 Legs</button><button type="button" data-r30-size="5" onclick="r30Size(5)">5 Legs</button><label>Amount per ticket $ <input id="r30Stake" type="number" min="0.01" step="0.01" value="500" inputmode="decimal" style="width:105px" oninput="r30Amount()"></label></div>
-<div class="r30-controls" id="r30FindRow" aria-label="Find any category"><label style="display:inline-flex;align-items:center;gap:6px;color:#cbd5e1;font-size:12px;font-weight:800">Find any category <input id="r30FindQ" type="search" placeholder="Type a name, e.g. Cold Points" autocomplete="off" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;width:220px;max-width:100%" onfocus="r30FindLoad()" oninput="r30FindFilter()"></label><select id="r30FindSel" aria-label="Category" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer;max-width:min(620px,100%)" onfocus="r30FindLoad()" onmousedown="r30FindLoad()" onchange="r30FindPick(this.value)"><option value="">Click to load every category</option></select><span id="r30FindMsg" class="r30-note"></span></div>
+<div class="r30-controls" id="r30FindRow" aria-label="Find any category"><label style="display:inline-flex;align-items:center;gap:6px;color:#ffffff;font-size:12px;font-weight:800">Find any category <input id="r30FindQ" type="search" placeholder="Type a name, e.g. Cold Points" autocomplete="off" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;width:220px;max-width:100%" onfocus="r30FindLoad()" oninput="r30FindFilter()"></label><select id="r30FindSel" aria-label="Category" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer;max-width:min(620px,100%)" onfocus="r30FindLoad()" onmousedown="r30FindLoad()" onchange="r30FindPick(this.value)"><option value="">Click to load every category</option></select><span id="r30FindMsg" class="r30-note"></span></div>
 <div id="r30FindOut" style="padding:10px 15px 0"></div>
 <div id="r30Body" aria-live="polite"></div>
 </div></div>
@@ -22271,7 +22271,7 @@ function monthButtons(id,months,selected,select,dowSel,dowSelect,slates,slateSel
   var node=document.getElementById(id);if(!node)return;
   node.innerHTML='';
   var css='background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer';
-  function wrap(label,sel){var l=document.createElement('label');l.style.cssText='display:inline-flex;align-items:center;gap:6px;color:#cbd5e1;font-size:12px;font-weight:800;margin-right:12px';l.appendChild(document.createTextNode(label));l.appendChild(sel);node.appendChild(l);}
+  function wrap(label,sel){var l=document.createElement('label');l.style.cssText='display:inline-flex;align-items:center;gap:6px;color:#ffffff;font-size:12px;font-weight:800;margin-right:12px';l.appendChild(document.createTextNode(label));l.appendChild(sel);node.appendChild(l);}
   var m=document.createElement('select');m.setAttribute('aria-label','Month');m.style.cssText=css;
   [''].concat(months||[]).forEach(function(value){var o=document.createElement('option');o.value=value;o.textContent=monthName(value);if(value===selected)o.selected=true;m.appendChild(o);});
   m.onchange=function(){select(m.value);};
@@ -22344,7 +22344,7 @@ function render(d){
 var VIEW='rank',BOOK='all_canada',SPSORT='roi|',SPMIN='0',SPSHOW='all',SPNIGHT='';
 function bookEndpoint(refresh){return '/api/top30-roi/by-book?book='+encodeURIComponent(BOOK)+'&mode='+MODE+'&size='+SIZE+'&month='+encodeURIComponent(MONTH)+'&dow='+encodeURIComponent(DOW)+'&slate='+encodeURIComponent(SLATE)+(refresh?'&refresh=true':'');}
 window.r30Book=function(b){if(SETTLING)return;BOOK=b||'all_canada';r30Load();};
-function renderBookBar(books){var bar=el('r30BookBar');if(!bar)return;if(VIEW!=='books'){bar.style.display='none';return;}bar.style.display='';var list=books&&books.length?books:[{id:'all_canada',label:'All Canada Books',count:null},{id:'draftkings',label:'DraftKings',count:null},{id:'fanduel',label:'FanDuel',count:null},{id:'betmgm',label:'BetMGM',count:null},{id:'caesars',label:'Caesars',count:null},{id:'betrivers',label:'BetRivers',count:null},{id:'bet365',label:'bet365',count:null},{id:'thescore',label:'theScore Bet',count:null},{id:'bet99',label:'Bet99',count:null},{id:'ballybet',label:'Bally Bet',count:null}];bar.innerHTML=list.map(function(x){return '<button type="button" class="'+(x.id===BOOK?'on':'')+'" onclick="r30Book(\''+esc(x.id)+'\')">'+esc(x.label)+(x.count!=null?' <span style="opacity:.75;font-size:11px">('+x.count+')</span>':'')+'</button>';}).join('');}
+function renderBookBar(books){var bar=el('r30BookBar');if(!bar)return;if(VIEW!=='books'){bar.style.display='none';return;}bar.style.display='';var list=books&&books.length?books:[{id:'all_canada',label:'All Canada Books',count:null},{id:'draftkings',label:'DraftKings',count:null},{id:'fanduel',label:'FanDuel',count:null},{id:'betmgm',label:'BetMGM',count:null},{id:'caesars',label:'Caesars',count:null},{id:'betrivers',label:'BetRivers',count:null},{id:'bet365',label:'bet365',count:null},{id:'thescore',label:'theScore Bet',count:null},{id:'bet99',label:'Bet99',count:null},{id:'ballybet',label:'Bally Bet',count:null}];bar.innerHTML=list.map(function(x){return '<button type="button" class="'+(x.id===BOOK?'on':'')+'" onclick="r30Book(\''+esc(x.id)+'\')">'+esc(x.label)+(x.count!=null?' <span style="opacity:1;font-size:11px">('+x.count+')</span>':'')+'</button>';}).join('');}
 function rate(v){return v==null?'—':Number(v).toFixed(1)+'%';}
 function spEndpoint(refresh){return '/api/top30-roi/slates?mode='+MODE+'&size='+SIZE+'&month='+encodeURIComponent(MONTH)+'&dow='+encodeURIComponent(DOW)+(refresh?'&refresh=true':'');}
 function spSyncView(){var showFind=(VIEW==='rank'||VIEW==='books');if(el('r30FindRow')){el('r30FindRow').style.display=showFind?'':'none';el('r30FindOut').style.display=showFind?'':'none';}if(el('r30BookBar')){el('r30BookBar').style.display=VIEW==='books'?'':'none';if(VIEW==='books'&&!el('r30BookBar').innerHTML)renderBookBar();}el('r30ViewRank').classList.toggle('on',VIEW==='rank');el('r30ViewSplit').classList.toggle('on',VIEW==='splits');if(el('r30ViewBooks'))el('r30ViewBooks').classList.toggle('on',VIEW==='books');el('r30Title').textContent=VIEW==='splits'?'Big vs Small Nights ROI':(VIEW==='books'?'Top 30 ROI — By Sportsbook (Canada)':'Top 30 ROI Categories');}
@@ -22504,13 +22504,13 @@ _PLC_UI = r"""
 .mpa-pl-btn:hover{color:#38bdf8}
 #ladderOverlay,#nhlLadOv,#nflLadOv{z-index:10200!important}
 #mpaPlOv{position:fixed;inset:0;z-index:10210;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
-#mpaPlOv .box{background:#0b1220;border:1px solid #334155;border-radius:14px;max-width:400px;width:100%;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#mpaPlOv .box{background:#0b1220;border:1px solid #334155;border-radius:14px;max-width:400px;width:100%;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #mpaPlOv .hd{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #1f2a44}
-#mpaPlOv .hd b{font-size:1.02rem;color:#fff}#mpaPlOv .hd small{display:block;color:#94a3b8;font-size:.76rem;margin-top:3px}
-#mpaPlOv .x{background:none;border:0;color:#94a3b8;font-size:1.4rem;cursor:pointer;line-height:1}
+#mpaPlOv .hd b{font-size:1.02rem;color:#fff}#mpaPlOv .hd small{display:block;color:#ffffff;font-size:.76rem;margin-top:3px}
+#mpaPlOv .x{background:none;border:0;color:#ffffff;font-size:1.4rem;cursor:pointer;line-height:1}
 #mpaPlOv .bd{padding:12px 16px 16px;font-size:.84rem}
 #mpaPlOv .rw{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1f2a44}
-#mpaPlOv .rw span{color:#94a3b8}#mpaPlOv .nt{color:#94a3b8;font-size:.74rem;margin-top:10px;line-height:1.45}
+#mpaPlOv .rw span{color:#ffffff}#mpaPlOv .nt{color:#ffffff;font-size:.74rem;margin-top:10px;line-height:1.45}
 </style>
 <script>
 (function(){
@@ -22873,10 +22873,10 @@ window.mpaPlFocus=function(i,ok,b){
   var html='<div style="margin:0 0 10px;padding:10px 12px;border:1px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.10)">'
     +'<div style="font-size:.62rem;letter-spacing:.08em;font-weight:800;color:#fbbf24;text-transform:uppercase">Category you opened</div>'
     +'<div style="font-weight:800;color:#fff;font-size:.95rem;margin-top:2px">'+esc2(title)+'</div>'
-    +(sub?'<div style="color:#94a3b8;font-size:.72rem">'+esc2(sub)+'</div>':'')
+    +(sub?'<div style="color:#ffffff;font-size:.72rem">'+esc2(sub)+'</div>':'')
     +'<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:.82rem">'
-    +(play.trim()?'<span><span style="color:#94a3b8">Play </span><b style="color:#fff">'+esc2(play)+'</b></span>':'')
-    +'<span><span style="color:#94a3b8">Book price </span>'+(od?'<b style="color:#4ade80">'+esc2(od)+'</b>'+(bk?' <span style="color:#cbd5e1">'+esc2(bk)+'</span>':''):'<b style="color:#fbbf24">No book price saved</b>')+'</span>'
+    +(play.trim()?'<span><span style="color:#ffffff">Play </span><b style="color:#fff">'+esc2(play)+'</b></span>':'')
+    +'<span><span style="color:#ffffff">Book price </span>'+(od?'<b style="color:#4ade80">'+esc2(od)+'</b>'+(bk?' <span style="color:#ffffff">'+esc2(bk)+'</span>':''):'<b style="color:#fbbf24">No book price saved</b>')+'</span>'
     +'</div></div>';
   window.__mpaPlFocus={n:i.n,html:html,t:Date.now()};
   injectFocus();
@@ -23322,25 +23322,25 @@ _CP_UI = r"""
 <style>
 #cpOv{position:fixed;inset:0;z-index:10055;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #cpOv.open{display:block}
-#cpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#cpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .cp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2}
 .cp-title{font-weight:800;font-size:1.1rem;color:#fff}
-.cp-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.cp-btn{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 .cp-btn.pri{background:#a78bfa;color:#140b2e;border-color:#a78bfa}
 .cp-btn:disabled{opacity:.55;cursor:default}
 .cp-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap}
-.cp-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.cp-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
 .cp-tab.on{background:#a78bfa;color:#140b2e;border-color:#a78bfa}
 .cp-body{padding:14px 18px 22px}
-.cp-note{font-size:.76rem;color:#94a3b8;margin:0 0 10px;line-height:1.45}
+.cp-note{font-size:.76rem;color:#ffffff;margin:0 0 10px;line-height:1.45}
 .cp-warn{background:#2d1f0b;border:1px solid #854d0e;color:#fde68a;border-radius:10px;padding:9px 12px;font-size:.78rem;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .cp-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#0f172a;border:1px solid #1f2a44;border-radius:12px;padding:12px 14px;margin-bottom:12px}
-.cp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#94a3b8;font-weight:700}
+.cp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#ffffff;font-weight:700}
 .cp-ctl input[type=number]{width:120px;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:.9rem;font-weight:700}
 .cp-ctl select{background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:.86rem;font-weight:700}
 .cp-sum{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .cp-kpi{background:#0f172a;border:1px solid #1f2a44;border-radius:10px;padding:8px 12px;min-width:110px}
-.cp-kpi span{display:block;font-size:.64rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.cp-kpi span{display:block;font-size:.64rem;color:#ffffff;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .cp-kpi b{font-size:1.05rem;color:#fff}
 .cp-t{width:100%;border-collapse:collapse;font-size:.8rem}
 .cp-t th,.cp-t td{padding:7px 7px;border-bottom:1px solid #1f2a44;text-align:left;vertical-align:top}
@@ -23349,27 +23349,27 @@ _CP_UI = r"""
 .cp-nm{font-weight:800;color:#fff}
 .cp-nm-btn{background:none;border:0;padding:0;margin:0;color:#c4b5fd;font-weight:800;font-size:inherit;font-family:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:rgba(196,181,253,.45);text-underline-offset:2px}
 .cp-nm-btn:hover{color:#fff;text-decoration-color:#fff}
-.cp-sub{color:#94a3b8;font-size:.7rem}
+.cp-sub{color:#ffffff;font-size:.7rem}
 .cp-bd summary{cursor:pointer;color:#c4b5fd;font-weight:700;font-size:.74rem}
-.cp-bd ul{margin:4px 0 0;padding-left:16px;font-size:.7rem;color:#cbd5e1}
+.cp-bd ul{margin:4px 0 0;padding-left:16px;font-size:.7rem;color:#ffffff}
 .cp-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
-.cp-WIN{background:#064e3b;color:#6ee7b7}.cp-LOSS{background:#7f1d1d;color:#fecaca}.cp-PUSH,.cp-PENDING{background:#334155;color:#e2e8f0}
+.cp-WIN{background:#064e3b;color:#6ee7b7}.cp-LOSS{background:#7f1d1d;color:#fecaca}.cp-PUSH,.cp-PENDING{background:#334155;color:#ffffff}
 .cp-st{background:#713f12;color:#fde68a;font-weight:800;font-size:.66rem;border-radius:999px;padding:1px 7px}
 .cp-sv{background:#064e3b;color:#6ee7b7;font-weight:800;font-size:.64rem;border-radius:999px;padding:1px 7px;margin-left:4px}
 .cp-pos{color:#34d399}.cp-neg{color:#f87171}
 .cp-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
 .cp-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .cp-day .cp-t{margin:0 0 6px}
-.cp-empty{font-size:.8rem;color:#64748b;padding:12px 4px}
+.cp-empty{font-size:.8rem;color:#ffffff;padding:12px 4px}
 #cpWhyOv{position:fixed;inset:0;z-index:10065;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:28px 12px}
 #cpWhyOv.open{display:block}
-#cpWhyBox{max-width:680px;margin:0 auto;background:#0b1220;border:1px solid #334155;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.75);overflow:hidden}
+#cpWhyBox{max-width:680px;margin:0 auto;background:#0b1220;border:1px solid #334155;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.75);overflow:hidden}
 .cp-why-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 16px;border-bottom:1px solid #1f2a44;background:#0f172a}
 .cp-why-bd{padding:14px 16px 18px}
 .cp-why-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.cp-why-pill{background:#111827;border:1px solid #273449;border-radius:8px;padding:6px 10px;font-size:.75rem;color:#cbd5e1}
+.cp-why-pill{background:#111827;border:1px solid #273449;border-radius:8px;padding:6px 10px;font-size:.75rem;color:#ffffff}
 .cp-why-pill b{color:#fff}
-.cp-sig{display:inline-block;background:#1e293b;color:#cbd5e1;border-radius:6px;padding:1px 6px;font-size:.66rem;margin:2px 3px 0 0;white-space:nowrap}
+.cp-sig{display:inline-block;background:#1e293b;color:#ffffff;border-radius:6px;padding:1px 6px;font-size:.66rem;margin:2px 3px 0 0;white-space:nowrap}
 @media (max-width:600px){#cpOv{padding:8px 4px}.cp-body{padding:10px}.cp-t .hm{display:none}#cpWhyOv{padding:12px 6px}}
 </style>
 <div id="cpOv" role="dialog" aria-modal="true" aria-labelledby="cpTitle" onclick="if(event.target===this)closeConsensus()">
@@ -23500,7 +23500,7 @@ function parlayRow(t,idx,stake,graded,meta){
     var v=t.result==='WIN'?stake*(t.payDec-1):(t.result==='LOSS'?-stake:0);
     pl='<td class="r '+cls(v)+'">'+(t.result==='PENDING'?'-':money(v))+'</td>';
   }
-  return '<tr><td style="white-space:nowrap;font-weight:700;color:#94a3b8">#'+(idx+1)+'</td>'
+  return '<tr><td style="white-space:nowrap;font-weight:700;color:#ffffff">#'+(idx+1)+'</td>'
     +'<td>'+legLine(t.l1,graded,meta)+legLine(t.l2,graded,meta)+(t.started&&!graded?'<span class="cp-st">Started</span>':'')+'</td>'
     +'<td class="r" style="font-weight:800;white-space:nowrap">'+am(t.amOdds)+'</td>'
     +(graded?'<td class="r"><span class="cp-res cp-'+esc(t.result)+'">'+esc(t.result)+'</span></td>'+pl:'<td class="r">$'+stake.toFixed(2)+'</td>')+'</tr>';
@@ -24392,10 +24392,10 @@ _TPP_UI = r"""
 <style>
 #tppOv{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #tppOv.open{display:block}
-#tppPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#tppPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .tpp-kpis{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .tpp-kpi{background:#0f172a;border:1px solid #1f2a44;border-radius:10px;padding:8px 12px;min-width:110px}
-.tpp-kpi span{display:block;font-size:.66rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em}
+.tpp-kpi span{display:block;font-size:.66rem;color:#ffffff;text-transform:uppercase;letter-spacing:.06em}
 .tpp-kpi b{font-size:.98rem;color:#fff}
 @media (max-width:600px){#tppOv{padding:8px 4px}}
 </style>
@@ -24999,46 +24999,46 @@ _NBTP_UI = r"""
 <style>
 #nbtpOv{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #nbtpOv.open{display:block}
-#nbtpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#nbtpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .nbtp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2;flex-wrap:wrap}
 .nbtp-title{font-weight:800;font-size:1.1rem;color:#fff}
-.nbtp-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.nbtp-btn{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 .nbtp-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap}
-.nbtp-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.nbtp-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
 .nbtp-tab.on{background:#10b981;color:#052e16;border-color:#10b981}
 .nbtp-body{padding:14px 18px 22px}
 .nbtp-banner{border-radius:12px;padding:11px 14px;margin-bottom:12px;background:#0f172a;border:1px solid #1f2a44;border-left:4px solid #10b981}
 .nbtp-banner b{font-size:.94rem;color:#fff}
-.nbtp-banner p{margin:4px 0 0;font-size:.78rem;color:#cbd5e1;line-height:1.45}
+.nbtp-banner p{margin:4px 0 0;font-size:.78rem;color:#ffffff;line-height:1.45}
 .nbtp-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#0f172a;border:1px solid #1f2a44;border-radius:12px;padding:12px 14px;margin-bottom:12px}
-.nbtp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#94a3b8;font-weight:700}
+.nbtp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#ffffff;font-weight:700}
 .nbtp-ctl input[type=number]{width:120px;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:.9rem;font-weight:700}
-.nbtp-ctl .chk{flex-direction:row;align-items:center;gap:6px;color:#e2e8f0;cursor:pointer}
+.nbtp-ctl .chk{flex-direction:row;align-items:center;gap:6px;color:#ffffff;cursor:pointer}
 .nbtp-kpis{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .nbtp-kpi{background:#0f172a;border:1px solid #1f2a44;border-radius:10px;padding:8px 12px;min-width:118px}
-.nbtp-kpi span{display:block;font-size:.64rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.nbtp-kpi span{display:block;font-size:.64rem;color:#ffffff;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .nbtp-kpi b{font-size:1.02rem;color:#fff}
 .nbtp-size{border:1px solid #1f2a44;border-radius:12px;margin:0 0 14px;background:#0f172a}
 .nbtp-size-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #1f2a44;flex-wrap:wrap}
 .nbtp-size-h b{color:#34d399;font-size:.94rem}
-.nbtp-size-h span{font-size:.74rem;color:#94a3b8}
+.nbtp-size-h span{font-size:.74rem;color:#ffffff}
 .nbtp-tk{padding:10px 14px;border-bottom:1px solid #162036}
 .nbtp-tk:last-child{border-bottom:none}
 .nbtp-cat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .nbtp-cat-n{font-weight:800;color:#fff;font-size:.88rem}
-.nbtp-cat-n small{color:#94a3b8;font-weight:600;font-size:.72rem;margin-left:6px}
+.nbtp-cat-n small{color:#ffffff;font-weight:600;font-size:.72rem;margin-left:6px}
 .nbtp-stake{font-weight:800;font-size:.9rem;color:#34d399;white-space:nowrap}
-.nbtp-hist{font-size:.72rem;color:#94a3b8;margin:3px 0 7px}
+.nbtp-hist{font-size:.72rem;color:#ffffff;margin:3px 0 7px}
 .nbtp-legs{width:100%;border-collapse:collapse;font-size:.78rem}
 .nbtp-legs td{padding:5px 6px;border-top:1px solid #162036;vertical-align:top}
 .nbtp-legs td.r{text-align:right;white-space:nowrap}
-.nbtp-legs .nm{font-weight:700;color:#e2e8f0}
-.nbtp-legs .sub{color:#94a3b8;font-size:.7rem}
-.nbtp-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#cbd5e1;margin-top:6px;flex-wrap:wrap}
-.nbtp-empty{font-size:.78rem;color:#94a3b8;padding:10px 14px}
+.nbtp-legs .nm{font-weight:700;color:#ffffff}
+.nbtp-legs .sub{color:#ffffff;font-size:.7rem}
+.nbtp-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#ffffff;margin-top:6px;flex-wrap:wrap}
+.nbtp-empty{font-size:.78rem;color:#ffffff;padding:10px 14px}
 .nbtp-badge{display:inline-block;padding:1px 6px;border-radius:999px;font-size:.64rem;font-weight:800;margin-left:5px;vertical-align:middle}
 .nbtp-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
-.nbtp-WIN{background:#064e3b;color:#6ee7b7}.nbtp-LOSS{background:#7f1d1d;color:#fecaca}.nbtp-PUSH,.nbtp-PENDING{background:#334155;color:#e2e8f0}
+.nbtp-WIN{background:#064e3b;color:#6ee7b7}.nbtp-LOSS{background:#7f1d1d;color:#fecaca}.nbtp-PUSH,.nbtp-PENDING{background:#334155;color:#ffffff}
 .nbtp-pos{color:#34d399}.nbtp-neg{color:#f87171}
 .nbtp-rt{width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:12px}
 .nbtp-rt th,.nbtp-rt td{padding:6px 7px;border-bottom:1px solid #1f2a44;text-align:left}
@@ -25798,21 +25798,21 @@ _DMP_UI = r"""
 <style>
 #dmpOv{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #dmpOv.open{display:block}
-#dmpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#dmpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .dmp-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:700;letter-spacing:.03em;margin-left:6px}
 .dmp-best{background:#052e16;color:#4ade80;border:1px solid #166534}
 .dmp-worst{background:#450a0a;color:#f87171;border:1px solid #991b1b}
-.dmp-neu{background:#1e293b;color:#cbd5e1;border:1px solid #334155}
+.dmp-neu{background:#1e293b;color:#ffffff;border:1px solid #334155}
 .dmp-tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:.68rem;font-weight:700;background:#172554;color:#93c5fd;margin-left:6px}
 .dmp-tkt{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-top:8px}
 .dmp-tkt-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:.82rem}
 .dmp-tbl{width:100%;border-collapse:collapse;font-size:.78rem}
 .dmp-tbl th,.dmp-tbl td{padding:5px 6px;border-top:1px solid #1e293b;text-align:left}
-.dmp-tbl th{color:#94a3b8;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;border-top:none}
+.dmp-tbl th{color:#ffffff;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;border-top:none}
 .dmp-started{color:#facc15;font-size:.68rem;font-weight:700;margin-left:5px}
 .dmp-res-WIN{color:#4ade80;font-weight:700}
 .dmp-res-LOSS{color:#f87171;font-weight:700}
-.dmp-res-PUSH{color:#94a3b8;font-weight:700}
+.dmp-res-PUSH{color:#ffffff;font-weight:700}
 .dmp-res-PENDING{color:#facc15;font-weight:700}
 @media(max-width:640px){#dmpOv{padding:8px 4px}}
 </style>
@@ -25880,11 +25880,11 @@ _DMP_UI = r"""
 
         (it.tickets||[]).forEach(function(t){
           if(!t.ready){
-            h+='<div class="dmp-tkt"><div class="dmp-tkt-h"><b>'+t.legs_n+'-Leg Parlay</b><span style="color:#94a3b8">No qualifying '+t.legs_n+'-Leg ticket today ('+t.available+' priced plays available from #'+it.start_rank+')</span></div></div>';
+            h+='<div class="dmp-tkt"><div class="dmp-tkt-h"><b>'+t.legs_n+'-Leg Parlay</b><span style="color:#ffffff">No qualifying '+t.legs_n+'-Leg ticket today ('+t.available+' priced plays available from #'+it.start_rank+')</span></div></div>';
             return;
           }
           if(!window.MPA_BANK.ticketOk(t)){
-            h+='<div class="dmp-tkt"><div class="dmp-tkt-h"><b>'+t.legs_n+'-Leg Parlay</b><span style="color:#94a3b8">Filtered out by Sweet Spot Odds (-150 to +120)</span></div></div>';
+            h+='<div class="dmp-tkt"><div class="dmp-tkt-h"><b>'+t.legs_n+'-Leg Parlay</b><span style="color:#ffffff">Filtered out by Sweet Spot Odds (-150 to +120)</span></div></div>';
             return;
           }
           var tst=window.MPA_BANK.stakeFor('dmp',t.legs_n,stake());
@@ -25900,7 +25900,7 @@ _DMP_UI = r"""
             var mu=(lg.team||'')+(lg.opp?(' vs '+lg.opp):'');
             h+='<tr><td>#'+(lg.board_rank||'')+'</td><td><b>'+esc(lg.name)+'</b>'+(lg.started?'<span class="dmp-started">STARTED</span>':'')+'</td>'
               +'<td>'+esc(mu)+'</td><td>'+esc(sideTxt+lineTxt+(lg.market||''))+'</td>'
-              +'<td><b>'+esc(fmtOdds(lg.odds))+'</b></td><td style="color:#94a3b8">'+esc(lg.book||'-')+'</td></tr>';
+              +'<td><b>'+esc(fmtOdds(lg.odds))+'</b></td><td style="color:#ffffff">'+esc(lg.book||'-')+'</td></tr>';
           });
           h+='</tbody></table></div>';
         });
@@ -25994,7 +25994,7 @@ _DMP_UI = r"""
   function load(){
     var b=el('dmpBody');
     if(!b)return;
-    b.innerHTML='<div style="padding:28px;text-align:center;color:#94a3b8">Loading Daily Master Plan ('+(S.tab==='today'?'Today&rsquo;s Picks':'Track Record')+')...</div>';
+    b.innerHTML='<div style="padding:28px;text-align:center;color:#ffffff">Loading Daily Master Plan ('+(S.tab==='today'?'Today&rsquo;s Picks':'Track Record')+')...</div>';
     var url=S.tab==='today'?('/api/daily-master-plan?mode='+encodeURIComponent(S.mode)):('/api/daily-master-plan/record?mode='+encodeURIComponent(S.mode));
     fetch(url,{cache:'no-store'})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
@@ -26022,7 +26022,7 @@ _DMP_UI = r"""
     if(el('dmpTabToday'))el('dmpTabToday').classList.remove('on');
     if(el('dmpTabRec'))el('dmpTabRec').classList.add('on');
     var b=el('dmpBody');
-    if(b)b.innerHTML='<div style="padding:28px;text-align:center;color:#94a3b8">Settling Start at #'+esc(S.mode)+' Track Record...</div>';
+    if(b)b.innerHTML='<div style="padding:28px;text-align:center;color:#ffffff">Settling Start at #'+esc(S.mode)+' Track Record...</div>';
     fetch('/api/daily-master-plan/results?mode='+encodeURIComponent(S.mode),{method:'POST',cache:'no-store'})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .then(function(d){if(d&&d.error)throw new Error(d.error);S.last=d;S.lastTab='record';paint();})
@@ -26898,33 +26898,33 @@ _SLG_UI = """
 <style>
 #slgOv{position:fixed;inset:0;z-index:10065;display:none;background:rgba(2,6,23,.86);overflow-y:auto;padding:18px 12px 48px}
 #slgOv.open{display:block}
-#slgPanel{max-width:1160px;margin:0 auto;background:#0b1220;border:1px solid #1e293b;border-radius:14px;color:#e2e8f0;box-shadow:0 24px 64px rgba(0,0,0,.6)}
+#slgPanel{max-width:1160px;margin:0 auto;background:#0b1220;border:1px solid #1e293b;border-radius:14px;color:#ffffff;box-shadow:0 24px 64px rgba(0,0,0,.6)}
 .slg-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid #1e293b;background:#0f172a}
-.slg-btn{background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:8px;padding:6px 12px;font-size:.76rem;font-weight:700;cursor:pointer}
+.slg-btn{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;font-size:.76rem;font-weight:700;cursor:pointer}
 .slg-btn.on{background:#16a34a;border-color:#22c55e;color:#fff}
 .slg-sec{margin:14px 16px;background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px 14px}
 .slg-day{margin:0 16px 8px;background:#0f172a;border:1px solid #1f2a44;border-radius:10px}
-.slg-day summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:.84rem;color:#e2e8f0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.slg-day summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:.84rem;color:#ffffff;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .slg-rtkt{background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .slg-rtkt-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid rgba(30,41,59,.7);font-size:.82rem;color:#f8fafc}
 .slg-rleg{display:grid;grid-template-columns:minmax(130px,1.4fr) minmax(110px,1.1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(30,41,59,.45);font-size:.78rem}
 .slg-rbadge{display:inline-block;font-weight:800;font-size:.66rem;border-radius:6px;padding:2px 7px}
-.slg-rfoot{text-align:right;font-size:.74rem;color:#94a3b8;padding-top:6px}
-.slg-rfoot b{color:#e2e8f0}
+.slg-rfoot{text-align:right;font-size:.74rem;color:#ffffff;padding-top:6px}
+.slg-rfoot b{color:#ffffff}
 @media(max-width:680px){.slg-rleg{grid-template-columns:1fr auto}}
 .slg-sec-h{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .slg-tcard{background:#090f1c;border:1px solid #1e293b;border-radius:10px;padding:11px 13px;margin-bottom:10px}
 .slg-th{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .slg-pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.72rem;font-weight:800}
 .slg-bk{background:#14532d;color:#86efac;border:1px solid #22c55e}
-.slg-excl{background:#581c87;color:#e9d5ff;border:1px solid #a855f7}
+.slg-excl{background:#581c87;color:#ffffff;border:1px solid #a855f7}
 .slg-gap{background:#78350f;color:#fde68a;border:1px solid #f59e0b}
-.slg-neu{background:#1e293b;color:#cbd5e1;border:1px solid #334155}
+.slg-neu{background:#1e293b;color:#ffffff;border:1px solid #334155}
 .slg-tbl{width:100%;border-collapse:collapse;font-size:.78rem}
-.slg-tbl th{text-align:left;color:#94a3b8;font-size:.69rem;text-transform:uppercase;padding:5px 7px;border-bottom:1px solid #1e293b}
+.slg-tbl th{text-align:left;color:#ffffff;font-size:.69rem;text-transform:uppercase;padding:5px 7px;border-bottom:1px solid #1e293b}
 .slg-tbl td{padding:6px 7px;border-bottom:1px solid rgba(30,41,59,.55)}
 .slg-comp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:7px;border-top:1px dashed #1e293b;font-size:.71rem}
-.slg-cchip{padding:2px 8px;border-radius:6px;background:#111c32;border:1px solid #1e293b;color:#94a3b8}
+.slg-cchip{padding:2px 8px;border-radius:6px;background:#111c32;border:1px solid #1e293b;color:#ffffff}
 .slg-cchip.win{background:#052e16;border-color:#22c55e;color:#86efac;font-weight:700}
 </style>
 <div id="slgOv" role="dialog" aria-modal="true" aria-labelledby="slgTitle" onclick="if(event.target===this)closeSportsbookGaps()">
@@ -26979,19 +26979,19 @@ _SLG_UI = """
   function paintToday(){
     window.MPA_BANK.register('slg',slgPaint);
     var d=S.data,b=el('slgBody'),st=stake();
-    if(!d){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">No data yet.</div>';return;}
+    if(!d){b.innerHTML='<div style="padding:26px;text-align:center;color:#ffffff">No data yet.</div>';return;}
     var tixN=0,riskTot=0;
     (d.groups||[]).forEach(function(g){if(S.size&&g.size!==S.size)return;var ts=window.MPA_BANK.filterTickets(g.tickets||[]);tixN+=ts.length;riskTot+=ts.length*window.MPA_BANK.stakeFor('slg',g.size,st);});
     var dowLabel=((S.scope==='dow')?(d.dow+' Top 3'):'All-Time Top 3')+(S.sort==='win'?' by Win %':' by ROI');
     var h='<div style="padding:10px 16px 0">'+window.MPA_BANK.todayStrip({id:'slg',date:d.date,tickets:tixN,risk:riskTot,flatDef:st,inputId:'slgStake'})+'</div>';
-    h+='<div style="padding:4px 16px 2px;font-size:.78rem;color:#94a3b8">Comparing all Canadian sportsbooks on <b style="color:#f8fafc">'+esc(d.date)+' ('+esc(d.dow)+')</b> &middot; '+esc(dowLabel)+' &middot; '+esc(d.quotes_count)+' player-stat book quotes loaded. <span class="nba-how">Picks the book with the best line gaps (highest line on Unders, lowest on Overs), full-ticket coverage, and best payout odds.</span></div>';
+    h+='<div style="padding:4px 16px 2px;font-size:.78rem;color:#ffffff">Comparing all Canadian sportsbooks on <b style="color:#f8fafc">'+esc(d.date)+' ('+esc(d.dow)+')</b> &middot; '+esc(dowLabel)+' &middot; '+esc(d.quotes_count)+' player-stat book quotes loaded. <span class="nba-how">Picks the book with the best line gaps (highest line on Unders, lowest on Overs), full-ticket coverage, and best payout odds.</span></div>';
     (d.groups||[]).forEach(function(g){
       if(S.size&&g.size!==S.size)return;
       var _ts=window.MPA_BANK.filterTickets(g.tickets||[]);
       h+='<div class="slg-sec"><div class="slg-sec-h"><b style="font-size:.95rem;color:#f8fafc">'+esc(g.label)+' &mdash; Top '+esc(_ts.length)+'</b></div>';
       if(!_ts.length){
         var _em=(window.MPA_BANK.sweetSpot()&&(g.tickets||[]).length)?('No '+esc(g.label)+' tickets have all legs priced -150 to +120 today.'):('No qualifying '+esc(g.label)+' with full Canadian book coverage today.');
-        h+='<div style="color:#64748b;font-size:.8rem;padding:8px 0">'+_em+'</div></div>';
+        h+='<div style="color:#ffffff;font-size:.8rem;padding:8px 0">'+_em+'</div></div>';
         return;
       }
       _ts.forEach(function(t){
@@ -26999,11 +26999,11 @@ _SLG_UI = """
         var pay=(tst*Number(t.dec_mult||1)).toFixed(2),prof=(tst*(Number(t.dec_mult||1)-1)).toFixed(2);
         var gapBadge=Number(t.total_gap||0)>0?'<span class="slg-pill slg-gap">+'+Number(t.total_gap).toFixed(1)+' Line Gap</span>':'';
         var exclBadge=t.exclusive?'<span class="slg-pill slg-excl">ONLY ON '+esc(t.best_book.toUpperCase())+'</span>':'';
-        h+='<div class="slg-tcard"><div class="slg-th"><div><b>#'+t.rank+' '+esc(t.category)+'</b> <span style="color:#94a3b8;font-size:.75rem">('+esc(t.section)+' &middot; '+t.cat_wins+'-'+t.cat_losses+' '+Number(t.cat_win_pct).toFixed(1)+'% &middot; ROI +'+(Number(t.cat_roi).toFixed(1))+'%)</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="slg-pill slg-bk">Best Book: '+esc(t.best_book)+' ('+esc(t.comb_odds_str)+')</span>'+exclBadge+gapBadge+'<span style="font-size:.76rem;color:#86efac;font-weight:700">Bet $'+tst.toFixed(2)+' &middot; Pays $'+pay+' (+$'+prof+')</span></div></div>';
+        h+='<div class="slg-tcard"><div class="slg-th"><div><b>#'+t.rank+' '+esc(t.category)+'</b> <span style="color:#ffffff;font-size:.75rem">('+esc(t.section)+' &middot; '+t.cat_wins+'-'+t.cat_losses+' '+Number(t.cat_win_pct).toFixed(1)+'% &middot; ROI +'+(Number(t.cat_roi).toFixed(1))+'%)</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="slg-pill slg-bk">Best Book: '+esc(t.best_book)+' ('+esc(t.comb_odds_str)+')</span>'+exclBadge+gapBadge+'<span style="font-size:.76rem;color:#86efac;font-weight:700">Bet $'+tst.toFixed(2)+' &middot; Pays $'+pay+' (+$'+prof+')</span></div></div>';
         h+='<table class="slg-tbl"><thead><tr><th>#</th><th>Player</th><th>Matchup</th><th>Pick</th><th>Odds</th><th>Line Gap vs Other Books</th></tr></thead><tbody>';
         (t.legs||[]).forEach(function(lg){
-          var gtxt=Number(lg.line_gap||0)>0?('<span style="color:#fde68a;font-weight:700">+'+Number(lg.line_gap).toFixed(1)+' edge</span> <span style="color:#94a3b8">vs '+esc(lg.worse_vs)+'</span>'):'<span style="color:#64748b">Same line</span>';
-          h+='<tr><td>#'+lg.rank+'</td><td><b>'+esc(lg.player)+'</b></td><td style="color:#94a3b8">'+esc(lg.matchup)+'</td><td style="color:'+(lg.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(lg.side)+' '+esc(lg.line)+' '+esc(lg.category)+'</td><td><b>'+esc(lg.odds)+'</b> <span style="color:#64748b;font-size:.7rem">'+esc(lg.book)+'</span></td><td>'+gtxt+'</td></tr>';
+          var gtxt=Number(lg.line_gap||0)>0?('<span style="color:#fde68a;font-weight:700">+'+Number(lg.line_gap).toFixed(1)+' edge</span> <span style="color:#ffffff">vs '+esc(lg.worse_vs)+'</span>'):'<span style="color:#ffffff">Same line</span>';
+          h+='<tr><td>#'+lg.rank+'</td><td><b>'+esc(lg.player)+'</b></td><td style="color:#ffffff">'+esc(lg.matchup)+'</td><td style="color:'+(lg.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(lg.side)+' '+esc(lg.line)+' '+esc(lg.category)+'</td><td><b>'+esc(lg.odds)+'</b> <span style="color:#ffffff;font-size:.7rem">'+esc(lg.book)+'</span></td><td>'+gtxt+'</td></tr>';
         });
         h+='</tbody></table><div class="slg-comp">';
         (t.comparisons||[]).forEach(function(c){
@@ -27020,10 +27020,10 @@ _SLG_UI = """
     var d=S.data,b=el('slgBody');
     var _rawList=(d&&d.biggest_gaps)||[];
     var list=window.MPA_BANK.sweetSpot()?_rawList.filter(function(g){return window.MPA_BANK.legOk(g.best_odds||g.best_over_odds||g.best_under_odds);}):_rawList;
-    if(!list.length){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">'+(window.MPA_BANK.sweetSpot()&&_rawList.length?'No 0.5+ line gaps are priced between -150 and +120 today.':'No 0.5+ sportsbook line gaps found on today&#39;s boards yet.')+'</div>';return;}
+    if(!list.length){b.innerHTML='<div style="padding:26px;text-align:center;color:#ffffff">'+(window.MPA_BANK.sweetSpot()&&_rawList.length?'No 0.5+ line gaps are priced between -150 and +120 today.':'No 0.5+ sportsbook line gaps found on today&#39;s boards yet.')+'</div>';return;}
     var h='<div class="slg-sec"><div class="slg-sec-h"><b style="font-size:.95rem;color:#f8fafc">Top '+list.length+' Biggest Single-Leg Line Gaps Today ('+esc(d.date)+')</b></div><table class="slg-tbl"><thead><tr><th>Player</th><th>Play</th><th>Gap</th><th>Best Book</th><th>Worst Book</th><th>All Canadian Books</th></tr></thead><tbody>';
     list.forEach(function(g){
-      h+='<tr><td><b>'+esc(g.player)+'</b> <span style="color:#64748b;font-size:.7rem">'+esc(g.team)+' vs '+esc(g.opp)+'</span></td><td style="color:'+(g.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(g.side)+' '+esc(g.category)+'</td><td><span class="slg-pill slg-gap">+'+Number(g.gap).toFixed(1)+'</span></td><td><b style="color:#86efac">'+esc(g.best_book)+'</b> '+esc(g.best_line)+' ('+esc(g.best_odds)+')</td><td style="color:#fca5a5">'+esc(g.worst_book)+' '+esc(g.worst_line)+' ('+esc(g.worst_odds)+')</td><td style="color:#94a3b8;font-size:.7rem">'+esc(g.all_books)+'</td></tr>';
+      h+='<tr><td><b>'+esc(g.player)+'</b> <span style="color:#ffffff;font-size:.7rem">'+esc(g.team)+' vs '+esc(g.opp)+'</span></td><td style="color:'+(g.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(g.side)+' '+esc(g.category)+'</td><td><span class="slg-pill slg-gap">+'+Number(g.gap).toFixed(1)+'</span></td><td><b style="color:#86efac">'+esc(g.best_book)+'</b> '+esc(g.best_line)+' ('+esc(g.best_odds)+')</td><td style="color:#fca5a5">'+esc(g.worst_book)+' '+esc(g.worst_line)+' ('+esc(g.worst_odds)+')</td><td style="color:#ffffff;font-size:.7rem">'+esc(g.all_books)+'</td></tr>';
     });
     h+='</tbody></table></div>';
     b.innerHTML=h;
@@ -27031,7 +27031,7 @@ _SLG_UI = """
   function paintRec(){
     window.MPA_BANK.register('slg',slgPaint);
     var r=S.rec,b=el('slgBody'),st=stake();
-    if(!r){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">Loading Track Record...</div>';return;}
+    if(!r){b.innerHTML='<div style="padding:26px;text-align:center;color:#ffffff">Loading Track Record...</div>';return;}
     var _fDays=window.MPA_BANK.filterDays(r.days||[]);
     var _szMap={};[1,2,3,4,5].forEach(function(n){_szMap[n]={size:n,wins:0,losses:0,pushes:0,pending:0,net:0};});
     var _bkMap={};
@@ -27066,7 +27066,7 @@ _SLG_UI = """
     });
     h+='</tbody></table>';
     if(_byBook.length){
-      h+='<div style="margin-top:12px"><b style="font-size:.82rem;color:#cbd5e1">By Winning Sportsbook</b><div class="slg-comp">';
+      h+='<div style="margin-top:12px"><b style="font-size:.82rem;color:#ffffff">By Winning Sportsbook</b><div class="slg-comp">';
       _byBook.forEach(function(bk){
         h+='<span class="slg-cchip">'+esc(bk.book)+': '+bk.wins+'-'+bk.losses+' ('+Number(bk.win_pct).toFixed(1)+'%, '+(bk.roi>=0?'+':'')+Number(bk.roi).toFixed(1)+'%)</span>';
       });
@@ -27085,17 +27085,17 @@ _SLG_UI = """
         var rb=res==='WIN'?'background:#064e3b;color:#6ee7b7':(res==='LOSS'?'background:#7f1d1d;color:#fca5a5':'background:#334155;color:#fde68a');
         var nc=net>=0?'#4ade80':'#f87171';
         var szLbl=sz===1?'Single':(sz+'-Leg');
-        h+='<div class="slg-rtkt"><div class="slg-rtkt-h"><span><b>'+szLbl+' &middot; '+esc(tk.category)+'</b> <small style="color:#94a3b8">#'+esc(tk.rank)+' &middot; '+esc(tk.best_book||'')+'</small></span>'
+        h+='<div class="slg-rtkt"><div class="slg-rtkt-h"><span><b>'+szLbl+' &middot; '+esc(tk.category)+'</b> <small style="color:#ffffff">#'+esc(tk.rank)+' &middot; '+esc(tk.best_book||'')+'</small></span>'
           +'<span><span class="slg-rbadge" style="'+rb+'">'+esc(res)+'</span>'+(res==='WIN'||res==='LOSS'?' <b style="color:'+nc+'">'+(net>=0?'+':'-')+'$'+Math.abs(net).toFixed(2)+'</b>':'')+'</span></div>';
         (tk.legs||[]).forEach(function(lg){
           var lr=lg.result||'PENDING';
           var lrb=lr==='WIN'?'background:#064e3b;color:#6ee7b7':(lr==='LOSS'?'background:#7f1d1d;color:#fca5a5':'background:#334155;color:#fde68a');
           var sd=(lg.side||'').toUpperCase()==='UNDER'?'U':'O';
           var mu=lg.matchup||((lg.team&&lg.opp)?(lg.team+' vs '+lg.opp):(lg.team||''));
-          h+='<div class="slg-rleg"><div><b style="color:#f8fafc">'+esc(lg.player||lg.name||'')+'</b>'+(mu?'<div style="font-size:.7rem;color:#64748b">'+esc(mu)+'</div>':'')+'</div>'
-            +'<div style="color:#e2e8f0">'+esc(lg.stat||lg.category||'')+' <b>'+sd+' '+esc(lg.line!=null?lg.line:'')+'</b></div>'
-            +'<div style="text-align:right"><div style="color:#cbd5e1;font-weight:700">'+esc(lg.odds||'')+'</div><div style="font-size:.68rem;color:#64748b">'+esc(tk.best_book||'')+'</div></div>'
-            +'<div style="text-align:right"><span class="slg-rbadge" style="'+lrb+'">'+esc(lr)+'</span>'+(lg.actual!=null&&lg.actual!==''?'<div style="font-size:.68rem;color:#94a3b8;margin-top:2px">actual '+esc(lg.actual)+'</div>':'')+'</div></div>';
+          h+='<div class="slg-rleg"><div><b style="color:#f8fafc">'+esc(lg.player||lg.name||'')+'</b>'+(mu?'<div style="font-size:.7rem;color:#ffffff">'+esc(mu)+'</div>':'')+'</div>'
+            +'<div style="color:#ffffff">'+esc(lg.stat||lg.category||'')+' <b>'+sd+' '+esc(lg.line!=null?lg.line:'')+'</b></div>'
+            +'<div style="text-align:right"><div style="color:#ffffff;font-weight:700">'+esc(lg.odds||'')+'</div><div style="font-size:.68rem;color:#ffffff">'+esc(tk.best_book||'')+'</div></div>'
+            +'<div style="text-align:right"><span class="slg-rbadge" style="'+lrb+'">'+esc(lr)+'</span>'+(lg.actual!=null&&lg.actual!==''?'<div style="font-size:.68rem;color:#ffffff;margin-top:2px">actual '+esc(lg.actual)+'</div>':'')+'</div></div>';
         });
         h+='<div class="slg-rfoot">Parlay odds <b>'+esc(tk.comb_odds_str||'')+'</b> &nbsp; Bet <b>$'+tkSt.toFixed(2)+'</b> &nbsp; Return <b>$'+ret.toFixed(2)+'</b></div></div>';
       });
@@ -27106,11 +27106,11 @@ _SLG_UI = """
   function paintGapRec(){
     window.MPA_BANK.register('slg',slgPaint);
     var r=S.gap,b=el('slgBody'),st=stake();
-    if(!r){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">Loading Line Gaps Record...</div>';return;}
+    if(!r){b.innerHTML='<div style="padding:26px;text-align:center;color:#ffffff">Loading Line Gaps Record...</div>';return;}
     var ss=window.MPA_BANK.stakeFor('slg',1,st),sweet=window.MPA_BANK.sweetSpot();
     var days=(r.days||[]).map(function(d){return {date:d.date,rebuilt:d.rebuilt,plays:(d.plays||[]).filter(function(p){return !sweet||window.MPA_BANK.legOk(p.best_odds);})};}).filter(function(d){return d.plays.length;});
     var all=[];days.forEach(function(d){all=all.concat(d.plays);});
-    if(!all.length){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">No saved line gap plays yet.</div>';return;}
+    if(!all.length){b.innerHTML='<div style="padding:26px;text-align:center;color:#ffffff">No saved line gap plays yet.</div>';return;}
     function profit(p){if(p.result==='LOSS')return -ss;if(p.result!=='WIN')return 0;var o=Number(p.best_odds);return o>0?ss*o/100:ss*100/Math.abs(o);}
     function agg(list){var a={w:0,l:0,pu:0,pe:0,net:0};list.forEach(function(p){if(p.result==='WIN')a.w++;else if(p.result==='LOSS')a.l++;else if(p.result==='PUSH')a.pu++;else a.pe++;a.net+=profit(p);});var n=a.w+a.l;a.wp=n?a.w/n*100:null;a.roi=n?a.net/(n*ss)*100:null;return a;}
     function col(n){return n>=0?'#4ade80':'#f87171';}
@@ -27126,7 +27126,7 @@ _SLG_UI = """
     var t=agg(all),n=t.w+t.l;
     var names={PTS:'Points',REB:'Rebounds',AST:'Assists',FG3M:'3-Pointers',PRA:'Pts+Reb+Ast',PTS_REB:'Pts+Reb',PTS_AST:'Pts+Ast',REB_AST:'Reb+Ast',BLK:'Blocks',STL:'Steals',TOV:'Turnovers'};
     var h='<div style="padding:10px 16px 0">'+window.MPA_BANK.recordStrip({id:'slg',stake:st,w:t.w,l:t.l,pe:t.pe,bet:(n+t.pu+t.pe)*ss,decBet:n*ss,pendBet:t.pe*ss,ret:(n+t.pu)*ss+t.net,net:t.net,roi:t.roi,flatDef:st,inputId:'slgStake'})+'</div>';
-    h+='<div style="padding:4px 16px;font-size:.76rem;color:#94a3b8">Each play is one bet at the single-bet stake, at the best book, line and odds.'+(days.some(function(d){return d.rebuilt;})?' Days marked "rebuilt" were filled in from saved sportsbook lines, not saved on the day.':'')+'</div>';
+    h+='<div style="padding:4px 16px;font-size:.76rem;color:#ffffff">Each play is one bet at the single-bet stake, at the best book, line and odds.'+(days.some(function(d){return d.rebuilt;})?' Days marked "rebuilt" were filled in from saved sportsbook lines, not saved on the day.':'')+'</div>';
     h+=table('By Gap Size',function(p){var x=Number(p.gap);return x>=2?'2.0 or more':x>=1.5?'1.5':x>=1?'1.0':'0.5';},['0.5','1.0','1.5','2.0 or more']);
     h+=table('By Market',function(p){return names[p.stat]||p.stat;});
     h+=table('By Side',function(p){return p.side;});
@@ -27142,7 +27142,7 @@ _SLG_UI = """
   function load(refresh,settle){
     var b=el('slgBody');if(!b)return;
     var reqId=++_slgReq,wantTab=S.tab;
-    b.innerHTML='<div style="padding:28px;text-align:center;color:#94a3b8">Loading Sportsbook Line Gaps...</div>';
+    b.innerHTML='<div style="padding:28px;text-align:center;color:#ffffff">Loading Sportsbook Line Gaps...</div>';
     var url=(wantTab==='gaprec')?('/api/sportsbook-gaps/gaps-record'+(settle?'?settle=1':'')):(wantTab==='record')?('/api/sportsbook-gaps/record?scope='+encodeURIComponent(S.scope)+'&sort_by='+encodeURIComponent(S.sort)+(settle?'&settle=1':'')):('/api/sportsbook-gaps?scope='+encodeURIComponent(S.scope)+'&sort_by='+encodeURIComponent(S.sort)+(refresh?'&refresh=1':''));
     fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
       if(d&&d.error)throw new Error(d.error);
