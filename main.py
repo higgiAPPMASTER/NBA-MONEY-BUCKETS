@@ -9569,7 +9569,7 @@ body.pbx-lock #nba-bet-modal{z-index:10025!important}
 @media(max-width:900px){.pbx-body{grid-template-columns:1fr}.pbx aside{position:static;max-height:none}.pbx .pbx-jump{display:block;position:sticky;bottom:6px;width:100%;margin-top:12px;background:#2563eb;border-radius:12px;padding:13px;font-size:1.05rem;font-weight:900}}
 @media(max-width:600px){#nbaPbWin{padding:0}.pbx{border-radius:0;padding:0 10px 16px;min-height:100%}.pbx-tabs{flex-wrap:nowrap;overflow-x:auto}.pbx-tabs button{flex:0 0 108px;font-size:.92rem}.pbx-cards,.pbx-quick{grid-template-columns:1fr 1fr}.pbx-opts{grid-template-columns:1fr}.pbx-row{grid-template-columns:minmax(0,1fr) auto 44px}.pbx-row>div:nth-child(2){grid-column:1}.pbx-row>div:nth-child(3){grid-column:2;grid-row:1}.pbx-row>div:nth-child(4){grid-column:2;grid-row:2}.pbx-row button{grid-column:3;grid-row:1/3}}
 </style>
-<section id="nba-coach" class="card nba-coach-shell ncx" style="max-width:960px;margin:0 auto 20px;padding:20px 22px">
+<section id="nba-coach" class="card nba-coach-shell ncx" style="max-width:940px;margin:0 auto 20px;padding:20px 22px">
   <div class="ncx-head">
     <div class="ncx-badge">&#127936;</div>
     <div class="ncx-titles">
