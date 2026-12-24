@@ -19482,6 +19482,25 @@ NBA_COACH_ORANGE_CSS = """<style>
 </style>
 """
 MAIN_HTML = (lambda h, i: h[:i] + NBA_COACH_ORANGE_CSS + h[i:])(MAIN_HTML, MAIN_HTML.rindex("</body>"))
+
+COACH_BELOW_FOLD_JS = """<script>
+// Edge Coach starts just past the first screen so its top edge does not peek in on open
+(function(){
+  function fit(){
+    var c=document.getElementById('nba-coach');if(!c)return;
+    var s=document.getElementById('coachSpacer');
+    if(!s){s=document.createElement('div');s.id='coachSpacer';c.parentNode.insertBefore(s,c);}
+    var h=0;
+    if(c.getClientRects().length)h=Math.max(0,Math.ceil(window.innerHeight-(s.getBoundingClientRect().top+window.scrollY)+8));
+    if(s.style.height!==h+'px')s.style.height=h+'px';
+  }
+  window.addEventListener('load',fit);window.addEventListener('resize',fit);
+  if(window.ResizeObserver)new ResizeObserver(function(){requestAnimationFrame(fit);}).observe(document.body);
+  fit();
+})();
+</script>
+"""
+MAIN_HTML = (lambda h, i: h[:i] + COACH_BELOW_FOLD_JS + h[i:])(MAIN_HTML, MAIN_HTML.rindex("</body>"))
 # NBA white lettering
 _NBA_WHITE_UI = r"""<style>[data-wt],[data-wt]::placeholder{color:#fff!important}</style>
 <script>
