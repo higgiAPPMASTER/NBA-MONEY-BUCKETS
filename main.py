@@ -10856,7 +10856,7 @@ function explain(el){
   if((m=o.match(/^event\.stopPropagation\(\);\w+\('([^']+)'\)/)))return m[1]==="ALL"?"Shows everything in this group.":"Shows only "+t.replace(/\s*\d+$/,"")+".";
   if(el.closest(".nba-sortbar"))return t==="Default"?"Puts the list back in its original order.":"Sorts the categories by "+t+", highest first.";
   if(el.id==="nbtpModeTop"||el.id==="nbtpModeTop2"||el.id==="nbtpModeMix")return METHOD[el.id==="nbtpModeTop"?"top":el.id==="nbtpModeTop2"?"top2":"mix"];
-  o=o.replace("_nbaNavGo(function(){","").replace(/^_nbaNavGo\((\w+)\)$/,"$1()").replace("_nbaOvClose();openDaily","openDaily").replace("_nbaOvClose();openSports","openSports");
+  o=o.replace("_nbaNavGo(function(){","").replace(/^_nbaNavGo\((\w+)\)$/,"$1()").replace(/_nbaOvClose\(\);(?=open)/,"");
   if((m=o.match(/nbaCoachPreset\('([^']+)'\)/)))return preset(m[1]);
   if((m=o.match(/openEdgeAngle\('(\w+)'/)))return TOOL[m[1]]||"";
   if((m=o.match(/_ncxTab\('(\w+)'\)/)))return {top:"General Edge Coach lists: best edge, safest, alternates and starter-out backups.",specials:"Situation lists: live, stars, blowouts, rest, pace, stacks and more.",props:"Pick a market and Overs or Unders.",tp:"Plays where True Prob beats the sportsbook price.",form:"Players on hot or cold streaks."}[m[1]]||"";
