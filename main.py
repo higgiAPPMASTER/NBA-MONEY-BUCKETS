@@ -9579,7 +9579,6 @@ body.pbx-lock #nba-bet-modal{z-index:10025!important}
     </div>
     <div class="ncx-side">
       <div class="ncx-noinv">NO INVENTED PLAYS</div>
-      <button type="button" class="ncx-trk" onclick="openNbaCoachTrack()">&#129504; Coach Track Record</button>
       <button type="button" class="ncx-parlay" onclick="showNbaPerfectParlayBuilder()">&#10024; Perfect Parlay</button>
     </div>
   </div>
@@ -16626,6 +16625,30 @@ button.pbx-build{color:#121213!important}
 .nba-menu-item{--c:#d4a53a!important}
 #nbaLivePlaysBtn#nbaLivePlaysBtn{background:#27272a!important;color:#ffffff!important;border:1px solid #d4a53a!important;box-shadow:none!important}
 </style>"""
+
+
+def _th_bright(m):
+    """Over / Under greens and reds, about 20% brighter."""
+    c = m.group(0)
+    r, g, b, a, hue, sat, light = _th_parse(c)
+    red = hue <= 12 or hue >= 345
+    if a == 0 or sat < .5 or not .2 <= light <= .85 or not (red or 95 <= hue <= 165):
+        return c
+    top = max(r, g, b)
+    k = min(1.2, 255 / top)
+    keep = 1 - (1.2 - k)
+    r, g, b = (min(255, round(v * k * (1 if v == top else keep))) for v in (r, g, b))
+    if c[0] == "#":
+        return "#%02x%02x%02x" % (r, g, b) + (c[7:9] if len(c) == 9 else "")
+    return "rgba(%d,%d,%d,%g)" % (r, g, b, a)
+
+
+_th_plain = _app_theme
+
+
+def _app_theme(page):
+    return _TH_COL.sub(_th_bright, _th_plain(page))
+
 
 
 @app.get("/", response_class=HTMLResponse)
