@@ -6632,11 +6632,12 @@ body.nba-rec-open{overflow:hidden}
 .games-bar{display:none;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:20px}
 .game-chip{background:#161616;border:1px solid #262626;border-radius:10px;padding:9px 18px;white-space:nowrap;font-size:.82rem;flex-shrink:0;transition:all .2s;cursor:pointer;color:#e5e7eb;font-family:inherit}
 .game-chip:hover{border-color:#f59e0b;background:rgba(245,158,11,.08)}
-.game-chip.active{border-color:#f59e0b;background:rgba(245,158,11,.18);color:#fde68a;box-shadow:0 0 0 1px rgba(245,158,11,.35)}
+.game-chip.active{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.1);color:#f59e0b}
+.game-chip.active b{color:#f59e0b}
 .game-chip b{color:#fff;font-weight:700}
 .game-chip .sep{color:#374151;margin:0 5px}
 .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.filter-btn{padding:10px 20px;border-radius:999px;border:1px solid #3f3f46;background:#161616;color:#fff;font-size:1rem;cursor:pointer;transition:all .2s;font-weight:600;font-family:'Source Sans Pro',sans-serif}
+.filter-btn{padding:9px 18px;border-radius:999px;border:1px solid #3f3f46;background:#161616;color:#fff;font-size:.82rem;cursor:pointer;transition:all .2s;font-weight:700;font-family:inherit}
 .filter-btn.active,.filter-btn:hover{background:rgba(245,158,11,.1);color:#f59e0b;border-color:rgba(245,158,11,.3)}
 .section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .section-title{font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px;color:#f59e0b;font-family:'Playfair Display',serif}
@@ -10109,7 +10110,7 @@ var _PB_QUICK=[
  {id:'over3',icon:'&#11014;&#65039;',name:'Over Party',desc:'An all-Overs ticket.',legs:3,sort:'safe',markets:'OVER'},
  {id:'star3',icon:'&#11088;',name:'Star Power',desc:'Big-name players.',legs:3,sort:'safe',keys:['CL_star_players']},
  {id:'spots4',icon:'&#128165;',name:'Game Spots',desc:'Four legs from tonight\'s situations.',legs:4,sort:'safe',keys:['BO_OVER','BO_UNDER','SIT_B2B_U','SIT_REST_O','SIT_SHOOT_O','SIT_GRIND_U','SIT_SPIKE_O']},
- {id:'lotto6',icon:'&#127922;',name:'Lotto Ticket',desc:'Six legs for a big payout.',legs:6,sort:'payout',keys:['CL_alternate_plus'],markets:'ALL'}
+ {id:'lotto6',icon:'&#127922;',name:'Lotto Ticket',desc:'Six legs for a big payout.',legs:6,sort:'payout',markets:'ALL'}
 ];
 function _pbWin(){
   var w=document.getElementById('nbaPbWin');if(w)return w;
@@ -10225,6 +10226,8 @@ function _pbRank(all){
   var seen={};
   return rows.filter(function(x){var k=_pbNorm(x.player);if(!k||seen[k])return false;seen[k]=1;return true;});
 }
+// Big payout and Best value tickets skip long shots: price +150 or shorter and True Prob 55%+.
+function _pbRealistic(x){return _PB.sort==='safe'||(x.odds<=150&&x.model_probability!=null&&x.model_probability>=0.55);}
 function _pbFits(x,legs){
   var k=_pbNorm(x.player),team=String(x.team||'').toUpperCase(),g=_pbGameKey(x);
   if(legs.some(function(l){return _pbNorm(l.player)===k;}))return false;
@@ -10255,7 +10258,7 @@ async function _pbBuild(){
   _pbReset();_PB.busy=true;var run=_PB.run;_pbSlip();_pbShowSlip();
   var g=await _pbGather();
   if(run!==_PB.run||_PB.board!==allPicksData||_PB.date!==_pbDate())return;
-  _PB.busy=false;_PB.pool=_pbRank(g.rows);
+  _PB.busy=false;_PB.pool=_pbRank(g.rows).filter(_pbRealistic);
   _PB.slips=_pbFill(_PB.pool,[],{});
   var miss=g.failed.length?' Could not load: '+g.failed.map(function(h){var s=document.createElement('span');s.innerHTML=h;return s.textContent;}).join(', ')+'.':'';
   if(!_PB.slips.length)_PB.note='Only '+_PB.pool.length+' player'+(_PB.pool.length===1?'':'s')+' match. Add categories, loosen options or pick fewer legs.'+miss;
