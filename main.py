@@ -16885,6 +16885,7 @@ tr .mpk-sec{margin:4px 0 0}
 })();
 </script>"""
 _TH_FINISH += _MKT_UI
+_TH_FINISH += "<style>body .page>.app-hdr{margin-top:clamp(16px,11vh,120px)!important}</style>"
 import json as _mkj
 _TH_FINISH += "<script>window.MPA_MKT_OPTS=%s;</script>" % _mkj.dumps(
     [{"k": k, "l": v.get("label", k), "g": "Player markets"} for k, v in STAT_CONFIG.items()])
