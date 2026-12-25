@@ -24033,11 +24033,10 @@ function _nbaFindAndOpen(i,b){
       target=Object.assign({},exactRow,_ctx);
       if(ln!=null&&target.line==null)target.line=ln;
     }else{
-      target=Object.assign({},p,{
-        stat:wantStat.stat,stat_label:wantStat.label,emoji:wantStat.emoji,
-        dk_line:ln!=null?ln:null,fd_line:ln!=null?ln:null,line:ln!=null?ln:null,
-        glog:[],recent_glog:[],ladder:[]
-      });
+      target={stat:wantStat.stat,stat_label:wantStat.label,emoji:wantStat.emoji,
+        dk_line:ln,fd_line:ln,line:ln,glog:[],recent_glog:[],ladder:[]};
+      ['player','name','team','opp','location','position','player_id','game_id','headshot','tipoff','mpg'].forEach(function(k){if(p[k]!=null)target[k]=p[k];});
+      if(!target.player)target.player=target.name;
     }
   }else if(_coach&&target.dk_line==null&&target.fd_line==null&&!(Array.isArray(target.ladder)&&target.ladder.length)){
     var ln2=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
@@ -24054,7 +24053,11 @@ function _nbaFindAndOpen(i,b){
     }
   }
   if(_coach)target=Object.assign({},target,{_coachCard:true});
-  if(i.play&&i.s)target=Object.assign({},target,{_play:{side:String(i.s).toUpperCase(),line:i.l,odds:i.od,book:i.b}});
+  if(i.play&&i.s){
+    var _pl=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
+    target=Object.assign({},target,{_play:{side:String(i.s).toUpperCase(),line:i.l,odds:i.od,book:i.b}});
+    if(_pl!=null)Object.assign(target,{dk_line:_pl,fd_line:_pl,line:_pl,dk_over_odds:'',dk_under_odds:'',fd_over_odds:'',fd_under_odds:'',fd_odds:''});
+  }
   window.__mpaPlLastMatch=target;
   openLadder(ladReg(target));
   try{if(window.mpaPlFocus)window.mpaPlFocus(i,true,b||null);}catch(x){}
@@ -24197,6 +24200,11 @@ function parseRow(txt){
     var le=lm.index+lm[0].length;
     out.cat=cleanCat(txt.slice(le,oc>le?oc:txt.length));
   }
+  // rows written as "OVER 31.5 Pts+Reb+Ast": the market follows the line
+  if(lm){
+    var mk=/^\s*(Pts\s*\+\s*Reb\s*\+\s*Ast|PRA\b|Pts\s*\+\s*Reb|Pts\s*\+\s*Ast|Reb\s*\+\s*Ast|Double[ -]Double|3-Pointers|3PM\b|Threes|Points|Rebounds|Assists|Steals|Blocks|Turnovers)/i.exec(txt.slice(lm.index+lm[0].length));
+    if(mk){out.cat=cleanCat(mk[1]);out.after=1;}
+  }
   return out;
 }
 window.mpaPlCtx=function(b,i){
@@ -24213,7 +24221,8 @@ window.mpaPlCtx=function(b,i){
   var r=parseRow(txt.slice(0,220)),head=heading(b);
   var cat=r.cat||head;
   if(r.side===''&&head){var hr=parseRow(head);r.side=hr.side;}
-  return {n:i.n,t:'',o:'',m:cat||head,s:r.side,l:r.line,od:r.odds,b:r.book,head:head,auto:1};
+  return {n:i.n,t:'',o:'',m:cat||head,s:r.side,l:r.line,od:r.odds,b:r.book,head:head,auto:1,
+          play:(r.side&&r.line!=null&&_nbaStatFromText(r.cat))?1:0};
 };
 function priceOf(p,side){
   if(!p)return {odds:'',book:''};
