@@ -10414,7 +10414,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
      var mpkOwn=/points|rebounds|assists|pointer|\bpra\b|pts|\breb|block|steal|turnover|double/i.test(String(q)+' '+mode)||(/^(hot|double_hot|cold|double_cold)$/.test(mode)&&!!window.__nbaCoachStat);
      var mpkMarkets=window.mpaMkt&&(mpkEach||(window.mpaMkt.narrowed()&&!mpkOwn))?window.mpaMkt.keys():null;
      if(mpkMarkets&&!mpkMarkets.length){if(timer)clearTimeout(timer);msg.textContent='Pick at least one market first.';return;}
-     var r=await fetch('/api/nba/coach-edge?_tok='+encodeURIComponent(tok),{method:'POST',headers:{'Content-Type':'application/json'},signal:controller?controller.signal:undefined,body:JSON.stringify({date:ds,query:q,mode:mode,count:10,per_market:mpkEach,markets:mpkMarkets,stat:(/^(hot|double_hot|cold|double_cold)$/.test(mode))?(window.__nbaCoachStat||''):''})});
+     var r=await fetch('/api/nba/coach-edge?_tok='+encodeURIComponent(tok),{method:'POST',headers:{'Content-Type':'application/json'},signal:controller?controller.signal:undefined,body:JSON.stringify({date:ds,query:q,mode:mode,count:10,per_market:mpkEach,markets:mpkMarkets,games:window.mpaGm?window.mpaGm.picked():null,stat:(/^(hot|double_hot|cold|double_cold)$/.test(mode))?(window.__nbaCoachStat||''):''})});
     var d=await r.json(); if(!r.ok) throw new Error(d.detail||'Coach Edge unavailable');
     __nbaCoachRows=(d.results||[]).slice(0,mpkEach?400:10); msg.textContent='';
     var questionHtml='<div class="nba-coach-question">'+_nbaEsc(question)+'</div>';
@@ -10485,9 +10485,9 @@ async function nbaCoachSearch(forceMode,presetQuery){
       }
       var subTxt=(mode!=='season_consistency'&&x.true_pct!=null)?_nbaTpBreak(x):'';
       var subHtml=subTxt?'<div style="margin-top:4px;font-size:.7rem;color:#ffffff">'+_nbaEsc(subTxt)+'</div>':'';
-      return '<div tabindex="0" data-mpa-stat="'+_nbaEsc(x.stat||'')+'" data-mpa-market="'+_nbaEsc(x.category||x.stat||'')+'" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();nbaCoachDetail('+i+')}" style="cursor:pointer;border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
+      return '<div data-mk="'+_nbaEsc(x.stat||x.category||'')+'" data-mkl="'+_nbaEsc(x.category||x.stat||'')+'" data-sd="'+_nbaEsc(x.side||'')+'" tabindex="0" data-mpa-stat="'+_nbaEsc(x.stat||'')+'" data-mpa-market="'+_nbaEsc(x.category||x.stat||'')+'" onclick="nbaCoachDetail('+i+')" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();nbaCoachDetail('+i+')}" style="cursor:pointer;border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
         +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_nbaEsc(x.player)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_nbaEsc(x.team||'NBA')+oppPart+')</span>'+bdg+badges+'</div>'
+        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc"><span class="mpk-n">#'+(i+1)+'</span> '+_nbaEsc(x.player)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_nbaEsc(x.team||'NBA')+oppPart+')</span>'+bdg+badges+'</div>'
         +'<div style="font-weight:800;color:'+playClr+'">'+playTxt+' &middot; '+_nbaEsc(oddsStr)+(bookTxt?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
         +'</div>'
         +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'+stats.join('')+'</div>'
@@ -13676,6 +13676,27 @@ async def _start_nba_live_plays_auto_loop():
 
 
 
+def _nba_game_key(team, opp):
+    return "|".join(sorted((str(team or "").upper(), str(opp or "").upper())))
+
+
+@app.get("/api/nba/coach-games")
+async def nba_coach_games(request: Request, date: str = ""):
+    """Games on the saved board, for the Coach Games menu. Never runs picks."""
+    if not get_user(request):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=401, detail="Subscription required")
+    ds = date or _nba_today().isoformat()
+    board = await asyncio.to_thread(_nba_coach_board_raw, ds) or {}
+    games = {}
+    for key in ("props_picks", "props_nopick"):
+        for r in board.get(key) or []:
+            if isinstance(r, dict) and r.get("team") and r.get("opp"):
+                games.setdefault(_nba_game_key(r["team"], r["opp"]),
+                                 {"label": f'{r["team"]} vs {r["opp"]}'})
+    return {"games": [{"key": k, "label": v["label"]} for k, v in sorted(games.items())]}
+
+
 @app.post("/api/nba/coach-edge")
 async def nba_coach_edge(request: Request):
     if not get_user(request):
@@ -13687,18 +13708,27 @@ async def nba_coach_edge(request: Request):
     picked = body.get("markets")
     picked = {str(x) for x in picked} if isinstance(picked, list) else None
 
+    games = body.get("games")
+    games = {str(x) for x in games} if isinstance(games, list) else None
+
+    def _gmok(r):
+        if games is None or not r.get("team") or not r.get("opp"):
+            return True
+        return _nba_game_key(r.get("team"), r.get("opp")) in games
+
     def _mkr(rows):
-        if picked is None:
+        if picked is None and games is None:
             return rows
         return [r for r in rows or [] if not isinstance(r, dict)
-                or (r.get("stat") or r.get("stat_key")) not in STAT_CONFIG
-                or (r.get("stat") or r.get("stat_key")) in picked]
+                or (_gmok(r) and (picked is None
+                    or (r.get("stat") or r.get("stat_key")) not in STAT_CONFIG
+                    or (r.get("stat") or r.get("stat_key")) in picked))]
 
     def _mkb(board):
-        if picked is None or not board:
+        if (picked is None and games is None) or not board:
             return board
         board = dict(board)
-        for key in ("props_picks", "props_nopick", "hot_cold", "blowout"):
+        for key in list(board):
             if isinstance(board.get(key), list):
                 board[key] = _mkr(board[key])
         if isinstance(board.get("situational"), dict):
@@ -16670,67 +16700,188 @@ button.pbx-build{color:#121213!important}
 </style>"""
 
 _MKT_UI = r"""<style>
-.mpk{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0;width:100%}
-.mpk-btn{display:flex;align-items:center;gap:8px;cursor:pointer;background:#121213;border:1px solid rgb(212 165 58);border-radius:9px;padding:9px 14px;color:#fff;font:800 13px Arial,sans-serif}
-.mpk-btn span{color:rgb(212 165 58);text-transform:uppercase;letter-spacing:.08em;font-size:11px}
-.mpk-go{margin-left:auto;cursor:pointer;background:linear-gradient(180deg,rgb(220 176 74),rgb(169 124 34));border:1px solid rgb(240 201 104);border-radius:9px;padding:10px 16px;color:#fff;font:900 13px Arial,sans-serif;text-shadow:0 1px 2px rgb(0 0 0 / .45)}
-.mpk-panel{display:none;width:100%;box-sizing:border-box;background:#1b1b1d;border:2px solid rgb(212 165 58);border-radius:12px;padding:14px}
+.mpk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;width:100%}
+.mpk-btn{display:flex;align-items:center;gap:8px;cursor:pointer;background:#121213;border:1px solid rgb(212 165 58);border-radius:8px;padding:7px 12px;color:#fff;font:800 12px Arial,sans-serif}
+.mpk-btn span{color:rgb(212 165 58);text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+.mpk-go{order:5;margin-left:auto;cursor:pointer;background:linear-gradient(180deg,rgb(220 176 74),rgb(169 124 34));border:1px solid rgb(240 201 104);border-radius:8px;padding:8px 14px;color:#fff;font:900 12px Arial,sans-serif;text-shadow:0 1px 2px rgb(0 0 0 / .45)}
+.mpk-panel{order:9;display:none;width:100%;box-sizing:border-box;background:#1b1b1d;border:1px solid rgb(212 165 58);border-radius:10px;padding:10px}
 .mpk-panel.open{display:block}
-.mpk-head{display:flex;gap:8px;align-items:center;margin-bottom:6px}
-.mpk-head b{flex:1;color:#fff;font:900 14px Arial,sans-serif}
-.mpk-head button{cursor:pointer;background:#27272a;border:1px solid rgb(212 165 58 / .6);border-radius:8px;padding:6px 14px;color:#fff;font:800 12px Arial,sans-serif}
-.mpk-group{color:rgb(212 165 58);font:900 11px Arial,sans-serif;text-transform:uppercase;letter-spacing:.1em;margin:12px 0 6px}
-.mpk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
-.mpk-chip,#nflCoachCard#nflCoachCard .nfl-coach-market-list label{display:flex;align-items:center;justify-content:center;text-align:center;min-height:36px;box-sizing:border-box;cursor:pointer;padding:6px 8px;border-radius:8px;background:#121213!important;border:1px solid rgb(212 165 58 / .45)!important;color:#fff!important;font:800 12.5px Arial,sans-serif!important}
-.mpk-chip input,#nflCoachCard#nflCoachCard .nfl-coach-market-list input{position:absolute;opacity:0;width:1px;height:1px}
-.mpk-chip.on,#nflCoachCard#nflCoachCard .nfl-coach-market-list label:has(input:checked){background:linear-gradient(180deg,rgb(220 176 74),rgb(169 124 34))!important;border-color:rgb(240 201 104)!important;text-shadow:0 1px 2px rgb(0 0 0 / .45)}
-#nflCoachCard#nflCoachCard .nfl-coach-market-list label *{color:#fff!important}
-#nflCoachCard#nflCoachCard .ncx-pop-wide{background:#1b1b1d!important;border:2px solid rgb(212 165 58)!important}
+.mpk-head{display:flex;gap:6px;align-items:center}
+.mpk-head b{flex:1;color:#fff;font:900 12.5px Arial,sans-serif}
+.mpk-head button{cursor:pointer;background:#27272a;border:1px solid rgb(212 165 58 / .6);border-radius:7px;padding:4px 11px;color:#fff;font:800 11px Arial,sans-serif}
+.mpk-group{color:rgb(212 165 58);font:900 10px Arial,sans-serif;text-transform:uppercase;letter-spacing:.1em;margin:8px 0 4px}
+.mpk-empty{color:#fff;font:700 12px Arial,sans-serif;margin-top:8px}
+.mpk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px}
+.mpk-chip,#nflCoachCard#nflCoachCard .nfl-coach-market-list label,#nflCoachCard#nflCoachCard #nflCoachGames label,#mlbCoachCard#mlbCoachCard .mlb-coach-game-option{display:flex;align-items:center;justify-content:center;gap:0;text-align:center;min-height:27px;box-sizing:border-box;cursor:pointer;margin:0;padding:3px 6px;border-radius:7px;background:#121213!important;border:1px solid rgb(212 165 58 / .45)!important;color:#fff!important;font:800 11px/1.2 Arial,sans-serif!important;position:relative}
+.mpk-chip input,#nflCoachCard#nflCoachCard .nfl-coach-market-list input,#nflCoachCard#nflCoachCard #nflCoachGames input,#mlbCoachCard#mlbCoachCard .mlb-coach-game-option input{position:absolute;opacity:0;width:1px;height:1px}
+.mpk-chip.on,#nflCoachCard#nflCoachCard .nfl-coach-market-list label:has(input:checked),#nflCoachCard#nflCoachCard #nflCoachGames label:has(input:checked),#mlbCoachCard#mlbCoachCard .mlb-coach-game-option:has(input:checked){background:linear-gradient(180deg,rgb(220 176 74),rgb(169 124 34))!important;border-color:rgb(240 201 104)!important;text-shadow:0 1px 2px rgb(0 0 0 / .45)}
+#nflCoachCard#nflCoachCard .nfl-coach-market-list label *,#nflCoachCard#nflCoachCard #nflCoachGames label *,#mlbCoachCard#mlbCoachCard .mlb-coach-game-option *{color:#fff!important}
+#nflCoachCard#nflCoachCard .nfl-coach-market-list{gap:4px}
+#nflCoachCard#nflCoachCard #nflCoachGames{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px}
+#nflCoachCard#nflCoachCard #nflCoachGames .nfl-parlay-cat-empty{grid-column:1/-1}
+#nflCoachCard#nflCoachCard .ncx-pop-panel{background:#1b1b1d!important;border:1px solid rgb(212 165 58)!important}
 #nflCoachCard#nflCoachCard #nflCoachGenerateCategories{background:linear-gradient(180deg,rgb(220 176 74),rgb(169 124 34))!important;border-color:rgb(240 201 104)!important;color:#fff!important;text-shadow:0 1px 2px rgb(0 0 0 / .45)}
+#mlbCoachCard#mlbCoachCard #mlbCoachGamesMenu{background:#1b1b1d!important;border:1px solid rgb(212 165 58)!important;width:min(360px,80vw);left:auto!important;right:0!important}
+@media(max-width:700px){#mlbCoachCard#mlbCoachCard #mlbCoachGamesMenu{left:0!important;right:auto!important}}
+#mlbCoachCard#mlbCoachCard #mlbCoachGamesList{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px}
+#mlbCoachCard#mlbCoachCard #mlbCoachGamesList>div{grid-column:1/-1}
+.mpk-res{margin:12px 0 8px;background:#1b1b1d;border:1px solid rgb(212 165 58);border-radius:10px;padding:10px;text-align:left}
+.mpk-tabs,.mpk-sides{display:flex;flex-wrap:wrap;gap:4px}
+.mpk-sides{margin-top:8px}
+.mpk-res button{cursor:pointer;background:#121213;border:1px solid rgb(212 165 58 / .45);border-radius:7px;padding:5px 10px;color:#fff;font:800 11px Arial,sans-serif}
+.mpk-res button i{font-style:normal;margin-left:5px;color:rgb(212 165 58)}
+.mpk-res button.on{background:linear-gradient(180deg,rgb(220 176 74),rgb(169 124 34));border-color:rgb(240 201 104);text-shadow:0 1px 2px rgb(0 0 0 / .45)}
+.mpk-res button.on i{color:#fff}
+.mpk-sec{color:#fff;font:900 12px Arial,sans-serif;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 4px;padding-bottom:4px;border-bottom:2px solid rgb(212 165 58)}
+tr .mpk-sec{margin:4px 0 0}
+[data-mk].mpk-off,.mpk-off{display:none!important}
 </style>
 <script>
-window.mpaMkt=(function(){
-  var sel=null,opts=[],root,panel,label;
+(function(){
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
-  function known(k){return opts.some(function(o){return o.k===k;});}
-  function keys(){return opts.map(function(o){return o.k;}).filter(function(k){return !sel||sel[k];});}
-  function draw(){
-    var n=keys().length;
-    label.textContent=!sel?'All '+opts.length:n?n+' of '+opts.length:'None';
-    var groups=[];opts.forEach(function(o){if(groups.indexOf(o.g)<0)groups.push(o.g);});
-    panel.innerHTML='<div class="mpk-head"><b>Pick your markets</b><button type="button" data-a="all">All</button><button type="button" data-a="none">Clear</button><button type="button" data-a="done">Done</button></div>'
-      +groups.map(function(g){return '<div class="mpk-group">'+esc(g)+'</div><div class="mpk-list">'+opts.filter(function(o){return o.g===g;}).map(function(o){
-        var on=!sel||sel[o.k];
-        return '<button type="button" class="mpk-chip'+(on?' on':'')+'" aria-pressed="'+(on?'true':'false')+'" data-k="'+esc(o.k)+'">'+esc(o.l)+'</button>';}).join('')+'</div>';}).join('');
-  }
-  function mount(anchor,list,go){
-    if(!anchor||root)return;
-    opts=list;
-    root=document.createElement('div');root.className='mpk';
-    root.innerHTML='<button type="button" class="mpk-btn" aria-expanded="false"><span>Markets</span><em style="font-style:normal"></em> &#9662;</button>'
-      +(go?'<button type="button" class="mpk-go">&#9889; Top 10 &middot; Each Selected Market</button>':'')+'<div class="mpk-panel"></div>';
-    anchor.parentNode.insertBefore(root,anchor);
-    panel=root.querySelector('.mpk-panel');label=root.querySelector('em');
-    function open(v){panel.classList.toggle('open',v);root.querySelector('.mpk-btn').setAttribute('aria-expanded',v?'true':'false');}
-    root.querySelector('.mpk-btn').onclick=function(){open(!panel.classList.contains('open'));};
-    if(go)root.querySelector('.mpk-go').onclick=function(){open(false);go();};
-    panel.onclick=function(e){
-      var b=e.target.closest('button');if(!b)return;
-      var a=b.getAttribute('data-a'),k=b.getAttribute('data-k');
-      if(a==='done'){open(false);return;}
-      if(a==='all')sel=null;
-      else if(a==='none')sel={};
-      else{
-        if(!sel){sel={};opts.forEach(function(o){sel[o.k]=true;});}
-        if(sel[k])delete sel[k];else sel[k]=true;
-        if(keys().length===opts.length)sel=null;
+  var all=[];
+  function picker(noun){
+    var sel=null,source=function(){return [];},opts=[],panel,label,btn,change=null,empty='';
+    function refresh(){
+      opts=source()||[];
+      if(sel&&opts.length){
+        var kept={},n=0,had=Object.keys(sel).length;
+        opts.forEach(function(o){if(sel[o.k]){kept[o.k]=true;n++;}});
+        sel=had&&!n?null:kept;
       }
-      e.stopPropagation();draw();
+    }
+    function keys(){refresh();return opts.map(function(o){return o.k;}).filter(function(k){return !sel||sel[k];});}
+    function draw(){
+      var n=keys().length;
+      label.textContent=!sel?(opts.length?'All '+opts.length:'All'):n===1?opts.filter(function(o){return sel[o.k];})[0].l:n?n+' of '+opts.length:'None';
+      var groups=[];opts.forEach(function(o){if(groups.indexOf(o.g)<0)groups.push(o.g);});
+      panel.innerHTML='<div class="mpk-head"><b>Pick your '+noun.toLowerCase()+'</b><button type="button" data-a="all">All</button><button type="button" data-a="none">Clear</button><button type="button" data-a="done">Done</button></div>'
+        +(opts.length?'':'<div class="mpk-empty">'+esc(empty)+'</div>')
+        +groups.map(function(g){return (g?'<div class="mpk-group">'+esc(g)+'</div>':'<div style="height:8px"></div>')+'<div class="mpk-list">'+opts.filter(function(o){return o.g===g;}).map(function(o){
+          var on=!sel||sel[o.k];
+          return '<button type="button" class="mpk-chip'+(on?' on':'')+'" aria-pressed="'+(on?'true':'false')+'" data-k="'+esc(o.k)+'">'+esc(o.l)+'</button>';}).join('')+'</div>';}).join('');
+    }
+    function open(v){
+      if(v){all.forEach(function(p){p.close();});draw();}
+      panel.classList.toggle('open',v);btn.setAttribute('aria-expanded',v?'true':'false');
+    }
+    var api={
+      mount:function(anchor,list,cfg){
+        cfg=cfg||{};
+        if(panel||!anchor)return null;
+        source=typeof list==='function'?list:function(){return list;};
+        change=cfg.change||null;empty=cfg.empty||'';
+        var root=cfg.join;
+        if(!root){root=document.createElement('div');root.className='mpk';anchor.parentNode.insertBefore(root,anchor);}
+        btn=document.createElement('button');btn.type='button';btn.className='mpk-btn';btn.setAttribute('aria-expanded','false');
+        btn.innerHTML='<span>'+noun+'</span><em style="font-style:normal"></em> &#9662;';
+        panel=document.createElement('div');panel.className='mpk-panel';
+        root.appendChild(btn);root.appendChild(panel);
+        label=btn.querySelector('em');
+        btn.onclick=function(){open(!panel.classList.contains('open'));};
+        if(cfg.go){
+          var g=document.createElement('button');g.type='button';g.className='mpk-go';g.innerHTML='&#9889; Top 10 &middot; Each Selected Market';
+          g.onclick=function(){all.forEach(function(p){p.close();});cfg.go();};
+          root.appendChild(g);
+        }
+        panel.onclick=function(e){
+          var b=e.target.closest('button');if(!b)return;
+          e.stopPropagation();
+          var a=b.getAttribute('data-a'),k=b.getAttribute('data-k');
+          if(a==='done'){open(false);return;}
+          if(a==='all')sel=null;
+          else if(a==='none')sel={};
+          else{
+            if(!sel){sel={};opts.forEach(function(o){sel[o.k]=true;});}
+            if(sel[k])delete sel[k];else sel[k]=true;
+            if(keys().length===opts.length)sel=null;
+          }
+          draw();if(change)change();
+        };
+        all.push(api);draw();
+        return root;
+      },
+      keys:keys,
+      close:function(){if(panel)open(false);},
+      sync:function(){if(panel){draw();if(change)change();}},
+      narrowed:function(){return !!sel;},
+      picked:function(){return sel?keys():null;},
+      title:function(k){var o=opts.filter(function(x){return x.k===k;})[0];return o?o.l:'';},
+      ok:function(k){refresh();return !sel||!!sel[k]||!opts.some(function(o){return o.k===k;});}
     };
-    draw();
+    return api;
   }
-  return {mount:mount,keys:keys,narrowed:function(){return !!sel;},
-    ok:function(k){return !sel||!!sel[k]||!known(k);}};
+  window.mpaMkt=picker('Markets');
+  window.mpaGm=picker('Games');
+
+  /* Long Coach lists: one market at a time, Overs and Unders in their own blocks. */
+  function group(rows){
+    var parent=rows[0].parentNode,table=parent.tagName==='TBODY';
+    rows.forEach(function(r){r.setAttribute('data-mpk-done','1');});
+    if(rows.length<=10)return;
+    var order=[],by={};
+    rows.forEach(function(r){
+      var k=r.getAttribute('data-mk');
+      if(!by[k]){by[k]={k:k,l:(window.mpaMkt.title(k)||r.getAttribute('data-mkl')||k),rows:[]};order.push(by[k]);}
+      by[k].rows.push(r);
+    });
+    var bar=document.createElement('div');bar.className='mpk-res';
+    var anchor=table?(parent.closest('[class*="table-wrap"]')||parent.parentNode):rows[0];
+    anchor.parentNode.insertBefore(bar,anchor);
+    var end=rows[rows.length-1].nextSibling,cur=order[0].k,side='',heads=[];
+    function mk(text){
+      var h;
+      if(table){h=document.createElement('tr');h.innerHTML='<td colspan="'+rows[0].children.length+'"><div class="mpk-sec"></div></td>';h.querySelector('div').textContent=text;}
+      else{h=document.createElement('div');h.className='mpk-sec';h.textContent=text;}
+      return h;
+    }
+    order.forEach(function(m){
+      var sides=['OVER','UNDER',''];
+      sides.forEach(function(sd){
+        var list=m.rows.filter(function(r){var v=r.getAttribute('data-sd');return sd?v===sd:(v!=='OVER'&&v!=='UNDER');});
+        if(!list.length)return;
+        var h=mk(m.l+' \u00B7 '+(sd==='OVER'?'Overs':sd==='UNDER'?'Unders':'Plays')+' ('+list.length+')');
+        parent.insertBefore(h,end);heads.push({el:h,m:m.k,s:sd});
+        list.forEach(function(r,i){
+          var n=r.querySelector('.mpk-n');if(n)n.textContent=(table?'':'#')+(i+1);
+          parent.insertBefore(r,end);
+        });
+      });
+    });
+    function paint(){
+      var m=by[cur];
+      var has=function(sd){return m.rows.filter(function(r){return r.getAttribute('data-sd')===sd;}).length;};
+      var o=has('OVER'),u=has('UNDER');
+      if(side&&!has(side))side='';
+      bar.innerHTML=(order.length>1?'<div class="mpk-tabs">'+order.map(function(x){return '<button type="button" data-m="'+esc(x.k)+'"'+(x.k===cur?' class="on"':'')+'>'+esc(x.l)+'<i>'+x.rows.length+'</i></button>';}).join('')+'</div>':'')
+        +(o&&u?'<div class="mpk-sides"'+(order.length>1?'':' style="margin:0"')+'>'+[['','Over + Under'],['OVER','Overs '+o],['UNDER','Unders '+u]].map(function(p){return '<button type="button" data-s="'+p[0]+'"'+(side===p[0]?' class="on"':'')+'>'+p[1]+'</button>';}).join('')+'</div>':'');
+      bar.style.display=bar.innerHTML?'':'none';
+      rows.forEach(function(r){r.classList.toggle('mpk-off',r.getAttribute('data-mk')!==cur||(!!side&&r.getAttribute('data-sd')!==side));});
+      heads.forEach(function(h){h.el.classList.toggle('mpk-off',h.m!==cur||(!!side&&h.s!==side));});
+    }
+    bar.onclick=function(e){
+      var b=e.target.closest('button');if(!b)return;
+      e.stopPropagation();
+      if(b.hasAttribute('data-m'))cur=b.getAttribute('data-m');else side=b.getAttribute('data-s');
+      paint();
+    };
+    paint();
+  }
+  var queued=false;
+  function scan(){
+    queued=false;
+    var rows=[].slice.call(document.querySelectorAll('[data-mk]:not([data-mpk-done])'));
+    while(rows.length){
+      var parent=rows[0].parentNode;
+      var same=rows.filter(function(r){return r.parentNode===parent;});
+      rows=rows.filter(function(r){return r.parentNode!==parent;});
+      group(same);
+    }
+  }
+  function start(){
+    new MutationObserver(function(){if(!queued){queued=true;Promise.resolve().then(scan);}}).observe(document.body,{childList:true,subtree:true});
+  }
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
 </script>"""
 _TH_FINISH += _MKT_UI
@@ -16740,9 +16891,26 @@ _TH_FINISH += "<script>window.MPA_MKT_OPTS=%s;</script>" % _mkj.dumps(
 _TH_FINISH += r"""<script>
 (function(){
   var q=document.getElementById('nbaCoachQuery');if(!q)return;
-  window.mpaMkt.mount(q.closest('.ncx-ask'),window.MPA_MKT_OPTS,function(){
-    window.__MPK_EACH__=true;nbaCoachSearch('all','Top 10 · Each Selected Market');
-  });
+  var root=window.mpaMkt.mount(q.closest('.ncx-ask'),window.MPA_MKT_OPTS,{go:function(){
+    q.value='Top 10 · Each Selected Market';window.__MPK_EACH__=true;nbaCoachSearch('all',q.value);
+  }});
+  var games=[],loaded='';
+  function load(){
+    var dp=document.getElementById('datePicker'),ds=(dp&&dp.value)||'';
+    var tok=localStorage.getItem('__mpa_token')||'';
+    fetch('/api/nba/coach-games?date='+encodeURIComponent(ds)+'&_tok='+encodeURIComponent(tok))
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(d){
+        var next=(d&&d.games)||[],sig=ds+JSON.stringify(next);
+        if(sig===loaded)return;
+        loaded=sig;games=next.map(function(g){return {k:g.key,l:g.label,g:''};});
+        window.mpaGm.sync();
+      }).catch(function(){});
+  }
+  window.mpaGm.mount(q.closest('.ncx-ask'),function(){return games;},{join:root,empty:'Run or load picks to see the games.'});
+  root.addEventListener('click',function(e){if(e.target.closest('.mpk-btn'))load();});
+  var dp=document.getElementById('datePicker');if(dp)dp.addEventListener('change',load);
+  load();
 })();
 </script>"""
 
