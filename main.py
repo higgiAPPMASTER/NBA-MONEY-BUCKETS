@@ -9656,23 +9656,68 @@ body.pbx-lock #nba-bet-modal{z-index:10025!important}
   <details class="ncx-how"><summary>&#9432; How it works</summary><div>Requires a loaded NBA board and genuine sportsbook prices. Safest Bets takes sides that hit the book line 80%+ against today’s opponent at this venue, then moves to the genuine line on the safer side (lower Over, higher Under) that hit 100% of those games, with odds no shorter than -700. Best - Alternate Plays ranks qualifying sides by highest app probability; Coach Edge still requires positive probability edge. Best + Alternate Plays ranks positive-odds alternates by Coach Edge.</div></details>
   <div id="nbaCoachMsg" role="status" style="color:#fbbf24;font-size:.72rem;margin-top:10px"></div>
   <div id="nbaCoachResults" class="nba-coach-answer"></div>
-  <div id="nbaCoachTrackPanel" style="display:none;margin-top:22px;padding-top:16px;border-top:1px solid #1e293b">
-    <div class="nba-record-hero" style="background:radial-gradient(circle at 92% 10%,rgba(124,58,237,.2),transparent 38%),linear-gradient(145deg,#111827,#080d19)">
-      <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap">
-        <div><div class="nba-record-kicker" style="color:#c4b5fd">Edge Coach Analytics</div><h3 class="nba-record-title">&#129504; Coach Track Record</h3><div class="nba-record-sub">Official pre-tip Coach snapshots and isolated historical Coach replay results.</div></div>
-        <button class="nba-view-btn" onclick="_nbaOvClose()">Close</button>
+  <div id="nbaCoachTrackPanel" style="display:none">
+    <style>
+    #nbaCoachTrackPanel{color:#fff;background:#121110;padding:12px;border-radius:14px}
+    .ncr-hero{border:1px solid #c29530;border-radius:18px;padding:20px;background:linear-gradient(145deg,#2c261d,#17140f)}
+    .ncr-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+    .ncr-kicker{color:#c29530;font-size:.62rem;font-weight:900;letter-spacing:.18em;text-transform:uppercase}
+    .ncr-title{font-family:'Playfair Display',serif;font-size:1.7rem;font-weight:900;color:#fff;margin:4px 0 2px}
+    .ncr-title span{color:#c29530}
+    .ncr-scope{color:#fff;font-size:.78rem;font-weight:700}
+    .ncr-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:16px;padding-top:14px;border-top:1px solid #3d3426}
+    .ncr-field{display:block;color:#fff;font-size:.58rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+    .ncr-field select,.ncr-field input{display:block;margin-top:5px;background:#17140f;color:#fff;border:1px solid #c29530;border-radius:9px;padding:9px 11px;font-weight:800;font-size:.8rem;min-width:110px}
+    .ncr-btn{background:#17140f;color:#fff;border:1px solid #c29530;border-radius:9px;padding:9px 14px;font-weight:900;font-size:.72rem;cursor:pointer}
+    .ncr-btn.on{background:#c29530;color:#17140f}
+    .ncr-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+    .ncr-card{background:#221d16;border:1px solid #3d3426;border-top:3px solid #c29530;border-radius:13px;padding:13px;text-align:center}
+    .ncr-card b{display:block;font-family:'Playfair Display',serif;font-size:1.45rem;color:#fff;margin-top:4px}
+    .ncr-card i{display:block;font-style:normal;font-size:.62rem;color:#fff;margin-top:3px}
+    .ncr-card em{display:block;font-style:normal;font-size:.58rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#c29530}
+    .ncr-tabs{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+    .ncr-group{display:flex;align-items:center;gap:10px;margin:16px 2px 8px;font-size:.68rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#c29530}
+    .ncr-group:after{content:'';flex:1;height:1px;background:#3d3426}
+    .ncr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+    .ncr-bet{background:#221d16;border:1px solid #3d3426;border-left:4px solid #c29530;border-radius:12px;padding:12px 13px;min-width:0}
+    .ncr-bet.WIN{border-left-color:#4ade80}.ncr-bet.LOSS{border-left-color:#f87171}
+    .ncr-line{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .ncr-name{font-weight:900;font-size:.95rem;color:#fff}
+    .ncr-team{font-size:.68rem;color:#fff;margin-top:1px}
+    .ncr-pill{flex:0 0 auto;border:1px solid #c29530;border-radius:999px;padding:4px 10px;font-size:.6rem;font-weight:900;letter-spacing:.08em;color:#fff}
+    .ncr-pill.WIN{background:#14532d;border-color:#4ade80}
+    .ncr-pill.LOSS{background:#7f1d1d;border-color:#f87171}
+    .ncr-pill.LIVE{background:#c29530;color:#17140f}
+    .ncr-play{font-size:1.05rem;font-weight:900;margin-top:9px;color:#fff}
+    .ncr-over{color:#4ade80}.ncr-under{color:#f87171}
+    .ncr-money{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.72rem;margin-top:5px;color:#fff;font-weight:700}
+    .ncr-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:9px}
+    .ncr-tags span{font-size:.58rem;font-weight:800;border:1px solid #3d3426;border-radius:6px;padding:2px 6px;color:#fff}
+    .ncr-table{border:1px solid #3d3426;border-radius:13px;overflow:hidden}
+    .ncr-row{display:grid;grid-template-columns:minmax(0,2fr) 1fr .8fr .9fr 1fr .8fr;gap:8px;align-items:center;width:100%;text-align:left;background:#221d16;border:0;border-bottom:1px solid #3d3426;padding:12px 14px;color:#fff;font-size:.78rem;font-weight:800;cursor:pointer}
+    .ncr-row.head{background:#2c261d;color:#c29530;font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;cursor:default}
+    .ncr-open{padding:4px 10px 12px;background:#17140f;border-bottom:1px solid #3d3426}
+    .ncr-pos{color:#4ade80}.ncr-neg{color:#f87171}
+    .ncr-empty{text-align:center;border:1px dashed #c29530;border-radius:14px;padding:38px 20px;background:#221d16;color:#fff;font-weight:800;line-height:1.6}
+    .ncr-msg{font-size:.72rem;font-weight:800;color:#fff;margin:10px 4px 0;min-height:1em}
+    @media(max-width:700px){.ncr-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.ncr-cards .ncr-card:first-child{grid-column:1/-1}.ncr-grid{grid-template-columns:1fr}.ncr-row{grid-template-columns:repeat(3,minmax(0,1fr));font-size:.72rem}.ncr-row>:first-child{grid-column:1/-1}.ncr-row.head{display:none}}
+    </style>
+    <div class="ncr-hero">
+      <div class="ncr-top">
+        <div><div class="ncr-kicker">Money Picks Arena &#183; Edge Coach</div><div class="ncr-title">Coach <span>Track Record</span></div><div class="ncr-scope" id="ncrScope">Today's bets</div></div>
+        <div style="display:flex;gap:7px"><button type="button" class="ncr-btn" onclick="ncrLoad()">&#8635; Refresh</button></div>
       </div>
-      <div class="nba-record-tools">
-        <label><span class="nba-record-label">Record source</span><select id="nbaCoachTrkSource" class="nba-record-control"><option value="official">Official Coach</option><option value="historical">Historical Edge Coach</option></select></label>
-        <label><span class="nba-record-label">Record date (blank = all dates)</span><input type="date" id="nbaCoachTrkDate" class="nba-record-control" value="" onchange="renderNbaCoachTrackRecord()"></label>
-        <button class="nba-view-btn" onclick="var d=document.getElementById('nbaCoachTrkDate');if(d)d.value='';renderNbaCoachTrackRecord()">All dates</button>
-        <label><span class="nba-record-label">Flat bet amount</span><input type="number" id="nbaCoachTrkStake" class="nba-record-control" value="100.00" min="1" step="5" style="width:110px" oninput="renderNbaCoachTrackRecord()"></label>
-        <button class="nba-view-btn active" onclick="loadNbaCoachTrackRecord()">Get Results</button>
-        <div class="nba-view-tabs"><button id="nbaCoachCatBtn" class="nba-view-btn active" onclick="setNbaCoachTrackView('category')">By Category</button><button id="nbaCoachFullBtn" class="nba-view-btn" onclick="setNbaCoachTrackView('full')">Full List</button></div>
+      <div class="ncr-tools">
+        <label class="ncr-field">Period<select id="ncrPeriod" onchange="ncrPick()"><option value="day">Day</option><option value="week">Week &#183; last 7 days</option><option value="month">Month</option><option value="all">All Time</option></select></label>
+        <label class="ncr-field" id="ncrDateBox">Date<select id="ncrDate" onchange="ncrPick()"></select></label>
+        <label class="ncr-field" id="ncrMonthBox" style="display:none">Month<select id="ncrMonth" onchange="ncrPick()"></select></label>
+        <label class="ncr-field">Side<select id="ncrSide" onchange="ncrPick()"><option value="ALL">Overs &amp; Unders</option><option value="OVER">Overs</option><option value="UNDER">Unders</option></select></label>
+        <label class="ncr-field">Flat bet $<input type="number" id="ncrStake" value="100" min="1" step="5" style="width:100px" oninput="ncrDraw()"></label>
+        <label class="ncr-field">Record<select id="ncrSource" onchange="ncrPick()"><option value="official">Official Coach</option><option value="historical">Historical Edge Coach</option></select></label>
       </div>
     </div>
-    <div id="nbaCoachTrackMsg" role="status" style="color:#c4b5fd;font-size:.68rem;margin:10px 4px 0"></div>
-    <div id="nbaCoachTrackResults"></div>
+    <div class="ncr-msg" id="ncrMsg" role="status"></div>
+    <div id="ncrBody"></div>
   </div>
 </section>
 <script>
@@ -10638,7 +10683,7 @@ async function askNbaLivePlays(){
 }
 function openNbaCoachTrack(){
  var panel=_nbaOvOpen('nbaCoachTrackPanel');if(!panel)return;
- loadNbaCoachTrackRecord();
+ ncrOpen();
 }
 function nbaCoachDetail(i){
  var x=__nbaCoachRows[i], k='coach'+i, dp=document.getElementById('datePicker');
@@ -10755,50 +10800,166 @@ function _nbaCoachOpenBet(){
 document.addEventListener('keydown',function(e){
  if(e.key==='Escape'&&document.getElementById('nba-coach-detail-modal'))_nbaCloseCoachDetail();
 });
-var _nbaCoachTrackData=null;
-var _nbaCoachTrackView='category';
-function setNbaCoachTrackView(view){
- _nbaCoachTrackView=view==='full'?'full':'category';
- var c=document.getElementById('nbaCoachCatBtn'),f=document.getElementById('nbaCoachFullBtn');
- if(c)c.classList.toggle('active',_nbaCoachTrackView==='category');
- if(f)f.classList.toggle('active',_nbaCoachTrackView==='full');
- renderNbaCoachTrackRecord();
+var _ncr={data:null,view:'bets',open:'',drill:{},seq:0,date:'',month:''};
+function _ncrEl(id){return document.getElementById(id);}
+function _ncrUrl(extra){
+ var q={_tok:localStorage.getItem('__mpa_token')||'',period:_ncrEl('ncrPeriod').value,date_str:_ncr.date,month:_ncr.month,side:_ncrEl('ncrSide').value,source:_ncrEl('ncrSource').value};
+ Object.keys(extra||{}).forEach(function(k){q[k]=extra[k];});
+ return '/api/nba/coach-track-record?'+Object.keys(q).map(function(k){return k+'='+encodeURIComponent(q[k]);}).join('&');
 }
-async function loadNbaCoachTrackRecord(){
-  var msg=document.getElementById('nbaCoachTrackMsg'),box=document.getElementById('nbaCoachTrackResults');
-  if(msg) msg.textContent='Loading Coach Track Record…';
-  try{
-    var tok=localStorage.getItem('__mpa_token')||'';
-    var source=(document.getElementById('nbaCoachTrkSource')||{}).value||'official';
-    var dEl=document.getElementById('nbaCoachTrkDate');
-    if(source==='historical'&&dEl&&!dEl.value)dEl.value='__TODAY__';
-    var ds=(dEl||{}).value||'';
-    if(msg&&source!=='historical')msg.textContent='Loading Coach Track Record (filling any missing saved dates and grading)…';
-    var r=await fetch('/api/nba/coach-track-record?_tok='+encodeURIComponent(tok)+'&source='+encodeURIComponent(source)+'&date_str='+encodeURIComponent(ds));
-    var d=await r.json(); if(!r.ok) throw new Error(d.detail||'Track Record unavailable');
-    _nbaCoachTrackData=d;
-    if(msg) msg.textContent=((d.dates||[]).length?'Loaded Coach results.':'No Coach results saved for this selection.')
-      +(d.alternate_error?' Alternate record: '+d.alternate_error:'');
-    renderNbaCoachTrackRecord();
-  }catch(e){if(msg)msg.textContent=e.message||'Error loading Coach Track Record';if(box)box.innerHTML='';}
+async function _ncrGet(extra){
+ var r=await fetch(_ncrUrl(extra),{cache:'no-store'}),d=null;
+ try{d=await r.json();}catch(e){}
+ if(!r.ok||!d)throw new Error((d&&d.detail)||'The record could not be loaded. Press Refresh to try again.');
+ return d;
 }
-function renderNbaCoachTrackRecord(){
- var box=document.getElementById('nbaCoachTrackResults');if(!box||!_nbaCoachTrackData)return;
- var ds=(document.getElementById('nbaCoachTrkDate')||{}).value||'',stake=Number((document.getElementById('nbaCoachTrkStake')||{}).value)||100;
- var rows=[];(_nbaCoachTrackData.dates||[]).forEach(function(day){if(!ds||day.date===ds)(day.detail||[]).forEach(function(x){rows.push(Object.assign({date:day.date},x));});});
- var tw=0,tl=0,tpend=0,tnet=0,tstaked=0;
- rows.forEach(function(x){var r=String(x.result||'PENDING').toUpperCase();if(r==='WIN'){tw++;tnet+=nbaProfit(x.odds,stake,r);tstaked+=stake}else if(r==='LOSS'){tl++;tnet-=stake;tstaked+=stake}else if(r!=='PUSH')tpend++;});
- var summary=_nbaRecordSummary(tw,tl,tpend,tnet,tstaked,stake);
- if(!rows.length){box.innerHTML=_nbaRecordEmpty('No Coach results for this selection','For historical dates, run the NBA historical replay first.');return;}
- if(_nbaCoachTrackView==='full'){box.innerHTML=summary+_nbaRecordFullList(rows,stake,false);return;}
- var groups={};rows.forEach(function(x){var k=x.preset||x.category||'Coach Edge';(groups[k]||(groups[k]=[])).push(x);});
- var html=summary;Object.keys(groups).forEach(function(k){var list=groups[k],w=0,l=0,p=0,pend=0,net=0,priced=0;
-   list.forEach(function(x){var r=String(x.result||'PENDING').toUpperCase();if(r==='WIN'){w++;priced++;net+=nbaProfit(x.odds,stake,r)}else if(r==='LOSS'){l++;priced++;net-=stake}else if(r==='PUSH')p++;else pend++;});
-   var rate=w+l?w/(w+l)*100:null,roi=priced?net/(priced*stake)*100:null,color=net>=0?'#4ade80':'#f87171';
-   var detail=list.map(function(x){var r=String(x.result||'PENDING').toUpperCase(),pl=(r==='WIN'||r==='LOSS')?nbaProfit(x.odds,stake,r):null;return '<tr><td>'+_nbaEsc(x.date)+'</td><td><b>'+_nbaEsc(x.name||x.player)+'</b><br><small>'+_nbaEsc(x.team||'')+'</small></td><td>'+_nbaEsc(x.category||x.stat||'')+'<br><b>'+_nbaEsc(x.side)+' '+_nbaEsc(x.line)+'</b></td><td>'+_nbaEsc(x.odds)+'<br><small>'+_nbaEsc(x.book||'')+'</small></td><td>'+_nbaEsc(x.actual)+'</td><td style=\"color:'+(r==='WIN'?'#4ade80':r==='LOSS'?'#f87171':'#fbbf24')+'\">'+r+'<br><small>'+(pl==null?'—':(pl>=0?'+$':'-$')+Math.abs(pl).toFixed(2))+'</small></td><td><small>True '+Number((x.model_probability||0)*((x.model_probability||0)<=1?100:1)).toFixed(1)+'%<br>Implied '+Number((x.implied_probability||0)*((x.implied_probability||0)<=1?100:1)).toFixed(1)+'%<br>Edge '+Number(x.coach_edge!=null?x.coach_edge:(x.edge||0)*100).toFixed(1)+' pts</small></td></tr>';}).join('');
-   html+='<details class=\"nba-acc-row\" data-win=\"'+(rate==null?'':rate)+'\" data-roi=\"'+(roi==null?'':roi)+'\"><summary class=\"nba-acc-head\"><b>'+_nbaEsc(k)+'</b><span class=\"nba-acc-stats\">'+w+'W · '+l+'L'+(p?' · '+p+'P':'')+(pend?' · '+pend+' pending':'')+' · '+(rate==null?'—':rate.toFixed(1)+'%')+' · <b style=\"color:'+color+'\">'+(net>=0?'+$':'-$')+Math.abs(net).toFixed(2)+'</b> · '+(roi==null?'—':roi.toFixed(1)+'% ROI')+'</span></summary><div class=\"nba-acc-body\" style=\"display:block\"><div style=\"overflow-x:auto\"><table class=\"nba-trk-tbl\"><thead><tr><th>Date</th><th>Player</th><th>Play</th><th>Odds/Book</th><th>Actual</th><th>Result/P&L</th><th>Probabilities</th></tr></thead><tbody>'+detail+'</tbody></table></div></div></details>';
+function ncrOpen(){
+ _ncrEl('ncrPeriod').value='day';_ncrEl('ncrSide').value='ALL';_ncrEl('ncrSource').value='official';
+ _ncr.date='';_ncr.month='';_ncr.view='bets';_ncr.data=null;_ncrEl('ncrBody').innerHTML='';
+ ncrLoad();
+}
+function ncrPick(){
+ var period=_ncrEl('ncrPeriod'),hist=_ncrEl('ncrSource').value==='historical';
+ if(hist)period.value='day';
+ period.disabled=hist;
+ var was=_ncr.data&&_ncr.data.period;
+ if(period.value!==was)_ncr.view=period.value==='day'?'bets':'cats';
+ _ncr.date=_ncrEl('ncrDate').value;_ncr.month=_ncrEl('ncrMonth').value;
+ ncrLoad();
+}
+async function ncrLoad(){
+ var seq=++_ncr.seq,msg=_ncrEl('ncrMsg');
+ _ncr.open='';_ncr.drill={};
+ msg.textContent='Loading your Coach record...';
+ try{
+  var d=await _ncrGet();
+  if(seq!==_ncr.seq)return;
+  _ncr.data=d;_ncr.date=d.date;_ncr.month=d.month;
+  msg.textContent=d.warning||'';
+  ncrDraw();
+ }catch(e){
+  if(seq!==_ncr.seq)return;
+  _ncr.data=null;_ncrEl('ncrBody').innerHTML='';msg.textContent=e.message;
+ }
+}
+function _ncrDay(ds,long){
+ var p=String(ds).split('-');if(p.length<3)return ds;
+ return new Date(+p[0],+p[1]-1,+p[2],12).toLocaleDateString('en-US',long?{weekday:'long',month:'long',day:'numeric',year:'numeric'}:{weekday:'short',month:'short',day:'numeric'});
+}
+function _ncrMonthName(m){var p=String(m).split('-');return new Date(+p[0],+p[1]-1,1,12).toLocaleDateString('en-US',{month:'long',year:'numeric'});}
+function _ncrFill(id,values,chosen,label){
+ var el=_ncrEl(id);if(values.indexOf(chosen)<0)values=[chosen].concat(values);
+ el.innerHTML=values.map(function(v){return '<option value="'+nbaTrkEsc(v)+'">'+nbaTrkEsc(label(v))+'</option>';}).join('');
+ el.value=chosen;
+}
+function _ncrStake(){return Math.max(1,parseFloat(_ncrEl('ncrStake').value)||100);}
+function _ncrCash(v){return (v<0?'-$':'+$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function _ncrTone(v){return v>0.0001?'ncr-pos':v<-0.0001?'ncr-neg':'';}
+function _ncrNums(t){
+ var n=t.w+t.l,stake=_ncrStake();
+ return {n:n,rate:n?t.w/n*100:null,net:t.units*stake,roi:n?t.units/n*100:null};
+}
+function _ncrCard(label,value,note,cls){return '<div class="ncr-card"><em>'+label+'</em><b class="'+(cls||'')+'">'+value+'</b><i>'+note+'</i></div>';}
+function _ncrBet(b){
+ var stake=_ncrStake(),res=b.result,pl=null;
+ if(res==='WIN')pl=nbaProfit(b.odds,stake,'WIN');else if(res==='LOSS')pl=-stake;
+ var toWin=nbaProfit(b.odds,stake,'WIN');
+ var odds=(Number(b.odds)>0&&String(b.odds).charAt(0)!=='+'?'+':'')+b.odds;
+ var dd=b.stat==='DD',play=dd?'Double Double - Yes':b.side+' '+b.line+' '+b.category;
+ var side=String(b.side).toUpperCase()==='UNDER'?'ncr-under':'ncr-over';
+ var money=pl!=null?'<span class="'+_ncrTone(pl)+'">'+_ncrCash(pl)+'</span>':(res==='PUSH'||res==='VOID')?'<span>Stake returned</span>':'<span>To win $'+toWin.toFixed(2)+'</span>';
+ var tags=b.presets||[b.preset];
+ return '<div class="ncr-bet '+res+'"><div class="ncr-line"><div><div class="ncr-name">'+nbaTrkEsc(b.player)+'</div><div class="ncr-team">'+nbaTrkEsc(b.team)+(b.opp?' vs '+nbaTrkEsc(b.opp):'')+'</div></div><span class="ncr-pill '+res+'">'+res+'</span></div>'+
+  '<div class="ncr-play"><span class="'+side+'">'+nbaTrkEsc(play)+'</span></div>'+
+  '<div class="ncr-money"><span>'+nbaTrkEsc(odds)+(b.book?' &#183; '+nbaTrkEsc(b.book):'')+'</span>'+(b.actual!=null?'<span>'+(res==='LIVE'?'So far ':'Actual ')+nbaTrkEsc(b.actual)+'</span>':'')+money+'</div>'+
+  (b.model!=null?'<div class="ncr-money"><span>App '+b.model+'%</span>'+(b.implied!=null?'<span>Book '+b.implied+'%</span>':'')+(b.edge!=null?'<span class="'+_ncrTone(b.edge)+'">Edge '+(b.edge>0?'+':'')+b.edge+'</span>':'')+'</div>':'')+
+  '<div class="ncr-tags">'+tags.map(function(t){return '<span>'+nbaTrkEsc(t)+'</span>';}).join('')+'</div></div>';
+}
+function _ncrBets(list,byDay){
+ var groups=[],seen={};
+ list.forEach(function(b){
+  var label;
+  if(byDay)label=_ncrDay(b.date);
+  else{
+   var open=b.result==='PENDING'||b.result==='LIVE';
+   var t=b.tipoff?new Date(b.tipoff):null;
+   label=(open?(b.result==='LIVE'?'In progress':'Pending'):'Finished')+(t&&!isNaN(t)?' - tip '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' ET':'');
+  }
+  if(!seen[label]){seen[label]={label:label,rows:[]};groups.push(seen[label]);}
+  seen[label].rows.push(b);
  });
- box.innerHTML=html||_nbaRecordEmpty('No Coach results for this selection','For historical dates, run the NBA historical replay first.');
+ return groups.map(function(g){return '<div class="ncr-group">'+nbaTrkEsc(g.label)+' ('+g.rows.length+')</div><div class="ncr-grid">'+g.rows.map(_ncrBet).join('')+'</div>';}).join('');
+}
+function _ncrCells(first,t){
+ var x=_ncrNums(t);
+ return '<span>'+first+'</span><span>'+t.w+'-'+t.l+(t.p?' ('+t.p+' push)':'')+'</span><span>'+(t.pend?t.pend+' pending':'-')+'</span><span>'+(x.rate==null?'-':x.rate.toFixed(1)+'%')+'</span><span class="'+_ncrTone(x.net)+'">'+(x.n?_ncrCash(x.net):'-')+'</span><span class="'+_ncrTone(x.net)+'">'+(x.roi==null?'-':(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%')+'</span>';
+}
+function _ncrHead(first){return '<div class="ncr-row head"><span>'+first+'</span><span>Record</span><span>Pending</span><span>Win %</span><span>Net</span><span>ROI</span></div>';}
+function ncrView(v){_ncr.view=v;ncrDraw();}
+function ncrDay(ds){
+ _ncrEl('ncrPeriod').value='day';_ncr.date=ds;_ncr.view='bets';ncrLoad();
+}
+async function ncrCat(i){
+ var label=_ncr.sorted[i].label;
+ if(_ncr.open===label){_ncr.open='';ncrDraw();return;}
+ _ncr.open=label;ncrDraw();
+ if(!_ncr.drill[label]){
+  var seq=_ncr.seq;
+  try{var d=await _ncrGet({preset:label});if(seq!==_ncr.seq)return;_ncr.drill[label]=d;}
+  catch(e){_ncrEl('ncrMsg').textContent=e.message;return;}
+  ncrDraw();
+ }
+}
+async function ncrMore(label){
+ var cur=label?_ncr.drill[label]:_ncr.data,seq=_ncr.seq;
+ if(!cur)return;
+ try{
+  var d=await _ncrGet({preset:label,offset:cur.plays.length});
+  if(seq!==_ncr.seq)return;
+  cur.plays=cur.plays.concat(d.plays);ncrDraw();
+ }catch(e){_ncrEl('ncrMsg').textContent=e.message;}
+}
+function ncrMoreAt(i){ncrMore(i<0?'':_ncr.sorted[i].label);}
+function _ncrMoreBtn(d,i){
+ return d.plays.length<d.total_plays?'<div style="text-align:center;margin-top:12px"><button type="button" class="ncr-btn" onclick="ncrMoreAt('+i+')">Show more ('+(d.total_plays-d.plays.length)+' left)</button></div>':'';
+}
+function ncrDraw(){
+ var d=_ncr.data,box=_ncrEl('ncrBody');if(!d)return;
+ var period=d.period;
+ _ncrEl('ncrDateBox').style.display=(period==='day'||period==='week')?'':'none';
+ _ncrEl('ncrMonthBox').style.display=period==='month'?'':'none';
+ _ncrFill('ncrDate',d.dates.slice(),d.date,function(v){return (v===d.today?'Today - ':'')+_ncrDay(v);});
+ _ncrFill('ncrMonth',d.months.slice(),d.month,_ncrMonthName);
+ _ncrEl('ncrScope').textContent=period==='day'?(d.date===d.today?"Today's bets - ":'')+_ncrDay(d.date,true):period==='week'?'7 days ending '+_ncrDay(d.date,true):period==='month'?_ncrMonthName(d.month):'All Time';
+ if(!d.total_plays){
+  box.innerHTML='<div class="ncr-empty">'+(period==='day'&&d.date===d.today?'No Coach bets saved for today yet.<br>Press Run Picks before the games start and they appear here.':'No Coach bets saved for this selection.')+'</div>';
+  return;
+ }
+ var s=d.summary,x=_ncrNums(s),open=s.pend;
+ var html='<div class="ncr-cards">'+
+  _ncrCard('Record',s.w+'-'+s.l,(s.p?s.p+' push':'Wins - losses')+(s.v?' - '+s.v+' void':''))+
+  _ncrCard('Win rate',x.rate==null?'-':x.rate.toFixed(1)+'%',x.n+' decided')+
+  _ncrCard('Net profit',x.n?_ncrCash(x.net):'-','$'+_ncrStake()+' per bet',_ncrTone(x.net))+
+  _ncrCard('ROI',x.roi==null?'-':(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%','$'+(x.n*_ncrStake()).toLocaleString('en-US')+' risked',_ncrTone(x.net))+
+  _ncrCard('Pending',open,open?'$'+(open*_ncrStake()).toLocaleString('en-US')+' in play':'All settled')+'</div>';
+ var multi=period!=='day';
+ var tabs=[['bets','All Bets'],['cats','By Category']];if(multi)tabs.push(['days','By Day']);
+ html+='<div class="ncr-tabs">'+tabs.map(function(t){return '<button type="button" class="ncr-btn'+(_ncr.view===t[0]?' on':'')+'" data-v="'+t[0]+'" onclick="ncrView(this.dataset.v)">'+t[1]+'</button>';}).join('')+'<span class="ncr-scope" style="margin-left:auto">Each bet counted once up top</span></div>';
+ if(_ncr.view==='cats'){
+  _ncr.sorted=d.categories.slice().sort(function(a,b){var p=_ncrNums(a).rate,q=_ncrNums(b).rate;return (q==null?-1:q)-(p==null?-1:p)||b.units-a.units;});
+  html+='<div class="ncr-table">'+_ncrHead('Coach category')+_ncr.sorted.map(function(c,i){
+   var on=_ncr.open===c.label,drill=_ncr.drill[c.label];
+   return '<button type="button" class="ncr-row" aria-expanded="'+on+'" onclick="ncrCat('+i+')">'+_ncrCells((on?'&#9662; ':'&#9656; ')+nbaTrkEsc(c.label),c)+'</button>'+
+    (on?'<div class="ncr-open">'+(drill?_ncrBets(drill.plays,multi)+_ncrMoreBtn(drill,i):'<div class="ncr-msg">Loading bets...</div>')+'</div>':'');
+  }).join('')+'</div>';
+ }else if(_ncr.view==='days'&&multi){
+  html+='<div class="ncr-table">'+_ncrHead('Day')+d.days.map(function(t){
+   return '<button type="button" class="ncr-row" data-d="'+t.date+'" onclick="ncrDay(this.dataset.d)">'+_ncrCells(nbaTrkEsc(_ncrDay(t.date)),t)+'</button>';
+  }).join('')+'</div>';
+ }else{
+  html+=_ncrBets(d.plays,multi)+_ncrMoreBtn(d,-1);
+ }
+ box.innerHTML=html;
 }
 </script>
 """
@@ -14503,68 +14664,273 @@ async def _nba_historical_alt_track_rows(date_str):
     return detail, None
 
 @app.get("/api/nba/coach-track-record")
-async def nba_coach_track_record(request: Request, date_str: str = "",
-                                 source: str = "official"):
+async def nba_coach_track_record(request: Request, period: str = "day",
+                                 date_str: str = "", month: str = "",
+                                 side: str = "ALL", preset: str = "",
+                                 source: str = "official", offset: int = 0):
     if not get_user(request):
         from fastapi import HTTPException
         raise HTTPException(status_code=401, detail="Subscription required — please log in via moneypicksarena.com")
-    historical = source == "historical"
-    if not historical:
-        # Repopulate missing dates from saved boards, then grade, before reading
-        # (bounded; any unfinished work keeps running and shows on next open).
-        async def _prep():
-            await _nba_coach_backfill()
-            await asyncio.to_thread(_nba_coach_update_track_ledger)
+    period = period if period in ("day", "week", "month", "all") else "day"
+    side = side.upper() if side.upper() in ("OVER", "UNDER") else "ALL"
+    offset = max(0, offset)
+    try:
+        if source == "historical":
+            day = date_str or _nba_today().isoformat()
+            alternate_rows, alternate_error = await _nba_historical_alt_track_rows(day)
+            rows = await asyncio.to_thread(_nba_historical_coach_rows, day, alternate_rows)
+            out = _ncr_report({day: [_ncr_slim(r, r.get("result")) for r in rows]},
+                              side, preset, offset)
+            out.update({"today": _nba_today().isoformat(), "period": "day", "date": day,
+                        "month": day[:7], "dates": [day], "months": [day[:7]],
+                        "warning": alternate_error or ""})
+            return out
+        return await _ncr_official(period, date_str, month, side, preset, offset)
+    except RuntimeError as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+_NCR_CACHE: dict = {}      # finished, fully graded dates never change
+_NCR_TASK = None
+
+
+def _ncr_read(params: dict) -> list:
+    """A failed read is an error, never an empty record."""
+    if not _NBA_SB_URL:
+        raise RuntimeError("Record storage is not connected.")
+    headers = {"apikey": _NBA_SB_KEY, "Authorization": f"Bearer {_NBA_SB_KEY}",
+               "Accept": "application/json"}
+    for _attempt in (1, 2):
         try:
-            await asyncio.wait_for(asyncio.shield(asyncio.ensure_future(_prep())), timeout=40)
-        except asyncio.TimeoutError:
-            pass
+            r = httpx.get(f"{_NBA_SB_URL}/rest/v1/{_NBA_SB_TBL}", headers=headers,
+                          params=params, timeout=40)
+            data = r.json() if r.status_code == 200 else None
+            if isinstance(data, list):
+                return data
         except Exception as exc:
-            print(f"[nba_coach_track] prep failed: {exc}")
-    if historical and date_str:
-        alternate_track, alternate_error = (
-            await _nba_historical_alt_track_rows(date_str))
-        hist_detail = _nba_historical_coach_rows(
-            date_str, alternate_track)
-        rows = [{"date":date_str,"detail":hist_detail}] if hist_detail else []
-    else:
-        rows = _nba_sb_get({"app":f"eq.{_NBA_COACH_APP}","category":f"eq.{_NBA_COACH_DETAIL_CAT}",
-                            "locked":"eq.true","select":"date,detail","limit":"1000"}) or []
-        # Saved Coach snapshots not graded yet (today / recent) show as PENDING.
-        graded_dates = {r.get("date") for r in rows}
-        recent = (_nba_today() - timedelta(days=10)).isoformat()
-        pend = _nba_sb_get({"app":f"eq.{_NBA_COACH_APP}","category":f"eq.{_NBA_COACH_SNAP_CAT}",
-                            "side":"eq.ALL","date":f"gte.{recent}",
-                            "select":"date,detail","limit":"20"}) or []
-        for snap in pend:
-            ds_p, doc = snap.get("date"), snap.get("detail") or {}
-            if ds_p in graded_dates or not isinstance(doc, dict):
-                continue
-            rows.append({"date": ds_p, "detail": [
-                {**p, "name": p.get("player", ""), "result": "PENDING", "profit": None}
-                for p in (doc.get("detail") or [])]})
-    dates, all_rows = [], []
+            print(f"[nba_coach_record] read failed: {exc}")
+    raise RuntimeError("Could not read the saved record. Press Refresh to try again.")
+
+
+def _ncr_key(p: dict) -> tuple:
+    return (p.get("preset"), _nba_name_key(p.get("player") or p.get("name")),
+            p.get("stat"), p.get("side"), str(p.get("line")), str(p.get("odds")))
+
+
+def _ncr_slim(p: dict, result, actual=None) -> dict:
+    def prob(value):
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            return None
+        return round(value * 100 if value <= 1 else value, 1)
+    edge = p.get("coach_edge")
+    if edge is None and p.get("edge") is not None:
+        try:
+            edge = float(p.get("edge")) * 100
+        except (TypeError, ValueError):
+            edge = None
+    return {"player": p.get("player") or p.get("name") or "",
+            "team": p.get("team") or "", "opp": p.get("opp") or "",
+            "preset": p.get("preset") or p.get("category") or "Edge Coach",
+            "category": p.get("category") or p.get("stat_label") or p.get("stat") or "",
+            "stat": p.get("stat"), "side": p.get("side"), "line": p.get("line"),
+            "odds": p.get("odds"), "book": p.get("book") or "",
+            "model": prob(p.get("model_probability")),
+            "implied": prob(p.get("implied_probability")),
+            "edge": round(float(edge), 1) if isinstance(edge, (int, float)) else None,
+            "tipoff": p.get("tipoff") or "",
+            "result": str(result or "PENDING").upper(),
+            "actual": actual if actual is not None else p.get("actual")}
+
+
+def _ncr_live_rows(date_str: str) -> list:
+    """Every saved bet for one date with its current status, including the
+    ones still waiting, pushes, voids and games in progress."""
+    snap = _ncr_read({"app": f"eq.{_NBA_COACH_APP}", "category": f"eq.{_NBA_COACH_SNAP_CAT}",
+                      "side": "eq.ALL", "date": f"eq.{date_str}", "select": "detail", "limit": "1"})
+    graded = _ncr_read({"app": f"eq.{_NBA_COACH_APP}", "category": f"eq.{_NBA_COACH_DETAIL_CAT}",
+                        "side": "eq.ALL", "date": f"eq.{date_str}", "select": "detail", "limit": "1"})
+    graded = (graded[0].get("detail") or []) if graded else []
+    saved = ((snap[0].get("detail") or {}).get("detail") or []) if snap else []
+    if not saved:
+        return [_ncr_slim(g, g.get("result")) for g in graded]
+    done = {_ncr_key(g): g for g in graded}
+    from datetime import timezone as _tz
+    now_utc = datetime.now(_tz.utc)
+    today = _nba_today().isoformat()
+    box, box_norm, all_final = {}, {}, False
+    open_rows = [p for p in saved if _ncr_key(p) not in done]
+    if open_rows and date_str <= today and any(
+            date_str < today or _nba_tip_started(p.get("tipoff"), now_utc) for p in open_rows):
+        box = _nba_box_lookup(date_str) or {}
+        all_final = bool(_NBA_BOX_COMPLETE_CACHE.get(date_str))
+        for name, stats in box.items():
+            box_norm.setdefault(_nba_name_key(name), stats)
+    rows = []
+    for p in saved:
+        hit = done.get(_ncr_key(p))
+        if hit:
+            rows.append(_ncr_slim(p, hit.get("result"), hit.get("actual")))
+            continue
+        stats = box_norm.get(_nba_name_key(p.get("player")))
+        result, actual = "PENDING", None
+        if stats and stats.get("season_type") in (2, 3):
+            actual = stats.get(p.get("stat"))
+            if actual is not None and not stats.get("final"):
+                result = "LIVE"
+            elif actual is not None:
+                try:
+                    line = float(p.get("line"))
+                    result = "PUSH" if actual == line else (
+                        "WIN" if (actual > line) == (p.get("side") == "OVER") else "LOSS")
+                except (TypeError, ValueError):
+                    pass
+        elif all_final and stats is None:
+            result = "VOID"
+        rows.append(_ncr_slim(p, result, actual))
+    return rows
+
+
+def _ncr_load(dates: list, complete: set) -> dict:
+    """Rows per date. Finished dates are read in batches and remembered."""
+    today = _nba_today()
+    settled = (today - timedelta(days=3)).isoformat()
+    out, batch = {}, []
+    for ds in dates:
+        if ds in complete and ds < settled:
+            if ds in _NCR_CACHE:
+                out[ds] = _NCR_CACHE[ds]
+            else:
+                batch.append(ds)
+        else:
+            out[ds] = _ncr_live_rows(ds)
+    for start in range(0, len(batch), 8):
+        chunk = batch[start:start + 8]
+        for row in _ncr_read({"app": f"eq.{_NBA_COACH_APP}",
+                              "category": f"eq.{_NBA_COACH_DETAIL_CAT}", "side": "eq.ALL",
+                              "date": f"in.({','.join(chunk)})", "select": "date,detail"}):
+            rows = [_ncr_slim(p, p.get("result")) for p in (row.get("detail") or [])]
+            out[row["date"]] = _NCR_CACHE[row["date"]] = rows
+    return out
+
+
+def _ncr_tally(rows: list) -> dict:
+    t = {"w": 0, "l": 0, "p": 0, "v": 0, "pend": 0, "units": 0.0}
     for r in rows:
-        det = r.get("detail") or []
-        wins = sum(x.get("result")=="WIN" for x in det); losses = sum(x.get("result")=="LOSS" for x in det)
-        pl = round(sum(x.get("profit") or 0 for x in det),2); staked=(wins+losses)*_NBA_COACH_STAKE
-        dates.append({"date":r.get("date"),"wins":wins,"losses":losses,"net_pl":pl,
-                      "roi":round(pl/staked*100,1) if staked else 0,"detail":det})
-        all_rows.extend(det)
-    cats = {}
-    for x in all_rows:
-        c=cats.setdefault(x.get("preset") or x.get("category","?"),{"wins":0,"losses":0,"net_pl":0.0})
-        c["wins"] += x.get("result")=="WIN"; c["losses"] += x.get("result")=="LOSS"; c["net_pl"] += x.get("profit") or 0
-    summary=[]
-    for k,c in cats.items():
-        n=c["wins"]+c["losses"]; st=n*_NBA_COACH_STAKE
-        summary.append({"category":k,**c,"net_pl":round(c["net_pl"],2),"rate":round(c["wins"]/n*100,1) if n else 0,"roi":round(c["net_pl"]/st*100,1) if st else 0})
-    response = {"app":_NBA_COACH_APP,"source":"historical" if historical else "official",
-            "dates":sorted(dates,key=lambda x:x.get("date") or "",reverse=True),
-            "by_category":summary,"stake":_NBA_COACH_STAKE}
-    if historical and date_str and alternate_error:
-        response["alternate_error"] = alternate_error
-    return response
+        res = r["result"]
+        if res == "WIN":
+            t["w"] += 1
+            t["units"] += _nba_american_profit_trk(r.get("odds"), 1.0, "WIN") or 0
+        elif res == "LOSS":
+            t["l"] += 1
+            t["units"] -= 1
+        elif res == "PUSH":
+            t["p"] += 1
+        elif res == "VOID":
+            t["v"] += 1
+        else:
+            t["pend"] += 1
+    t["units"] = round(t["units"], 4)
+    return t
+
+
+def _ncr_unique(rows: list) -> list:
+    """One entry per real bet, listing every Coach category that picked it."""
+    bets: dict = {}
+    for r in rows:
+        key = (r.get("date"), _nba_name_key(r["player"]), r["stat"], r["side"], str(r["line"]))
+        if key not in bets:
+            bets[key] = {**r, "presets": []}
+        if r["preset"] not in bets[key]["presets"]:
+            bets[key]["presets"].append(r["preset"])
+    return list(bets.values())
+
+
+def _ncr_report(by_date: dict, side: str, preset: str, offset: int) -> dict:
+    rows = [{**r, "date": ds} for ds, items in by_date.items() for r in items
+            if side == "ALL" or str(r.get("side")).upper() == side]
+    order = {label: i for i, (label, _q, _m) in enumerate(_NBA_COACH_PRESETS)}
+    cats: dict = {}
+    for r in rows:
+        cats.setdefault(r["preset"], []).append(r)
+    bets = _ncr_unique(rows)
+    days: dict = {}
+    for b in bets:
+        days.setdefault(b["date"], []).append(b)
+    shown = _ncr_unique(cats.get(preset, [])) if preset else bets
+    rank = {"LIVE": 0, "PENDING": 1}
+    shown.sort(key=lambda r: (rank.get(r["result"], 2), str(r.get("tipoff") or "~"),
+                              -(r.get("edge") or 0), r["player"]))
+    shown.sort(key=lambda r: r["date"], reverse=True)
+    return {"summary": _ncr_tally(bets),
+            "categories": [{"label": k, **_ncr_tally(v)} for k, v in
+                           sorted(cats.items(), key=lambda kv: (order.get(kv[0], 999), kv[0]))],
+            "days": [{"date": d, **_ncr_tally(days[d])} for d in sorted(days, reverse=True)],
+            "plays": shown[offset:offset + 200], "total_plays": len(shown), "offset": offset}
+
+
+async def _ncr_prepare_today(today: str) -> None:
+    """If today was run but its Coach bets were never saved, save them from
+    the saved board. Never runs picks or pulls odds."""
+    have = await asyncio.to_thread(_ncr_read, {
+        "app": f"eq.{_NBA_COACH_APP}", "category": f"eq.{_NBA_COACH_SNAP_CAT}",
+        "side": "eq.ALL", "date": f"eq.{today}", "select": "date", "limit": "1"})
+    if have:
+        return
+    board = _cache_get("nba", today, ignore_ttl=True)
+    if not board:
+        board = await asyncio.to_thread(_nba_read_live_board, today)
+    if not board:
+        return
+    board = await _nba_refresh_season_scope(today, board)
+    await asyncio.to_thread(_nba_coach_capture_pregame, today, board)
+
+
+async def _ncr_official(period, date_str, month, side, preset, offset) -> dict:
+    global _NCR_TASK
+    today = _nba_today().isoformat()
+    try:
+        await asyncio.wait_for(_ncr_prepare_today(today), timeout=25)
+    except Exception as exc:
+        print(f"[nba_coach_record] today's bets not prepared: {exc!r}")
+    # Filling old dates and saving grades runs behind the page, never blocks it.
+    if _NCR_TASK is None or _NCR_TASK.done():
+        async def _settle():
+            try:
+                await _nba_coach_backfill()
+                await asyncio.to_thread(_nba_coach_update_track_ledger)
+            except Exception as exc:
+                print(f"[nba_coach_record] settle failed: {exc}")
+        _NCR_TASK = asyncio.create_task(_settle())
+    index = await asyncio.to_thread(_ncr_read, {
+        "app": f"eq.{_NBA_COACH_APP}",
+        "category": f"in.({_NBA_COACH_SNAP_CAT},{_NBA_COACH_LEDGER_CAT})",
+        "side": "eq.ALL", "select": "date,done:detail->__complete__", "limit": "2000"})
+    saved = sorted({r["date"] for r in index if r.get("date")}, reverse=True)
+    complete = {r["date"] for r in index if r.get("done")}
+    anchor = date_str or today
+    month = month or anchor[:7]
+    if period == "day":
+        wanted = [anchor] if anchor in saved else []
+    elif period == "week":
+        first = (date.fromisoformat(anchor) - timedelta(days=6)).isoformat()
+        wanted = [d for d in saved if first <= d <= anchor]
+    elif period == "month":
+        wanted = [d for d in saved if d.startswith(month)]
+    else:
+        wanted = saved
+    if period == "day" and wanted:
+        by_date = {anchor: await asyncio.to_thread(_ncr_live_rows, anchor)}
+    else:
+        by_date = await asyncio.to_thread(_ncr_load, wanted, complete)
+    out = _ncr_report(by_date, side, preset, offset)
+    out.update({"today": today, "period": period, "date": anchor, "month": month,
+                "dates": sorted(set(saved) | {today}, reverse=True),
+                "months": sorted({d[:7] for d in saved} | {today[:7]}, reverse=True),
+                "warning": ""})
+    return out
 
 # ─── Immutable NBA Historical Track Record ─────────────────────────────────────
 # This is deliberately a third ledger namespace.  The replay board is the sole
