@@ -14150,10 +14150,11 @@ async def nba_coach_edge(request: Request):
     if body.get("per_market") and picked:
         rows = []
         for stat_key in [k for k in STAT_CONFIG if k in picked]:
-            rows += _nba_coach_rows(
-                [r for r in standard_rows if (r.get("stat") or r.get("stat_key")) == stat_key],
-                [r for r in alternate or [] if (r.get("stat") or r.get("stat_key")) == stat_key],
-                "positive edge", "all", 10, low_min_names)
+            for side_q in ("positive edge over", "positive edge under"):   # 10 Overs and 10 Unders
+                rows += _nba_coach_rows(
+                    [r for r in standard_rows if (r.get("stat") or r.get("stat_key")) == stat_key],
+                    [r for r in alternate or [] if (r.get("stat") or r.get("stat_key")) == stat_key],
+                    side_q, "all", 10, low_min_names)
     else:
         rows = _nba_coach_rows(standard_rows, alternate, body.get("query",""), mode, requested_count,
                                low_min_names)
@@ -17300,6 +17301,31 @@ _TH_FINISH += r"""<script>
     window.addEventListener('resize',function(){if(window.innerWidth!==w||Math.abs(window.innerHeight-h)>120){w=window.innerWidth;h=window.innerHeight;place();}});
   }
   if(document.readyState==='complete')start();else window.addEventListener('load',start);
+})();
+</script>"""
+_TH_FINISH += r"""<script>
+(function(){
+  var box=document.getElementById('nbaCoachResults');if(!box)return;
+  function shut(){
+    box.innerHTML='';box.style.display='none';
+    var m=document.getElementById('nbaCoachMsg');if(m)m.textContent='';
+    var q=document.getElementById('nbaCoachQuery');
+    if(q){q.value='';var a=q.closest('.ncx-ask')||q;var y=a.getBoundingClientRect().top+window.pageYOffset-window.innerHeight/2;window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}
+  }
+  function btn(cls){
+    var d=document.createElement('div');d.className=cls;d.style.cssText='display:flex;justify-content:flex-end;margin:10px 0';
+    var b=document.createElement('button');b.type='button';b.innerHTML='&#10005; Close';
+    b.style.cssText='background:#17140f;color:#ffffff;border:1px solid #c29530;border-radius:9px;padding:8px 18px;font-size:.84rem;font-weight:800;cursor:pointer';
+    b.onclick=shut;d.appendChild(b);return d;
+  }
+  function add(){
+    if(!box.firstElementChild)return;
+    if(!box.querySelector(':scope>.coach-close-top'))box.insertBefore(btn('coach-close-top'),box.firstChild);
+    var end=box.querySelector(':scope>.coach-close-end');
+    if(box.querySelector('[data-mk]')||box.children.length>6){if(!end)box.appendChild(btn('coach-close-end'));else if(end!==box.lastElementChild)box.appendChild(end);}
+  }
+  new MutationObserver(add).observe(box,{childList:true});
+  add();
 })();
 </script>"""
 import json as _mkj
