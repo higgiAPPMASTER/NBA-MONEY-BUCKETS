@@ -10800,7 +10800,7 @@ function _nbaCoachOpenBet(){
 document.addEventListener('keydown',function(e){
  if(e.key==='Escape'&&document.getElementById('nba-coach-detail-modal'))_nbaCloseCoachDetail();
 });
-var _ncr={data:null,view:'bets',open:'',drill:{},seq:0,date:'',month:''};
+var _ncr={data:null,view:'bets',sort:{cats:'win',days:'default'},open:'',drill:{},seq:0,date:'',month:''};
 function _ncrEl(id){return document.getElementById(id);}
 function _ncrUrl(extra){
  var q={_tok:localStorage.getItem('__mpa_token')||'',period:_ncrEl('ncrPeriod').value,date_str:_ncr.date,month:_ncr.month,side:_ncrEl('ncrSide').value,source:_ncrEl('ncrSource').value};
@@ -10815,6 +10815,7 @@ async function _ncrGet(extra){
 }
 function ncrOpen(){
  _ncrEl('ncrPeriod').value='day';_ncrEl('ncrSide').value='ALL';_ncrEl('ncrSource').value='official';
+ _ncr.sort={cats:'win',days:'default'};
  _ncr.date='';_ncr.month='';_ncr.view='bets';_ncr.data=null;_ncrEl('ncrBody').innerHTML='';
  ncrLoad();
 }
@@ -10896,6 +10897,18 @@ function _ncrCells(first,t){
 }
 function _ncrHead(first){return '<div class="ncr-row head"><span>'+first+'</span><span>Record</span><span>Pending</span><span>Win %</span><span>Net</span><span>ROI</span></div>';}
 function ncrView(v){_ncr.view=v;ncrDraw();}
+function ncrSort(k){_ncr.sort[_ncr.view]=k;ncrDraw();}
+function _ncrSorted(list,key){
+ var out=list.slice();
+ if(key==='default')return out;
+ var val=function(t){var v=_ncrNums(t)[key==='roi'?'roi':'rate'];return v==null?-Infinity:v;};
+ return out.map(function(t,i){return [t,i];}).sort(function(a,b){var p=val(a[0]),q=val(b[0]);return (p===q?0:q>p?1:-1)||b[0].units-a[0].units||a[1]-b[1];}).map(function(x){return x[0];});
+}
+function _ncrSortBar(){
+ return '<div class="ncr-tabs"><span class="ncr-scope">Sort by:</span>'+[['win','Win %'],['roi','ROI'],['default',_ncr.view==='days'?'Date':'Default']].map(function(o){
+  return '<button type="button" class="ncr-btn'+(_ncr.sort[_ncr.view]===o[0]?' on':'')+'" data-k="'+o[0]+'" onclick="ncrSort(this.dataset.k)">'+o[1]+'</button>';
+ }).join('')+'</div>';
+}
 function ncrDay(ds){
  _ncrEl('ncrPeriod').value='day';_ncr.date=ds;_ncr.view='bets';ncrLoad();
 }
@@ -10946,14 +10959,14 @@ function ncrDraw(){
  var tabs=[['bets','All Bets'],['cats','By Category']];if(multi)tabs.push(['days','By Day']);
  html+='<div class="ncr-tabs">'+tabs.map(function(t){return '<button type="button" class="ncr-btn'+(_ncr.view===t[0]?' on':'')+'" data-v="'+t[0]+'" onclick="ncrView(this.dataset.v)">'+t[1]+'</button>';}).join('')+'<span class="ncr-scope" style="margin-left:auto">Each bet counted once up top</span></div>';
  if(_ncr.view==='cats'){
-  _ncr.sorted=d.categories.slice().sort(function(a,b){var p=_ncrNums(a).rate,q=_ncrNums(b).rate;return (q==null?-1:q)-(p==null?-1:p)||b.units-a.units;});
-  html+='<div class="ncr-table">'+_ncrHead('Coach category')+_ncr.sorted.map(function(c,i){
+  _ncr.sorted=_ncrSorted(d.categories,_ncr.sort.cats);
+  html+=_ncrSortBar()+'<div class="ncr-table">'+_ncrHead('Coach category')+_ncr.sorted.map(function(c,i){
    var on=_ncr.open===c.label,drill=_ncr.drill[c.label];
    return '<button type="button" class="ncr-row" aria-expanded="'+on+'" onclick="ncrCat('+i+')">'+_ncrCells((on?'&#9662; ':'&#9656; ')+nbaTrkEsc(c.label),c)+'</button>'+
     (on?'<div class="ncr-open">'+(drill?_ncrBets(drill.plays,multi)+_ncrMoreBtn(drill,i):'<div class="ncr-msg">Loading bets...</div>')+'</div>':'');
   }).join('')+'</div>';
  }else if(_ncr.view==='days'&&multi){
-  html+='<div class="ncr-table">'+_ncrHead('Day')+d.days.map(function(t){
+  html+=_ncrSortBar()+'<div class="ncr-table">'+_ncrHead('Day')+_ncrSorted(d.days,_ncr.sort.days).map(function(t){
    return '<button type="button" class="ncr-row" data-d="'+t.date+'" onclick="ncrDay(this.dataset.d)">'+_ncrCells(nbaTrkEsc(_ncrDay(t.date)),t)+'</button>';
   }).join('')+'</div>';
  }else{
