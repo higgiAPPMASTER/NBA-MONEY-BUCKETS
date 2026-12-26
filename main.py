@@ -23971,8 +23971,7 @@ MAIN_HTML = MAIN_HTML.replace("</body>", _R30_UI + "</body>", 1)
 MAIN_HTML = MAIN_HTML.replace("</body>", _RC_UI + "</body>", 1)
 _PLC_UI = r"""
 <style>
-.mpa-pl-btn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;text-align:left;text-decoration:underline dotted rgba(148,163,184,.7);text-underline-offset:3px}
-.mpa-pl-btn:hover{color:#38bdf8}
+.mpa-pl-btn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;text-align:left;text-decoration:none}
 #ladderOverlay,#nhlLadOv,#nflLadOv{z-index:10200!important}
 #mpaPlOv{position:fixed;inset:0;z-index:10210;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
 #mpaPlOv .box{background:#0b1220;border:1px solid #334155;border-radius:14px;max-width:400px;width:100%;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -24184,8 +24183,9 @@ window.mpaPlOpen=function(i){
 };
 </script>
 <style>
-.mpa-pl-auto{display:inline;cursor:pointer;text-decoration:underline dotted rgba(148,163,184,.7);text-underline-offset:3px}
-.mpa-pl-auto:hover{color:#38bdf8}
+.mpa-pl-auto{display:inline;cursor:pointer;font-weight:800;text-decoration:none}
+.mpa-pl-btn::after,.mpa-pl-auto::after,.cp-nm-btn::after{content:"›";display:inline-block;margin-left:5px;color:#c29530;font-weight:900;font-size:1.2em;line-height:1}
+.mpa-pl-btn:hover,.mpa-pl-auto:hover,.cp-nm-btn:hover{color:#c29530!important}
 </style>
 <script>
 (function(){
@@ -24827,7 +24827,7 @@ _CP_UI = r"""
 .cp-t th{color:#a78bfa;font-size:.64rem;text-transform:uppercase;letter-spacing:.06em}
 .cp-t td.r,.cp-t th.r{text-align:right;white-space:nowrap}
 .cp-nm{font-weight:800;color:#fff}
-.cp-nm-btn{background:none;border:0;padding:0;margin:0;color:#c4b5fd;font-weight:800;font-size:inherit;font-family:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:rgba(196,181,253,.45);text-underline-offset:2px}
+.cp-nm-btn{background:none;border:0;padding:0;margin:0;color:#c4b5fd;font-weight:800;font-size:inherit;font-family:inherit;cursor:pointer;text-align:left;text-decoration:none}
 .cp-nm-btn:hover{color:#fff;text-decoration-color:#fff}
 .cp-sub{color:#ffffff;font-size:.7rem}
 .cp-bd summary{cursor:pointer;color:#c4b5fd;font-weight:700;font-size:.74rem}
