@@ -19259,7 +19259,11 @@ def _t3_leg_out(p, now_utc) -> dict:
             "id": _t3_ident(p), "gk": _t3_gkey(p), "started": _t3_started(p, now_utc)}
 
 
-def _t3_select(ranked: list, today: dict, n: int, now_utc, start_rank: int = 1, limit: int = None) -> list:
+def _t3_select(ranked: list, today: dict, n: int, now_utc, start_rank: int = 1, limit: int = None,
+               short_ok: bool = False) -> list:
+    # Win % Top 3 (3-5 legs): a category one play short keeps its spot and is
+    # played with the legs it has, shown as missing one.
+    need = n - 1 if short_ok and n >= 3 else n
     out, used = [], set()
     for c in ranked:
         sr_c = 2 if int(c.get("start_rank", start_rank) or 1) == 2 else 1
@@ -19273,7 +19277,7 @@ def _t3_select(ranked: list, today: dict, n: int, now_utc, start_rank: int = 1, 
                 pr = avail[off:off + n]
                 used_key = k
                 break
-        if not pr or len(pr) < n:
+        if not pr or len(pr) < need:
             continue
         ids = {_t3_ident(p) for p in pr}
         if ids & used:
@@ -19282,7 +19286,7 @@ def _t3_select(ranked: list, today: dict, n: int, now_utc, start_rank: int = 1, 
         dd = 1.0
         for p in pr:
             dd *= _t3_dec(_t3_odds(p["odds"]))
-        out.append({"key": used_key, "keys": c["keys"], "legs_n": n, "section": c["section"],
+        out.append({"key": used_key, "keys": c["keys"], "legs_n": n, "missing": n - len(pr), "section": c["section"],
                     "board": c["board"], "side": c["side"], "system": c["system"], "start_rank": sr_c,
                     "hist": {x: c[x] for x in ("parlays", "wins", "losses", "net", "roi", "leg_hit", "first", "last")},
                     "legs": [_t3_leg_out(p, now_utc) for p in pr], "parlay_odds": _t3_amer(dd),
@@ -19470,7 +19474,8 @@ def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bo
                         if _r10_any:
                             ranked = _r10_any
                 picks = (_t3_select_full(ranked, tb, n, now_utc) if full
-                         else _t3_select(ranked, tb, n, now_utc, start_rank, limit=1 if only1 else None))
+                         else _t3_select(ranked, tb, n, now_utc, start_rank, limit=1 if only1 else None,
+                                         short_ok=win and not only1))
             sizes_out[sk] = picks
             sz.append({"legs": n, "qualified": len(ranked), "locked": locked,
                        "picks": picks, "rankings": ranked[:(1 if only1 else _T3_PER_SIZE)]})
@@ -19664,6 +19669,7 @@ def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str 
                 day.setdefault(g, []).append({"legs_n": n, "section": par.get("section"), "board": par.get("board"),
                                               "side": par.get("side"), "system": par.get("system"),
                                               "pos": par.get("pos"),
+                                              "missing": par.get("missing") or 0,
                                               "keys": [x for x in [par.get("key")] + list(par.get("keys") or []) if x],
                                               "parlay_odds": par.get("parlay_odds"), "result": out, "net": net,
                                               "legs": legs})
@@ -20246,6 +20252,7 @@ function legsTable(legs,graded){
       '<td class="r">'+esc(odds(l.odds))+'<div class="sub bk">'+esc(l.book||'')+'</div></td>'+res+'</tr>';
   }).join('')+'</table>';
 }
+function t3Miss(x){var m=Number(x.missing||0);if(!m)return '';var n=Number(x.legs_n),have=n-m;return '<div class="t3-hist" style="color:#fbbf24;font-weight:800;margin:6px 0 0">Leg '+n+': missing &mdash; only '+have+' plays available. Odds and pays are for the '+have+' legs.</div>';}
 function renderFullToday(d){
   var _bs=t3TodayBankStrip(d);
   var h=d.mode==='winfull'?'<p class="t3-note nba-how">Top 3 Categories by Win % &middot; Full Category: for singles and each parlay size (2-5 legs), the 3 categories whose WHOLE Top 10, bet in fixed groups (singles: every pick; 2 legs: picks 1-2, 3-4, 5-6, 7-8, 9-10; 3 legs: 1-3, 4-6, 7-9; 4 legs: 1-4, 5-8; 5 legs: 1-5, 6-10), has won most often in this app\'s own graded records, positive ROI only (ties broken by ROI). One play per player; Overs and Unders never mixed; only categories with '+esc(d.min_parlays)+'+ graded tickets qualify. Groups with too few plays are never shortened; a group with an unpriced or started play is skipped. No play repeats inside the same size. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>':'<p class="t3-note nba-how">Full Category Tickets: for each parlay size, the 3 categories with the best ROI from betting their WHOLE Top 10 in fixed groups (2 legs: picks 1-2, 3-4, 5-6, 7-8, 9-10; 3 legs: 1-3, 4-6, 7-9; 4 legs: 1-4, 5-8; 5 legs: 1-5, 6-10), from this app\'s own graded records. One play per player, Bet sizes: '+window.MPA_BANK.desc('t3')+'; Overs and Unders never mixed; only categories with '+esc(d.min_parlays)+'+ graded tickets qualify. Groups with too few plays are never shortened; a group with an unpriced or started play is skipped. No play repeats inside the same size. Saved pregame and frozen once a game starts.</p>';
@@ -20278,7 +20285,7 @@ function rankBadge(d,h){
 }
 function renderWinToday(d){
   var _isO1=(d.mode==='only1'||d.mode==='only1_2');
-  var h=t3TodayBankStrip(d)+(_isO1?'<p class="t3-note nba-how">Only #1&#39;s ('+esc(dowName(d.dow))+'): ONLY the #1 category with the highest Win % (3+ weekday tickets, 10%+ ROI minimum, ties broken by ROI) for each ticket size (1 through 5 legs) &mdash; 5 total plays per day'+(d.mode==='only1_2'?' (Start at #2)':'')+'. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>':'<p class="t3-note nba-how">Top 3 Categories by Win %: for singles and each parlay size (2-5 legs), the 3 categories with a positive ROI whose tickets have won most often in this app\'s own graded records (each day the category\'s top priced plays in its Top 10, one play per player; ties broken by ROI). Only categories with '+esc(d.min_parlays)+'+ graded tickets qualify; Overs and Unders never mixed. Today\'s ticket = each category\'s top priced plays that have not started. No play repeats inside the same size. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>');
+  var h=t3TodayBankStrip(d)+(_isO1?'<p class="t3-note nba-how">Only #1&#39;s ('+esc(dowName(d.dow))+'): ONLY the #1 category with the highest Win % (3+ weekday tickets, 10%+ ROI minimum, ties broken by ROI) for each ticket size (1 through 5 legs) &mdash; 5 total plays per day'+(d.mode==='only1_2'?' (Start at #2)':'')+'. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>':'<p class="t3-note nba-how">Top 3 Categories by Win %: for singles and each parlay size (2-5 legs), the 3 categories with a positive ROI whose tickets have won most often in this app\'s own graded records (each day the category\'s top priced plays in its Top 10, one play per player; ties broken by ROI). Only categories with '+esc(d.min_parlays)+'+ graded tickets qualify; Overs and Unders never mixed. Today\'s ticket = each category\'s top priced plays that have not started. No play repeats inside the same size. A 3, 4 or 5-leg ticket that is one play short keeps its spot and is played without that leg. Bet sizes: '+window.MPA_BANK.desc('t3')+'. Saved pregame and frozen once a game starts. Own record.</p>');
   (d.groups||[]).forEach(function(g){
     if((d.groups||[]).length>1)h+='<div class="t3-group">'+esc(g.label)+'</div>';
     g.sizes.forEach(function(sz){
@@ -20289,7 +20296,7 @@ function renderWinToday(d){
         var hs=p.hist||{};
         h+='<div class="t3-par"><div class="t3-cat"><span class="t3-cat-n">#'+(i+1)+' '+catName(p)+'</span><span>'+rankBadge(d,hs)+'</span></div>'+
           '<div class="t3-hist">'+hs.wins+'-'+hs.losses+' ('+wpct(hs.wins,hs.losses)+' win) in '+hs.parlays+' tickets &middot; net '+money(hs.net)+(hs.leg_hit!=null&&sz.legs>1?' &middot; legs hit '+hs.leg_hit+'%':'')+' &middot; '+esc(hs.first)+' to '+esc(hs.last)+'</div>'+
-          legsTable(p.legs,false)+'<div class="t3-tot"><span>'+(sz.legs===1?'Odds':'Parlay odds')+' <b>'+esc(odds(p.parlay_odds))+'</b></span><span>Bet <b>'+money(sz._stake||d.stake)+'</b> &middot; Pays <b>'+money(p.payout)+'</b></span></div></div>';
+          legsTable(p.legs,false)+t3Miss(p)+'<div class="t3-tot"><span>'+(sz.legs===1?'Odds':'Parlay odds')+' <b>'+esc(odds(p.parlay_odds))+'</b></span><span>Bet <b>'+money(sz._stake||d.stake)+'</b> &middot; Pays <b>'+money(p.payout)+'</b></span></div></div>';
       });
       h+='</div>';
     });
@@ -20363,7 +20370,7 @@ function renderRecord(d){
       h+='<details class="t3-day"><summary><span>'+esc(day.date)+'</span><span>'+w+'-'+l+(p?' &middot; '+p+' pending':'')+' &middot; <span class="'+cls(net)+'">'+money(net)+'</span></span></summary>';
       day.parlays.forEach(function(x){
         h+='<div class="t3-par"><div class="t3-cat"><span class="t3-cat-n">'+sizeName(x.legs_n)+' &middot; '+(x.pos?esc(x.pos)+' &middot; ':'')+catName(x)+'</span><span><span class="t3-res t3-'+esc(x.result)+'">'+esc(x.result)+'</span> '+(x.net!=null?'<span class="'+cls(x.net)+'">'+money(x.net)+'</span>':'')+'</span></div>'+
-          legsTable(x.legs||[],true)+'<div class="t3-tot" style="flex-wrap:wrap;gap:10px"><span>Parlay odds <b>'+esc(odds(x.parlay_odds))+'</b></span><span>Bet <b>'+money(x._stake||d.stake)+'</b></span><span>Return <b>'+(x.result==='PENDING'?'Pending':money((x._stake||d.stake)+(Number(x.net)||0)))+'</b></span></div></div>';
+          legsTable(x.legs||[],true)+t3Miss(x)+'<div class="t3-tot" style="flex-wrap:wrap;gap:10px"><span>Parlay odds <b>'+esc(odds(x.parlay_odds))+'</b></span><span>Bet <b>'+money(x._stake||d.stake)+'</b></span><span>Return <b>'+(x.result==='PENDING'?'Pending':money((x._stake||d.stake)+(Number(x.net)||0)))+'</b></span></div></div>';
       });
       h+='</details>';
     });
