@@ -20400,8 +20400,8 @@ function load(){
   var requestId=++LOAD_ID;
   var tab=T3.tab,mode=T3.mode,month=T3.month,dow=T3.dow,slate=T3.slate,full=mode==='full';
   if(mode==='winfull')full=true;
-  var wl=mode==='winfull'?'Win % Full Category':'Win % Top Picks';
-  body.innerHTML=(mode==='win'||mode==='winfull')?'<div class="t3-empty">Loading '+(tab==='today'?"today's "+wl+' tickets':'the '+wl+' record')+'... (first load reads every saved record, so it can take a minute)</div>':'<div class="t3-empty">Loading '+(tab==='today'?(mode.indexOf('only1')===0?"today's Only #1's":full?"today's Full Category Tickets":"today's Top 3 ROI parlays"):(mode.indexOf('only1')===0?"the Only #1's record":full?'the Full Category Tickets record':'the Top 3 ROI record'))+'... (first load reads every saved record, so it can take a minute)</div>';
+  var wl=mode==='winfull'?'Win % Full Category':mode==='win2'?'Win % Start at #2':mode==='winmix'?'Win % Mix (#1/#2)':'Win % Top Picks';
+  body.innerHTML=(mode==='win'||mode==='win2'||mode==='winmix'||mode==='winfull')?'<div class="t3-empty">Loading '+(tab==='today'?"today's "+wl+' tickets':'the '+wl+' record')+'... (first load reads every saved record, so it can take a minute)</div>':'<div class="t3-empty">Loading '+(tab==='today'?(mode.indexOf('only1')===0?"today's Only #1's":full?"today's Full Category Tickets":"today's Top 3 ROI parlays"):(mode.indexOf('only1')===0?"the Only #1's record":full?'the Full Category Tickets record':'the Top 3 ROI record'))+'... (first load reads every saved record, so it can take a minute)</div>';
   var _isO1=(mode==='only1'||mode==='only1_2'),_isWin=(mode==='win'||mode==='win2'||mode==='winmix'),_srq=(mode==='top2'||mode==='win2'||mode==='only1_2')?'&start_rank=2':((mode==='mix'||mode==='winmix')?'&mix=true':'');
   fetch('/api/top3-roi'+(_isO1?'/only1':mode==='winfull'?'/win/full':_isWin?'/win':full?'/full':'')+(tab==='today'?'':'/record')+'?month='+encodeURIComponent(month)+'&dow='+encodeURIComponent(dow)+'&slate='+encodeURIComponent(slate)+_srq,{credentials:'include',cache:'no-store'})
     .then(function(r){return mpaJ(r);})
