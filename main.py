@@ -6918,9 +6918,14 @@ function _nbaOvClose(){
 </div>
 <div class="card" id="parlayCard"></div>
 <div id="nbaSeasonNotice" style="display:none;margin:0 0 12px;padding:10px 12px;border:1px solid #854d0e;border-radius:8px;color:#fde68a;font-size:.78rem"></div>
-<div class="mpa-hd mpa-hd-nba"><div><div class="mpa-hd-t">&#127936; Browse All Picks</div><div class="mpa-hd-s">Choose a game or stat below to see the plays</div></div></div>
+<div class="mpa-hd mpa-hd-nba"><div><div class="mpa-hd-t">&#127936; Browse All Picks</div><div class="mpa-hd-s">Choose a game, market and Over or Under, or search a player</div></div><input id="nbaTopSearch" type="search" autocomplete="off" placeholder="&#128269; Search players" aria-label="Search player" oninput="renderTopCategory()"/></div>
+<div class="mpa-bx mpa-bx-nba">
+<div class="mpa-bx-l first">Games<span>tap a game to see only its plays</span></div>
 <div class="games-bar" id="gamesBar"></div>
-<div id="filterBar" style="display:none" class="filter-bar">
+<div class="mpa-bx-l">Side<span>show just Overs or just Unders</span></div>
+<div class="mpa-seg" id="nbaSideSeg"><button type="button" class="active" data-top-side="ALL" onclick="filterTopSide('ALL')">Both</button><button type="button" class="ov" data-top-side="OVER" onclick="filterTopSide('OVER')">&#11014; Over</button><button type="button" class="un" data-top-side="UNDER" onclick="filterTopSide('UNDER')">&#11015; Under</button></div>
+<div class="mpa-bx-l">Market<span>pick the stat you want to bet</span></div>
+<div id="filterBar" style="display:none" class="filter-bar mpa-mk">
   <button class="filter-btn active" data-stat="ALL" onclick="filterStat('ALL')">All Stats</button>
   <button class="filter-btn" data-stat="PTS" onclick="filterStat('PTS')">Points</button>
   <button class="filter-btn" data-stat="REB" onclick="filterStat('REB')">Rebounds</button>
@@ -6932,11 +6937,7 @@ function _nbaOvClose(){
   <button class="filter-btn" data-stat="REB_AST" onclick="filterStat('REB_AST')">🔗 Reb+Ast</button>
   <button class="filter-btn" data-stat="BLK" onclick="filterStat('BLK')">🛡️ Blocks</button>
   <button class="filter-btn" data-stat="STL" onclick="filterStat('STL')">🧤 Steals</button>
-  <span id="topSideChooser" style="display:none;flex-basis:100%;align-items:center;gap:7px;padding-top:3px">
-    <button id="topBothBtn" class="filter-btn active" data-top-side="ALL" onclick="filterTopSide('ALL')" style="font-size:.72rem">Both</button>
-    <button id="topOverBtn" class="filter-btn" data-top-side="OVER" onclick="filterTopSide('OVER')" style="font-size:.72rem;color:#4ade80">Over Top 10</button>
-    <button id="topUnderBtn" class="filter-btn" data-top-side="UNDER" onclick="filterTopSide('UNDER')" style="font-size:.72rem;color:#f87171">Under Top 10</button>
-  </span>
+</div>
 </div>
 <div id="content"></div>
 <div id="allPicksWrap" style="display:none">
@@ -7629,23 +7630,13 @@ function filterStat(stat){
   activeTopStat=stat;
   activeTopSide='ALL';
   document.querySelectorAll('#filterBar .filter-btn[data-stat]').forEach(b=>b.classList.toggle('active',b.dataset.stat===stat));
-  document.querySelectorAll('#filterBar .filter-btn[data-top-side]').forEach(b=>b.classList.toggle('active',b.dataset.topSide==='ALL'));
-  const chooser=document.getElementById('topSideChooser');
-  if(chooser) chooser.style.display=stat==='ALL'?'none':'flex';
-  if(stat!=='ALL'){
-    const names={PTS:'Points',REB:'Rebounds',AST:'Assists',FG3M:'3-Pointers',PRA:'Points + Reb + Ast',PTS_REB:'Pts+Reb',PTS_AST:'Pts+Ast',REB_AST:'Reb+Ast',BLK:'Blocks',STL:'Steals'};
-    const name=names[stat]||stat;
-    const both=document.getElementById('topBothBtn'),over=document.getElementById('topOverBtn'),under=document.getElementById('topUnderBtn');
-    if(both) both.textContent=name+' — Both';
-    if(over) over.textContent=name+' Over Top 10';
-    if(under) under.textContent=name+' Under Top 10';
-  }
+  document.querySelectorAll('#nbaSideSeg button[data-top-side]').forEach(b=>b.classList.toggle('active',b.dataset.topSide==='ALL'));
   renderTopCategory();
 }
 
 function filterTopSide(side){
   activeTopSide=side;
-  document.querySelectorAll('#filterBar .filter-btn[data-top-side]').forEach(b=>b.classList.toggle('active',b.dataset.topSide===side));
+  document.querySelectorAll('#nbaSideSeg button[data-top-side]').forEach(b=>b.classList.toggle('active',b.dataset.topSide===side));
   renderTopCategory();
 }
 
@@ -7737,7 +7728,16 @@ function renderTopCategory(){
   let source;
   // All Stats boards never include Steals or Blocks; their own tabs keep them.
   const _allOk=p=>p.stat!=='BLK'&&p.stat!=='STL';
-  if(!activeGameKey&&activeTopStat==='ALL'&&activeTopSide==='ALL'){
+  const findEl=document.getElementById('nbaTopSearch');
+  const find=findEl?String(findEl.value||'').trim().toLowerCase():'';
+  if(find){
+    source=_nbaStartersFirst(_nbaNormalRows(allPicksData).filter(p=>
+      String(p.player||'').toLowerCase().includes(find)&&
+      _nbaPickInGame(p,activeGameKey)&&
+      (activeTopStat==='ALL'||p.stat===activeTopStat)&&
+      (activeTopSide==='ALL'||_nbaTopSideOf(p)===activeTopSide)
+    ));
+  }else if(!activeGameKey&&activeTopStat==='ALL'&&activeTopSide==='ALL'){
     source=top10.filter(_allOk);
   }else{
     source=_nbaStartersFirst(_nbaNormalRows(allPicksData).filter(p=>
@@ -8321,6 +8321,7 @@ function renderGames(games){
   const _keys=games.map(g=>`${g.away}@${g.home}`);
   if(activeGameKey&&!_keys.includes(activeGameKey)) activeGameKey='';
   gb.style.display='flex';
+  const find=document.getElementById('nbaTopSearch');if(find)find.value='';
   gb.innerHTML=`<button type="button" class="game-chip all${!activeGameKey?' active':''}" data-game="" onclick="selectGame('')"><b>All Games</b><small>${games.length} game${games.length!==1?'s':''}</small></button>`+games.map(g=>{
     const gk=`${g.away}@${g.home}`;
     const tm=t=>`<span class="tm"><img src="https://a.espncdn.com/i/teamlogos/nba/500/${String(t||'').toLowerCase()}.png" alt="" onerror="this.style.visibility='hidden'"><b>${t}</b></span>`;
@@ -8385,7 +8386,7 @@ async function runPicks(force=false){
     nbaApprovedPicks=(data.historical_replay?data.props_picks:data.picks)||[];
     activeTopStat='ALL';activeTopSide='ALL';activeAllStat='ALL';
     var _topSideChooser=document.getElementById('topSideChooser');if(_topSideChooser)_topSideChooser.style.display='none';
-    document.querySelectorAll('#filterBar .filter-btn[data-top-side]').forEach(b=>b.classList.toggle('active',b.dataset.topSide==='ALL'));
+    document.querySelectorAll('#nbaSideSeg button[data-top-side]').forEach(b=>b.classList.toggle('active',b.dataset.topSide==='ALL'));
     const log=data.log||[];
     if(data.run_incomplete){
       document.getElementById('content').innerHTML=`<div class="msg-card"><span class="ico"></span><h2>Run Didn&#39;t Finish</h2><p>${log[log.length-1]||'Player history did not finish loading.'} ESPN did not finish after several automatic retries. Press Run again in a minute.</p></div>`;
@@ -8453,7 +8454,7 @@ async function getPicks(){
     nbaApprovedPicks=(data.historical_replay?data.props_picks:data.picks)||[];
     activeTopStat='ALL';activeTopSide='ALL';activeAllStat='ALL';
     var _topSideChooser=document.getElementById('topSideChooser');if(_topSideChooser)_topSideChooser.style.display='none';
-    document.querySelectorAll('#filterBar .filter-btn[data-top-side]').forEach(b=>b.classList.toggle('active',b.dataset.topSide==='ALL'));
+    document.querySelectorAll('#nbaSideSeg button[data-top-side]').forEach(b=>b.classList.toggle('active',b.dataset.topSide==='ALL'));
     if(top10.length){
       document.getElementById('filterBar').style.display='flex';
       renderTop10Cards(top10);
@@ -8822,7 +8823,7 @@ document.addEventListener('DOMContentLoaded', function(){
     nbaApprovedPicks = (data.historical_replay ? data.props_picks : data.picks) || [];
     activeTopStat = 'ALL'; activeTopSide = 'ALL'; activeAllStat = 'ALL';
     var _topSideChooser=document.getElementById('topSideChooser');if(_topSideChooser)_topSideChooser.style.display='none';
-    document.querySelectorAll('#filterBar .filter-btn[data-top-side]').forEach(b=>b.classList.toggle('active',b.dataset.topSide==='ALL'));
+    document.querySelectorAll('#nbaSideSeg button[data-top-side]').forEach(b=>b.classList.toggle('active',b.dataset.topSide==='ALL'));
     if (top10.length) {
       var fb = document.getElementById('filterBar');
       if (fb) fb.style.display = 'flex';
@@ -28061,7 +28062,24 @@ _MPA_HD_CSS = """<style>
 .mpa-hd input{font-size:1rem!important;padding:12px 16px!important;border:1px solid #c29530!important;border-radius:10px!important;width:280px!important;max-width:100%!important}
 @media(max-width:600px){.mpa-hd.mpa-hd{padding:16px!important;margin-top:26px!important}.mpa-hd .mpa-hd-t{font-size:1.35rem!important}.mpa-hd input{width:100%!important}}
 .mpa-hd.mpa-hd.mpa-hd-nba{display:none}
-.mpa-hd.mpa-hd.mpa-hd-nba:has(~ #filterBar:not([style*="none"])){display:flex}
+.mpa-hd.mpa-hd.mpa-hd-nba:has(~ .mpa-bx #filterBar:not([style*="none"])){display:flex}
+.mpa-bx.mpa-bx-nba{display:none}
+.mpa-bx.mpa-bx-nba:has(#filterBar:not([style*="none"])){display:block}
+#nbaTopSearch{background:#0b0b0b!important;color:#ffffff!important}
+.mpa-bx .games-bar{margin-bottom:0}
+.mpa-bx #filterBar{margin-bottom:0}
+.mpa-bx{box-sizing:border-box;border:1px solid #c29530;border-radius:16px;background:linear-gradient(135deg,#1b1b1d,#141416);padding:16px;margin:0 0 18px;text-align:left}
+.mpa-bx-l{margin:14px 0 8px;color:#c29530;font-size:.9rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.mpa-bx-l.first{margin-top:0}
+.mpa-bx-l span{margin-left:8px;color:#ffffff;font-size:.78rem;font-weight:700;letter-spacing:0;text-transform:none}
+.mpa-seg,.mpa-mk{gap:3px;padding:4px;border:1px solid #c29530;border-radius:12px;background:#0b0b0b}
+.mpa-seg{display:inline-flex}
+.mpa-mk{display:flex;flex-wrap:wrap}
+.mpa-bx .mpa-seg button,.mpa-bx .mpa-mk button{border:0!important;border-radius:9px!important;background:transparent;color:#ffffff;font-family:inherit;font-size:.8rem;font-weight:800;padding:8px 16px;cursor:pointer;white-space:nowrap}
+.mpa-bx .mpa-mk button{flex:1 1 auto}
+.mpa-bx .mpa-seg button.ov{color:#4ade80}
+.mpa-bx .mpa-seg button.un{color:#f87171}
+.mpa-bx .mpa-seg button.on,.mpa-bx .mpa-seg button.active,.mpa-bx .mpa-mk button.on,.mpa-bx .mpa-mk button.active{background:#c29530!important;color:#111111!important}
 </style>"""
 MAIN_HTML = MAIN_HTML.replace("</body>", _MPA_HD_CSS + "</body>", 1)
 
