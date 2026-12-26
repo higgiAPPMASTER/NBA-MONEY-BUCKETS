@@ -9932,6 +9932,11 @@ function nbaCoachPreset(q){
    'steals over':'What are the Top 10 Steals OVER plays?',
    'steals under':'What are the Top 10 Steals UNDER plays?'
  };
+ var tile=/(?:_| )(over|under)$/.exec(String(q));
+ if(window._nbaCoachFilter){
+  if(tile)_nbaCoachFilter('side',tile[1].toUpperCase());
+  else if(/^(positive edge|safest|alternate_minus|alternate_plus|starter_out|true_prob|true_prob_value|star_players|season_consistency|double_double)$|^(hot|double_hot|cold|double_cold)([|]|$)/.test(q))_nbaCoachFilter('side','');
+ }
  var formModes={hot:1,double_hot:1,cold:1,double_cold:1};
  window.__nbaCoachStat='';
  var fm=String(q).split('|');
@@ -10467,6 +10472,8 @@ async function nbaCoachSearch(forceMode,presetQuery){
    window.__nbaCoachLastMode=mode; window.__nbaCoachLastQuery=question;
   var msg=document.getElementById('nbaCoachMsg'), box=document.getElementById('nbaCoachResults');
   if(!String(question).trim()){document.getElementById('nbaCoachQuery').focus();return;}
+  var asked=/\bunder\b/i.test(q)?'UNDER':(/\bover\b/i.test(q)?'OVER':'');
+  if(asked&&window.NBA_COACH_SIDE&&window._nbaCoachFilter)_nbaCoachFilter('side',asked);
   msg.textContent='Analyzing loaded NBA props…'; box.style.display='none';box.innerHTML='';
   var tok=localStorage.getItem('__mpa_token')||'', dp=document.getElementById('datePicker'), ds=(dp&&dp.value)||'__TODAY__';
    var controller=window.AbortController?new AbortController():null;
@@ -10476,7 +10483,7 @@ async function nbaCoachSearch(forceMode,presetQuery){
      var mpkOwn=/points|rebounds|assists|pointer|\bpra\b|pts|\breb|block|steal|turnover|double/i.test(String(q)+' '+mode)||(/^(hot|double_hot|cold|double_cold)$/.test(mode)&&!!window.__nbaCoachStat);
      var mpkMarkets=window.mpaMkt&&(mpkEach||(window.mpaMkt.narrowed()&&!mpkOwn))?window.mpaMkt.keys():null;
      if(mpkMarkets&&!mpkMarkets.length){if(timer)clearTimeout(timer);msg.textContent='Pick at least one market first.';return;}
-     var r=await fetch('/api/nba/coach-edge?_tok='+encodeURIComponent(tok),{method:'POST',headers:{'Content-Type':'application/json'},signal:controller?controller.signal:undefined,body:JSON.stringify({date:ds,query:q,mode:mode,count:10,per_market:mpkEach,markets:mpkMarkets,games:window.mpaGm?window.mpaGm.picked():null,stat:(/^(hot|double_hot|cold|double_cold)$/.test(mode))?(window.__nbaCoachStat||''):''})});
+     var r=await fetch('/api/nba/coach-edge?_tok='+encodeURIComponent(tok),{method:'POST',headers:{'Content-Type':'application/json'},signal:controller?controller.signal:undefined,body:JSON.stringify({date:ds,query:q,mode:mode,count:10,side:window.NBA_COACH_SIDE||'',pos:window.NBA_COACH_POS||'',per_market:mpkEach,markets:mpkMarkets,games:window.mpaGm?window.mpaGm.picked():null,stat:(/^(hot|double_hot|cold|double_cold)$/.test(mode))?(window.__nbaCoachStat||''):''})});
     var d=await r.json(); if(!r.ok) throw new Error(d.detail||'Coach Edge unavailable');
     __nbaCoachRows=(d.results||[]).slice(0,mpkEach?400:10); msg.textContent='';
     var questionHtml='<div class="nba-coach-question">'+_nbaEsc(question)+'</div>';
@@ -13898,8 +13905,63 @@ async def nba_coach_games(request: Request, date: str = ""):
     return {"games": [{"key": k, "label": v["label"]} for k, v in sorted(games.items())]}
 
 
+# ─── Edge Coach Side + Players filters ───────────────────────────────────────
+# PG/SG/SF/PF/C come from ESPN depth charts (the roster feed only says G/F/C).
+# A player listed at several spots takes the one where he ranks highest.
+_NBA_POS5 = ("PG", "SG", "SF", "PF", "C")
+_NBA_POS5_CACHE = {"ts": 0.0, "map": {}}
+
+
+async def _nba_pos5_map() -> dict:
+    if _NBA_POS5_CACHE["map"] and time.time() - _NBA_POS5_CACHE["ts"] < 43200:
+        return _NBA_POS5_CACHE["map"]
+    gate = asyncio.Semaphore(6)
+
+    async def one(client, team_id):
+        async with gate:
+            try:
+                r = await client.get("https://site.api.espn.com/apis/site/v2/sports/basketball/"
+                                     f"nba/teams/{team_id}/depthcharts")
+                r.raise_for_status()
+                return r.json()
+            except Exception as exc:
+                print(f"[coach_pos] depth chart {team_id} failed: {exc}")
+                return None
+
+    async with httpx.AsyncClient(timeout=15) as client:
+        docs = await asyncio.gather(*[one(client, i) for i in range(1, 31)])
+    best = {}
+    for doc in docs:
+        for chart in (doc or {}).get("depthchart") or []:
+            for slot, info in (chart.get("positions") or {}).items():
+                pos = str(slot).upper()
+                if pos not in _NBA_POS5:
+                    continue
+                for rank, athlete in enumerate(info.get("athletes") or []):
+                    key = _nn(athlete.get("displayName") or "")
+                    spot = (rank, _NBA_POS5.index(pos))
+                    if key and (key not in best or spot < best[key]):
+                        best[key] = spot
+    out = {key: _NBA_POS5[spot[1]] for key, spot in best.items()}
+    if out and all(docs):
+        _NBA_POS5_CACHE.update(ts=time.time(), map=out)
+    return out or _NBA_POS5_CACHE["map"]
+
+
 @app.post("/api/nba/coach-edge")
 async def nba_coach_edge(request: Request):
+    res = await _nba_coach_edge_inner(request)
+    body = await request.json()
+    side = str(body.get("side") or "").upper()
+    if side in ("OVER", "UNDER") and isinstance(res, dict) and res.get("results"):
+        rows = [r for r in res["results"] if str(r.get("side") or "").upper() == side]
+        res = {**res, "results": rows}
+        if not rows:
+            res["message"] = f"No {side.title()} plays in this list."
+    return res
+
+
+async def _nba_coach_edge_inner(request: Request):
     if not get_user(request):
         from fastapi import HTTPException
         raise HTTPException(status_code=401, detail="Subscription required — please log in via moneypicksarena.com")
@@ -13911,6 +13973,25 @@ async def nba_coach_edge(request: Request):
 
     games = body.get("games")
     games = {str(x) for x in games} if isinstance(games, list) else None
+    want_side = str(body.get("side") or "").upper()
+    want_side = want_side if want_side in ("OVER", "UNDER") else ""
+    want_pos = str(body.get("pos") or "").upper()
+    want_pos = want_pos if want_pos in _NBA_POS5 else ""
+    pos_map = await _nba_pos5_map() if want_pos else {}
+    if want_pos and not pos_map:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=503, detail="Player positions are unavailable right now. Try again.")
+
+    def _posok(r):
+        if not isinstance(r, dict):
+            return True
+        name = r.get("player") or r.get("name")
+        if want_pos and name and pos_map.get(_nn(name)) != want_pos:
+            return False
+        # Hot / Cold rows already carry their side, so rank within the chosen one.
+        if want_side and r.get("form_key") and str(r.get("pick") or "").upper() in ("OVER", "UNDER"):
+            return str(r.get("pick")).upper() == want_side
+        return True
 
     def _gmok(r):
         if games is None or not r.get("team") or not r.get("opp"):
@@ -13918,6 +13999,8 @@ async def nba_coach_edge(request: Request):
         return _nba_game_key(r.get("team"), r.get("opp")) in games
 
     def _mkr(rows):
+        if want_pos or want_side:
+            rows = [r for r in rows or [] if _posok(r)]
         if picked is None and games is None:
             return rows
         return [r for r in rows or [] if not isinstance(r, dict)
@@ -13926,7 +14009,7 @@ async def nba_coach_edge(request: Request):
                     or (r.get("stat") or r.get("stat_key")) in picked))]
 
     def _mkb(board):
-        if (picked is None and games is None) or not board:
+        if (picked is None and games is None and not want_pos and not want_side) or not board:
             return board
         board = dict(board)
         for key in list(board):
@@ -13990,7 +14073,7 @@ async def nba_coach_edge(request: Request):
     if mode in ("true_prob", "true_prob_value", "true_prob_over", "true_prob_under",
                 "true_prob_value_over", "true_prob_value_under"):
         tpf_value = mode in ("true_prob_value", "true_prob_value_over", "true_prob_value_under")
-        tpf_side = ("OVER" if mode.endswith("_over") else ("UNDER" if mode.endswith("_under") else None))
+        tpf_side = ("OVER" if mode.endswith("_over") else ("UNDER" if mode.endswith("_under") else (want_side or None)))
         board = _mkb(await asyncio.to_thread(_nba_coach_board, ds))
         if not board:
             from fastapi import HTTPException
@@ -14036,7 +14119,7 @@ async def nba_coach_edge(request: Request):
             msg += " Alternate lines are not loaded for this date yet, so only standard book lines were checked."
         return {"date": ds, "results": rows, "message": msg}
     if mode in ("star_players", "star_players_over", "star_players_under"):
-        star_side = ("OVER" if mode == "star_players_over" else ("UNDER" if mode == "star_players_under" else None))
+        star_side = ("OVER" if mode == "star_players_over" else ("UNDER" if mode == "star_players_under" else (want_side or None)))
         board = _mkb(await asyncio.to_thread(_nba_coach_board, ds))
         if not board:
             from fastapi import HTTPException
@@ -14084,6 +14167,12 @@ async def nba_coach_edge(request: Request):
         mode = "alternate_minus"
     elif mode == "all" and re.search(r"(?:best\s*\+\s*alternate|plus|underdog|positive\s+odds)", query_text, re.I):
         mode = "alternate_plus"
+    if want_side:
+        if mode in ("safest", "starter_out"):
+            mode = f"{mode}_{want_side.lower()}"
+        elif mode in ("all", "standard", "alternate", "alternate_minus", "alternate_plus") \
+                and not re.search(r"\b(over|under)\b", query_text, re.I):
+            query_text = f"{query_text} {want_side.lower()}".strip()
     standard = _mkb(await asyncio.to_thread(_nba_coach_board, ds))
     if not standard:
         from fastapi import HTTPException
@@ -14173,7 +14262,7 @@ async def nba_coach_edge(request: Request):
                     [r for r in alternate or [] if (r.get("stat") or r.get("stat_key")) == stat_key],
                     side_q, "all", 10, low_min_names)
     else:
-        rows = _nba_coach_rows(standard_rows, alternate, body.get("query",""), mode, requested_count,
+        rows = _nba_coach_rows(standard_rows, alternate, query_text, mode, requested_count,
                                low_min_names)
     if not rows:
         response = {"date":ds,"results":[],
@@ -17371,6 +17460,46 @@ _TH_FINISH += r"""<script>
   root.addEventListener('click',function(e){if(e.target.closest('.mpk-btn'))load();});
   var dp=document.getElementById('datePicker');if(dp)dp.addEventListener('change',load);
   load();
+})();
+</script>"""
+
+
+_TH_FINISH += r"""<style>
+.ncf-row{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.ncf-grp{display:flex;align-items:center;gap:5px;flex-wrap:wrap;border:1px solid #c29530;border-radius:12px;padding:5px 8px;background:#0b0b0b}
+.ncf-grp>span{color:#ffffff;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin:0 4px}
+#nba-coach .ncf-grp button{background:transparent;color:#ffffff;border:1px solid #c29530;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:.78rem;font-weight:800;cursor:pointer}
+#nba-coach .ncf-grp button.on{background:#c29530!important;color:#111111!important}
+</style>
+<script>
+window.NBA_COACH_SIDE='';window.NBA_COACH_POS='';
+function _nbaCoachFilterPaint(){
+  document.querySelectorAll('#ncfRow button').forEach(function(b){
+    var on=b.getAttribute('data-v')===(b.getAttribute('data-f')==='side'?window.NBA_COACH_SIDE:window.NBA_COACH_POS);
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
+function _nbaCoachFilter(kind,value){
+  if(kind==='side')window.NBA_COACH_SIDE=value;else window.NBA_COACH_POS=value;
+  _nbaCoachFilterPaint();
+}
+(function(){
+  var q=document.getElementById('nbaCoachQuery');if(!q||document.getElementById('ncfRow'))return;
+  var ask=q.closest('.ncx-ask'),row=document.createElement('div');row.id='ncfRow';row.className='ncf-row';
+  function grp(label,kind,items){
+    return '<div class="ncf-grp" role="group" aria-label="'+label+'"><span>'+label+'</span>'+items.map(function(i){
+      return '<button type="button" data-f="'+kind+'" data-v="'+i[0]+'">'+i[1]+'</button>';}).join('')+'</div>';
+  }
+  row.innerHTML=grp('Side','side',[['','All'],['OVER','Over'],['UNDER','Under']])
+    +grp('Players','pos',[['','All'],['PG','PG'],['SG','SG'],['SF','SF'],['PF','PF'],['C','C']]);
+  row.onclick=function(e){
+    var b=e.target.closest('button');if(!b)return;
+    _nbaCoachFilter(b.getAttribute('data-f'),b.getAttribute('data-v'));
+    var box=document.getElementById('nbaCoachResults');if(box){box.innerHTML='';box.style.display='none';}
+    var msg=document.getElementById('nbaCoachMsg');if(msg)msg.textContent='';
+  };
+  ask.parentNode.insertBefore(row,ask);
+  _nbaCoachFilterPaint();
 })();
 </script>"""
 
