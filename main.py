@@ -789,7 +789,59 @@ def _nba_update_track_ledger():
                 _nba_sb_upsert(upserts[i:i+10],"app,date,category,side")
             print(f"[nba_track] locked {len(upserts)//2} dates")
 
+import contextlib, gc, threading
+
+# ─── One heavy job at a time (512 MB host) ───────────────────────────────────
+# A picks run, result grading, ranking rebuilds and ticket saving take turns so
+# their memory peaks never stack. A waiting or running picks run goes first.
+# The waits have a ceiling so nothing can stay stuck behind a hung job.
+_NBA_HEAVY = threading.Lock()
+
+
+@contextlib.contextmanager
+def _nba_heavy_job():
+    give_up = time.time() + 900
+    held = False
+    while time.time() < give_up:
+        if globals().get("_NBA_RUNS_ACTIVE", 0) > 0:
+            time.sleep(2)
+            continue
+        held = _NBA_HEAVY.acquire(timeout=2)
+        if held and globals().get("_NBA_RUNS_ACTIVE", 0) > 0:
+            _NBA_HEAVY.release()
+            held = False
+            time.sleep(2)
+            continue
+        if held:
+            break
+    try:
+        yield
+    finally:
+        if held:
+            _NBA_HEAVY.release()
+        gc.collect()
+
+
+@contextlib.asynccontextmanager
+async def _nba_heavy_async(ceiling: int = 600):
+    give_up = time.time() + ceiling
+    held = _NBA_HEAVY.acquire(blocking=False)
+    while not held and time.time() < give_up:
+        await asyncio.sleep(1)
+        held = _NBA_HEAVY.acquire(blocking=False)
+    try:
+        yield
+    finally:
+        if held:
+            _NBA_HEAVY.release()
+
+
 def _nba_trk_bg(date_str: str, result: dict):
+    with _nba_heavy_job():
+        _nba_trk_bg_now(date_str, result)
+
+
+def _nba_trk_bg_now(date_str: str, result: dict):
     if not _nba_official_board(result):
         return
     try:
@@ -3551,9 +3603,10 @@ def _nba_fn_record_response() -> dict:
 
 def _nba_fn_warm():
     """Startup warm of the defense data so the first run has rankings ready."""
-    time.sleep(30)
+    time.sleep(150)
     try:
-        _nba_fn_season_days(_nba_today().isoformat())
+        with _nba_heavy_job():
+            _nba_fn_season_days(_nba_today().isoformat())
     except Exception as exc:
         print(f"[nba_fn] warm failed: {exc}")
 
@@ -3971,27 +4024,36 @@ def _nba_lk_record_response() -> dict:
 
 def _nba_update_all_ledgers():
     try:
-        _nba_update_track_ledger()
+        with _nba_heavy_job():
+            _nba_update_track_ledger()
     except Exception as exc:
         print(f"[nba_track] ledger update failed: {exc}")
     try:
-        _nba_update_hc_ledger()
+        with _nba_heavy_job():
+            _nba_update_hc_ledger()
     except Exception as exc:
         print(f"[nba_hc_track] ledger update failed: {exc}")
     try:
-        _nba_update_fn_ledger()
+        with _nba_heavy_job():
+            _nba_update_fn_ledger()
     except Exception as exc:
         print(f"[nba_fn_track] ledger update failed: {exc}")
     try:
-        _nba_update_sg_ledger()
+        with _nba_heavy_job():
+            _nba_update_sg_ledger()
     except Exception as exc:
         print(f"[nba_sg_track] ledger update failed: {exc}")
     try:
-        _nba_update_lk_ledger()
+        with _nba_heavy_job():
+            _nba_update_lk_ledger()
     except Exception as exc:
         print(f"[nba_lk_track] ledger update failed: {exc}")
 
-_nba_th.Thread(target=_nba_update_all_ledgers, daemon=True).start()
+def _nba_boot_ledgers():
+    time.sleep(120)   # let a run started right after a restart go first
+    _nba_update_all_ledgers()
+
+_nba_th.Thread(target=_nba_boot_ledgers, daemon=True).start()
 
 _NBA_BET_LOG_PATH = str(_CACHE_DIR / "_nba_bet_log.json")
 _NBA_BET_LOCK = _nba_th.Lock()
@@ -5684,7 +5746,11 @@ async def run_analysis(selected_date: str = None, force: bool = False) -> Dict:
     _NBA_RUNS_ACTIVE += 1
     ok = False
     try:
-        result = await _run_analysis_core(selected_date, force)
+        if not force and _cache_get("nba", selected_date or _nba_today().isoformat()):
+            result = await _run_analysis_core(selected_date, force)
+        else:
+            async with _nba_heavy_async():
+                result = await _run_analysis_core(selected_date, force)
         ok = isinstance(result, dict) and not result.get("error")
         return result
     finally:
@@ -5726,25 +5792,26 @@ async def _nba_auto_games(ds: str) -> None:
         await asyncio.sleep(5 if attempt == 0 else 60)
         if _NBA_RUNS_ACTIVE > 0:
             continue
-        try:
-            gp = await _nba_sim_gp_source(ds)
-        except _NbaGpRunBusy:
-            continue
-        except Exception as exc:
-            print(f"[nba_auto_games] {ds}: Game Predictor attempt {attempt + 1} failed: {exc}")
-            continue
-        games = (gp or {}).get("games") or []
-        if games:
+        async with _nba_heavy_async():
             try:
-                await asyncio.to_thread(_nba_gp_save_snapshot, ds, games)
+                gp = await _nba_sim_gp_source(ds)
+            except _NbaGpRunBusy:
+                continue
             except Exception as exc:
-                print(f"[nba_auto_games] {ds}: Game Predictor save failed: {exc}")
-            try:
-                sim = await asyncio.to_thread(_nba_sim_build, gp)
-                await asyncio.to_thread(_nba_sim_save_snapshot, ds, (sim or {}).get("games") or [])
-            except Exception as exc:
-                print(f"[nba_auto_games] {ds}: Sim failed: {exc}")
-        _NBA_AUTO_GAMES_DONE.add(ds)
+                print(f"[nba_auto_games] {ds}: Game Predictor attempt {attempt + 1} failed: {exc}")
+                continue
+            games = (gp or {}).get("games") or []
+            if games:
+                try:
+                    await asyncio.to_thread(_nba_gp_save_snapshot, ds, games)
+                except Exception as exc:
+                    print(f"[nba_auto_games] {ds}: Game Predictor save failed: {exc}")
+                try:
+                    sim = await asyncio.to_thread(_nba_sim_build, gp)
+                    await asyncio.to_thread(_nba_sim_save_snapshot, ds, (sim or {}).get("games") or [])
+                except Exception as exc:
+                    print(f"[nba_auto_games] {ds}: Sim failed: {exc}")
+            _NBA_AUTO_GAMES_DONE.add(ds)
         print(f"[nba_auto_games] {ds}: Game Predictor + Sim done ({len(games)} games)")
         return
     print(f"[nba_auto_games] {ds}: gave up after 6 attempts")
@@ -5947,7 +6014,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
     # A full slate can exceed 200 player-season requests. Reusing one HTTP/2
     # connection pool avoids a fresh TLS handshake for every request, while the
     # bounded concurrency and hard deadline prevent an endless loading screen.
-    sem = asyncio.Semaphore(36)
+    sem = asyncio.Semaphore(10)
 
     async def fetch_player_logs(pid: str, client: httpx.AsyncClient):
         season_results = await asyncio.gather(
@@ -5973,7 +6040,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
             lambda t, k=fetch_key: _NBA_LOG_FETCH_TASKS.pop(k, None)
             if _NBA_LOG_FETCH_TASKS.get(k) is t else None)
     try:
-        log_results = await asyncio.wait_for(asyncio.shield(fetch_task), timeout=90)
+        log_results = await asyncio.wait_for(asyncio.shield(fetch_task), timeout=180)
     except asyncio.TimeoutError:
         if not historical_replay:
             _NBA_RETRY_ODDS[today_str] = (time.time(), odds_raw)
@@ -5982,7 +6049,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
             'historical_replay': historical_replay, 'total': 0,
             'run_incomplete': True,
             'log': [
-                'Error: ESPN player history did not finish within 90 seconds; it keeps loading in the background. '
+                'Error: ESPN player history did not finish within 180 seconds; it keeps loading in the background. '
                 'Please run this date again; completed player-season responses '
                 'were cached for the retry.'
             ],
@@ -19175,7 +19242,7 @@ def _t3_history_refresh_bg() -> None:
 
     def _go():
         try:
-            with _T3_BUILD_LOCK:
+            with _nba_heavy_job(), _T3_BUILD_LOCK:
                 _t3_history_store("hist", _t3_history_compute("hist", "", "", "", _t3_today()))
         except Exception as exc:
             print(f"[t3] background refresh failed: {exc!r}")
@@ -19233,13 +19300,14 @@ def _t3_history(force: bool = False, month: str = "", dow: str = "", slate: str 
 
 def _t3_prewarm_loop() -> None:
     """Have today's rankings ready before the first Strategy/Bank open."""
-    _t3_time.sleep(15)
+    _t3_time.sleep(180)
     while True:
         try:
             with _T3_LOCK:
                 ent = _T3_CACHE.get("hist")
             if not ent or ent.get("as_of") != _t3_today():
-                _t3_history()
+                with _nba_heavy_job():
+                    _t3_history()
         except Exception as exc:
             print(f"[t3] prewarm failed: {exc!r}")
         _t3_time.sleep(600)
@@ -28273,7 +28341,8 @@ def _t3_run_save():
                     _tm.sleep(5)
                 began = _tm.time()
                 try:
-                    _t3_history(force=True)
+                    with _nba_heavy_job():
+                        _t3_history(force=True)
                 except Exception as exc:
                     print(f"[run-save] ranking refresh failed: {exc}")
                 for name in ("_DW_CACHE", "_SLG_CACHE"):
@@ -28281,7 +28350,8 @@ def _t3_run_save():
                 jobs, failed = _t3_run_jobs(), 0
                 for label, job in jobs:
                     try:
-                        job()
+                        with _nba_heavy_job():
+                            job()
                     except Exception as exc:
                         failed += 1
                         print(f"[run-save] {label} failed: {exc!r}")
@@ -29244,12 +29314,14 @@ def _t3_capture_bg():
                 ("Edge Angle rest_alt", lambda: _ea_build_rest_alt(True)),
             ]
             try:
-                _t3_history(force=True)  # capture from rankings that include this run
+                with _nba_heavy_job():
+                    _t3_history(force=True)  # capture from rankings that include this run
             except Exception as _exc:
                 print(f"[nba-uni-cap] ranking refresh failed: {_exc}")
             for _lbl, _fn in jobs:
                 try:
-                    _fn()
+                    with _nba_heavy_job():
+                        _fn()
                 except Exception as _exc:
                     print(f"[nba-uni-cap] {_lbl} failed: {_exc}")
         finally:
