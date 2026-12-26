@@ -20889,7 +20889,8 @@ COACH_BIGGER = """<style>
 /* same width as Edge Coach below it, same background on the Get Picks box */
 .gp{background:#201c16!important;border:2px solid #d99a2b!important}
 @media(min-width:700px){.brnw,.gp{width:min(1080px,calc(100vw - 32px))!important;max-width:none!important;margin-left:calc(50% - min(540px,50vw - 16px))!important;margin-right:0!important;box-sizing:border-box!important}
-.brnw[id$="-section"]:not(.card){padding-left:0!important;padding-right:0!important}}
+.brnw[id$="-section"]:not(.card){padding-left:0!important;padding-right:0!important}
+.mpa-hd.mpa-hd.brnw{margin-left:calc(50% - min(540px,50vw - 16px))!important}}
 .brn span.n{color:#ffffff!important}
 #coachBig .nba-record-hero,#coachBig .nba-record-tools{background:#2c261d!important;border-color:rgba(245,158,11,.35)!important}
 #coachBig .nba-view-btn,#coachBig .nba-record-control{background:#17140f!important;border-color:rgba(245,158,11,.45)!important}
