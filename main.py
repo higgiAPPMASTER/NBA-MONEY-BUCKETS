@@ -6931,12 +6931,12 @@ function _nbaOvClose(){
   <button class="filter-btn" data-stat="REB" onclick="filterStat('REB')">Rebounds</button>
   <button class="filter-btn" data-stat="AST" onclick="filterStat('AST')">Assists</button>
   <button class="filter-btn" data-stat="FG3M" onclick="filterStat('FG3M')">3-Pointers</button>
-  <button class="filter-btn" data-stat="PRA" onclick="filterStat('PRA')">🃏 Points + Reb + Ast</button>
-  <button class="filter-btn" data-stat="PTS_REB" onclick="filterStat('PTS_REB')">💪 Pts+Reb</button>
-  <button class="filter-btn" data-stat="PTS_AST" onclick="filterStat('PTS_AST')">⚡ Pts+Ast</button>
-  <button class="filter-btn" data-stat="REB_AST" onclick="filterStat('REB_AST')">🔗 Reb+Ast</button>
-  <button class="filter-btn" data-stat="BLK" onclick="filterStat('BLK')">🛡️ Blocks</button>
-  <button class="filter-btn" data-stat="STL" onclick="filterStat('STL')">🧤 Steals</button>
+  <button class="filter-btn" data-stat="PRA" onclick="filterStat('PRA')">Points + Reb + Ast</button>
+  <button class="filter-btn" data-stat="PTS_REB" onclick="filterStat('PTS_REB')">Pts+Reb</button>
+  <button class="filter-btn" data-stat="PTS_AST" onclick="filterStat('PTS_AST')">Pts+Ast</button>
+  <button class="filter-btn" data-stat="REB_AST" onclick="filterStat('REB_AST')">Reb+Ast</button>
+  <button class="filter-btn" data-stat="BLK" onclick="filterStat('BLK')">Blocks</button>
+  <button class="filter-btn" data-stat="STL" onclick="filterStat('STL')">Steals</button>
 </div>
 </div>
 <div id="content"></div>
@@ -28077,6 +28077,7 @@ _MPA_HD_CSS = """<style>
 .mpa-mk{display:flex;flex-wrap:wrap}
 .mpa-bx .mpa-seg button,.mpa-bx .mpa-mk button{border:0!important;border-radius:9px!important;background:transparent;color:#ffffff;font-family:inherit;font-size:.8rem;font-weight:800;padding:8px 16px;cursor:pointer;white-space:nowrap}
 .mpa-bx .mpa-mk button{flex:1 1 auto}
+.mpa-bx.mpa-bx-nba .mpa-mk button{padding:8px 9px}
 .mpa-bx .mpa-seg button.ov{color:#4ade80}
 .mpa-bx .mpa-seg button.un{color:#f87171}
 .mpa-bx .mpa-seg button.on,.mpa-bx .mpa-seg button.active,.mpa-bx .mpa-mk button.on,.mpa-bx .mpa-mk button.active{background:#c29530!important;color:#111111!important}
