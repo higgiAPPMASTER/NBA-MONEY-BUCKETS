@@ -8304,6 +8304,7 @@ function toggleGroup(id,hdr){
   if(ch)ch.style.transform=hidden?'':'rotate(-90deg)';
 }
 function renderGames(games){
+  window.__NBA_PAGE_GAMES__={date:(document.getElementById('datePicker')||{}).value||'',games:games||[]};
   var gb=document.getElementById('gamesBar'),notice=document.getElementById('nbaSeasonNotice');
   if(!games||!games.length){
     if(gb){gb.innerHTML='';gb.style.display='none';}
@@ -13902,6 +13903,10 @@ async def nba_coach_games(request: Request, date: str = ""):
             if isinstance(r, dict) and r.get("team") and r.get("opp"):
                 games.setdefault(_nba_game_key(r["team"], r["opp"]),
                                  {"label": f'{r["team"]} vs {r["opp"]}'})
+    for g in board.get("games") or []:
+        if isinstance(g, dict) and g.get("away") and g.get("home"):
+            games.setdefault(_nba_game_key(g["away"], g["home"]),
+                             {"label": f'{g["away"]} @ {g["home"]}'})
     return {"games": [{"key": k, "label": v["label"]} for k, v in sorted(games.items())]}
 
 
@@ -17456,7 +17461,16 @@ _TH_FINISH += r"""<script>
         window.mpaGm.sync();
       }).catch(function(){});
   }
-  window.mpaGm.mount(q.closest('.ncx-ask'),function(){return games;},{join:root,empty:'Run or load picks to see the games.'});
+  function onPage(){
+    /* The games already showing on the page (same list as Browse). */
+    var pg=window.__NBA_PAGE_GAMES__,dp=document.getElementById('datePicker');
+    if(!pg||pg.date!==((dp&&dp.value)||''))return [];
+    var seen={};
+    return pg.games.filter(function(g){return g&&g.away&&g.home;}).map(function(g){
+      return {k:[String(g.away).toUpperCase(),String(g.home).toUpperCase()].sort().join('|'),l:g.away+' @ '+g.home,g:''};
+    }).filter(function(o){return !seen[o.k]&&(seen[o.k]=true);});
+  }
+  window.mpaGm.mount(q.closest('.ncx-ask'),function(){var here=onPage();return here.length?here:games;},{join:root,empty:'Run or load picks to see the games.'});
   root.addEventListener('click',function(e){if(e.target.closest('.mpk-btn'))load();});
   var dp=document.getElementById('datePicker');if(dp)dp.addEventListener('change',load);
   load();
