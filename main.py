@@ -26049,7 +26049,7 @@ window[P+'Close']=function(){el('Ov').classList.remove('open');document.body.sty
 </script>
 """
 
-MAIN_HTML = MAIN_HTML.replace('onclick="_nbaNavGo(function(){_nbaOvClose();openConsensus();})">&#129309; Consensus Plays</button>', 'onclick="_nbaNavGo(function(){_nbaOvClose();openConsensus();})">&#129309; Consensus Plays</button>\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#c29530" onclick="_nbaNavGo(function(){_nbaOvClose();openTop30Ppg();})">&#127936; Top 30 Scorers vs Team</button>\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#c29530" onclick="_nbaNavGo(function(){_nbaOvClose();openTop30Ppg(\'record\');})">&#127936; Top 30 vs Team Record</button>', 1)
+MAIN_HTML = MAIN_HTML.replace('onclick="_nbaNavGo(function(){_nbaOvClose();openConsensus();})">&#129309; Consensus Plays</button>', 'onclick="_nbaNavGo(function(){_nbaOvClose();openConsensus();})">&#129309; Consensus Plays</button>\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#c29530" onclick="_nbaNavGo(function(){_nbaOvClose();openTop30Ppg();})">&#127936; Top 30 Scorers vs Team</button>', 1)
 MAIN_HTML = MAIN_HTML.replace('"openConsensus": "Plays that show up across several categories.",', '"openConsensus": "Plays that show up across several categories.", "openTop30Ppg": "The league\'s top 30 scorers against tonight\'s opponent.",', 1)
 MAIN_HTML = MAIN_HTML.replace("</body>", _PV_UI + "</body>", 1)
 
