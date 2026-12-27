@@ -9926,13 +9926,13 @@ document.addEventListener('click',function(e){
 function _nhlCoachCard(o){
   var accent=o.accent||'#10b981';
   var stats=(o.stats||[]).filter(Boolean).map(function(x){return '<span>'+x[0]+': <b>'+x[1]+'</b></span>';}).join('');
-  return '<div '+(o.attrs||'')+' style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b;text-align:left">'
+  return '<div '+(o.attrs||'')+' style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b;text-align:left'+(o.photo?';display:flex;gap:12px;align-items:center':'')+'">'+(o.photo?o.photo+'<div style="flex:1;min-width:0">':'')
     +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
     +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">'+(o.rank?'#'+o.rank+' ':'')+(o.name||'')+'</b>'+(o.meta?' <span style="color:#ffffff;font-size:.82rem">('+o.meta+')</span>':'')+(o.tags||'')+'</div>'
     +'<div style="font-weight:800;color:'+(o.playColor||(accent==='#10b981'?'#34d399':accent))+'">'+(o.play||'')+'</div></div>'
     +(stats?'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'+stats+'</div>':'')
     +(o.foot?'<div style="margin-top:4px;font-size:.72rem;color:#ffffff">'+o.foot+'</div>':'')
-    +'</div>';
+    +(o.photo?'</div>':'')+'</div>';
 }
 function _nhlCoachTag(text,bg){return '<span style="background:'+(bg||'#0f766e')+';color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">'+text+'</span>';}
 function _nhlCoachPrice(odds,book){return ' &middot; '+odds+(book?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+book+'</span>':'');}
@@ -25935,13 +25935,14 @@ function btn(p){return window.mpaPlBtn({name:p.name,team:p.team,opp:p.opp,market
 function why(p,date){var i=WHY.length;WHY.push({p:p,date:date});return '<button type="button" class="cp-nm-btn" style="font-size:.7rem;margin-left:6px" onclick="'+P+'Why('+i+')">Why</button>';}
 function facts(p){return CFG.facts(p,n1);}
 function card(p,stake,i,date){
-  var photo=p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy" style="width:52px;height:52px;object-fit:contain;border-radius:50%;float:right" onerror="this.style.display=&#39;none&#39;">':'';
+  var photo=p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy" style="flex:0 0 auto;width:58px;height:58px;object-fit:cover;object-position:center top;border-radius:50%;background:#1e293b;border:2px solid '+(p.side==='UNDER'?'#f87171':'#10b981')+'" onerror="this.style.display=&#39;none&#39;">':'';
   var play=p.side?((CFG.lean===p.side?'LEAN: ':'')+esc(p.side)+' '+esc(p.line)+' '+esc(p.market)+window._nhlCoachPrice(am(p.odds),esc(p.book||''))):(p.line==null?'No line yet':'No pick');
   return window._nhlCoachCard({rank:i+1,name:btn(p),meta:esc(p.team||'')+(p.home?' vs ':' @ ')+esc(p.opp||'')+(p.rank?' &middot; Scoring rank #'+esc(p.rank):''),
     tags:why(p,date)+(p.started?window._nhlCoachTag('STARTED','#92400e'):'')+(p.saved?window._nhlCoachTag('SAVED'):''),
     accent:p.side==='UNDER'?'#f87171':'#10b981',play:play,
     stats:(stake&&priced(p.odds)?[['Bet','$'+stake.toFixed(2)]]:[]).concat(CFG.stats(p,n1,esc)),
-    foot:photo+'<details class="cp-bd"><summary>All numbers</summary><ul>'+facts(p).map(function(x){return '<li>'+esc(x[0])+': <b>'+esc(x[1])+'</b></li>';}).join('')+'</ul></details>'});
+    photo:photo,
+    foot:'<details class="cp-bd"><summary>All numbers</summary><ul>'+facts(p).map(function(x){return '<li>'+esc(x[0])+': <b>'+esc(x[1])+'</b></li>';}).join('')+'</ul></details>'});
 }
 window[P+'Why']=function(i){
   var w=WHY[i];if(!w)return;var p=w.p;
