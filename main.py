@@ -25914,7 +25914,7 @@ var CFG={today:'/api/top30-ppg',record:'/api/top30-ppg/record',results:'/api/top
 filters:[['UNDER','Under picks'],['OVER','Over leans'],['ALL','All']],field:'side',filterLabel:'Show',todayFilter:false,lean:'OVER',
 rule:'UNDER pick: season average and vs-team average are both below the line. OVER lean: both above (tracked apart, not recommended). Home and away are combined.',
 recordNote:'Every saved pick, with results. Days before December 27, 2026 were filled in afterwards from saved lines.',
-stats:function(p,n1,esc){return [['PPG vs '+esc(p.opp),n1(p.vs_avg)],['Season',n1(p.season_avg)],['Home',n1(p.home_avg)],['Away',n1(p.away_avg)]].concat(p.under_of?[['Under line vs team',p.under_n+' of '+p.under_of]]:[]);},
+stats:function(p,n1,esc){return [['PPG vs '+esc(p.opp),n1(p.vs_avg)],['Home PPG vs '+esc(p.opp),n1(p.home_avg)],['Away PPG vs '+esc(p.opp),n1(p.away_avg)]].concat(p.under_of?[['Under line vs team',p.under_n+' of '+p.under_of]]:[],[['Season avg',n1(p.season_avg)]]);},
 facts:function(p,n1){return [['Line',p.line==null?'-':p.line],['Season',n1(p.season_avg)+' ('+(p.season_n||0)+' games)'],['Vs '+p.opp,n1(p.vs_avg)+' ('+(p.vs_n||0)+' games)'],['Home vs '+p.opp,n1(p.home_avg)+' ('+(p.home_n||0)+')'],['Away vs '+p.opp,n1(p.away_avg)+' ('+(p.away_n||0)+')'],['Under this line, last '+(p.under_of||0)+' vs team',p.under_n==null?'-':p.under_n]];}};
 function el(id){return document.getElementById(P+id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
