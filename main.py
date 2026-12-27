@@ -19303,6 +19303,7 @@ def _t3_history_compute(key: str, month: str, dow: str, slate: str, today: str) 
     if not month and not dow and not slate:
         try:
             ent["cp_days"] = _cp_days(boards)
+            ent["cp_rule"] = _cp_rule()
         except Exception as exc:
             print(f"[consensus] record failed: {exc!r}")
             ent["cp_error"] = "The Consensus Record could not be built. Please retry."
@@ -24903,8 +24904,8 @@ MAIN_HTML = MAIN_HTML.replace("<head>", "<head>" + _MPAJ_HEAD, 1)
 # (profitable in the early, middle and late parts of the season); it is being
 # paper-tracked from _CP_START before real stakes.
 _CP_SPORT = "NBA"
-_CP_MIN_BOARDS = 4
-_CP_LO, _CP_HI = -700, -201
+_CP_MIN_BOARDS = 5
+_CP_LO, _CP_HI = -200, -131
 _CP_ONLY_GROUP = None
 _CP_START = "2026-12-08"
 _CP_SNAP_CAT = "__consensus_plays__"
@@ -24967,6 +24968,18 @@ def _cp_plays(day_boards: dict, now_utc=None) -> list:
                     "result": p.get("result") or "PENDING", "actual": p.get("actual")})
     out.sort(key=lambda x: (-x["boards_n"], x["best_rank"], x["odds"]))
     return out
+
+
+def _cp_rule() -> list:
+    return [_CP_MIN_BOARDS, _CP_LO, _CP_HI]
+
+
+def _cp_rule_ok(p) -> bool:
+    """Saved plays captured under an older rule are not shown."""
+    try:
+        return int(p.get("boards_n") or 0) >= _CP_MIN_BOARDS and _CP_LO <= float(p.get("odds")) <= _CP_HI
+    except (AttributeError, TypeError, ValueError):
+        return False
 
 
 def _cp_days(boards: dict) -> list:
@@ -25053,7 +25066,7 @@ def _cp_today(capture: bool = True) -> dict:
     live_ok = any((_cp_boards or {}).values())
     live = _cp_plays(_cp_boards, now_utc)
     saved = _cp_saved_day(today) if capture else {}
-    saved_plays = [p for p in ((saved or {}).get("plays") or []) if isinstance(p, dict)]
+    saved_plays = [p for p in ((saved or {}).get("plays") or []) if _cp_rule_ok(p)]
     out, keep = _cp_merge_day(saved_plays, live, now_utc, live_ok)
     if capture and saved is not None:
         if (keep or (live_ok and saved_plays)) and _cp_sig(keep) != _cp_sig(saved_plays):
@@ -25085,7 +25098,7 @@ def _cp_grade_saved(snaps: list, hist: dict) -> list:
     snap_by_day = {}
     for s in (snaps or []):
         d = s.get("date")
-        pl = [p for p in ((s.get("detail") or {}).get("plays") or []) if isinstance(p, dict)]
+        pl = [p for p in ((s.get("detail") or {}).get("plays") or []) if _cp_rule_ok(p)]
         if d and pl:
             snap_by_day[d] = pl
     all_dates = sorted(set(hist_by_day) | set(snap_by_day), reverse=True)
@@ -25137,6 +25150,13 @@ def _cp_record(force: bool = False) -> dict:
     hist = _t3_history(force=force)
     if "cp_days" not in hist:
         raise RuntimeError(hist.get("cp_error") or "The Consensus Record could not be built.")
+    if hist.get("cp_rule") != _cp_rule():
+        # The saved history was built with the old rule: rebuild its plays once.
+        with _T3_BUILD_LOCK:
+            if hist.get("cp_rule") != _cp_rule():
+                hist["cp_days"] = _cp_days(_t3_history_boards())
+                hist["cp_rule"] = _cp_rule()
+                _t3_history_store("hist", hist)
     try:
         snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{_CP_SNAP_CAT}",
                           "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
@@ -25389,7 +25409,7 @@ function buildTwoLeg(plays){
     for(var k=i+1;k<list.length;k++){
       if(used[k])continue;
       var n2=String(list[k].name||'').toLowerCase().trim();
-      if(n2!==n1){j=k;break;}
+      if(n2!==n1&&!(p1.team&&p1.team===list[k].team)){j=k;break;}
     }
     if(j<0)continue;
     used[i]=1;used[j]=1;
@@ -25443,7 +25463,7 @@ function renderToday(){
     var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.0)/100);
     var built=buildTwoLeg(_plays),tks=built.tickets,openT=tks.filter(function(t){return !t.started;});
     var leftNote=built.leftover.length?('<p class="cp-note" style="margin-top:8px">Unpaired leftover single today: '+built.leftover.map(function(x){return esc(x.name)+' ('+esc(x.side)+' '+esc(x.line)+' '+esc(x.market)+')';}).join(', ')+'</p>'):'';
-    box.innerHTML='<p class="cp-note"><b>2-Leg Parlays Mode</b> ('+esc(d.sport)+'): pairs today&#39;s Consensus Plays ('+esc(ruleTxt(d.rule))+') into distinct-player 2-leg parlays in ranked order at 1% of your bank. Click any player name or Why to inspect.</p>'+
+    box.innerHTML='<p class="cp-note"><b>2-Leg Parlays Mode</b> ('+esc(d.sport)+'): pairs today&#39;s Consensus Plays ('+esc(ruleTxt(d.rule))+') into 2-leg parlays (different players and teams) in ranked order at 1% of your bank. Click any player name or Why to inspect.</p>'+
       window.MPA_BANK.panel({id:'cp',pct:{2:0.01}})+
       '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>2-Leg Parlays</span><b>'+tks.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+openT.length+'</b></div><div class="cp-kpi"><span>Bet per 2-Leg ('+(window.MPA_BANK.whatIf()?'what-if':'1%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*openT.length).toFixed(2)+'</b></div></div>'+
       (tks.length?(tks.map(function(t,i){return parlayCard(t,i,stake,{date:d.date,rule:d.rule,graded:false});}).join('')+leftNote):'<p class="cp-empty">Need at least 2 distinct-player consensus plays today to form a 2-leg parlay.</p>');
@@ -25484,7 +25504,7 @@ function renderRec(){
     });
     var roi=st?pl/st*100:null;
     box.innerHTML=window.MPA_BANK.panel({id:'cp',pct:{2:0.01}})+
-      '<p class="cp-note"><b>2-Leg Parlays Record (December Backfill from 2026-12-01)</b>: pairs each December day&#39;s saved Consensus single picks into distinct-player 2-leg parlays in ranked order and grades every ticket from the settled leg results.</p>'+
+      '<p class="cp-note"><b>2-Leg Parlays Record (December Backfill from 2026-12-01)</b>: pairs each December day&#39;s saved Consensus single picks into 2-leg parlays (different players and teams) in ranked order and grades every ticket from the settled leg results.</p>'+
       warns+
       '<div class="cp-ctl"><label>Show<select id="cpPScope" onchange="cpPScope(this.value)"><option value="dec"'+(pscope==='dec'?' selected':'')+'>December backfill (from 2026-12-01)</option><option value="track"'+(pscope==='track'?' selected':'')+'>Tracking only (from '+esc(d.start)+')</option></select></label><button type="button" class="cp-btn pri" id="cpGetResBtn" onclick="cpGetResults()"'+(GETTING?' disabled':'')+'>'+(GETTING?'Getting results...':'Get Results')+'</button></div>'+
       '<div class="cp-sum"><div class="cp-kpi"><span>2-Legs graded</span><b>'+(w+l)+'</b></div><div class="cp-kpi"><span>Won-Lost-Push</span><b>'+w+'-'+l+'-'+p+'</b></div><div class="cp-kpi"><span>Win %</span><b>'+(w+l?Math.round(w/(w+l)*1000)/10+'%':'-')+'</b></div><div class="cp-kpi"><span>Total bet</span><b>$'+st.toFixed(2)+'</b></div><div class="cp-kpi"><span>Profit</span><b class="'+cls(pl)+'">'+money(pl)+'</b></div><div class="cp-kpi"><span>ROI</span><b class="'+cls(pl)+'">'+(roi==null?'-':(roi>=0?'+':'')+roi.toFixed(1)+'%')+'</b></div><div class="cp-kpi"><span>Pending</span><b>'+pe+'</b></div><div class="cp-kpi"><span>Your bank at 1% (from $'+_b0.toFixed(2)+')</span><b class="'+cls(bank-_b0)+'">$'+bank.toFixed(2)+'</b></div><div class="cp-kpi"><span>Bank low / high</span><b>$'+low.toFixed(0)+' / $'+hi.toFixed(0)+'</b></div></div>'+
