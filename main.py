@@ -12744,7 +12744,7 @@ def _nba_espn_season_year(ds):
     return y + 1 if m >= 8 else y
 
 
-def _nba_top_scorers_fetch(season):
+def _nba_top_scorers_fetch(season, min_gp=_NBA_STAR_MIN_GP, count=_NBA_STAR_COUNT):
     url = ("https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/"
            "statistics/byathlete")
     r = httpx.get(url, params={"limit": 1000, "season": season, "seasontype": 2,
@@ -12768,15 +12768,15 @@ def _nba_top_scorers_fetch(season):
             mpg = float(vals.get("avgMinutes") or 0)
         except (TypeError, ValueError):
             continue
-        if gp < _NBA_STAR_MIN_GP or not at.get("displayName"):
+        if gp < min_gp or not at.get("displayName"):
             continue
         out.append({"id": str(at.get("id") or ""), "name": at.get("displayName"),
                     "team": at.get("teamShortName") or "", "ppg": round(ppg, 1),
                     "mpg": round(mpg, 1), "gp": gp})
     out.sort(key=lambda x: -x["ppg"])
-    for i, x in enumerate(out[:_NBA_STAR_COUNT], 1):
+    for i, x in enumerate(out[:count], 1):
         x["rank"] = i
-    return out[:_NBA_STAR_COUNT]
+    return out[:count]
 
 
 def _nba_top_scorers(ds, standard=None):
@@ -25554,6 +25554,362 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(el('cpWh
 
 MAIN_HTML = MAIN_HTML.replace('onclick="_nbaNavGo(function(){_nbaOvClose();openBankProtocol();})">&#127974; Building Bank Protocol</button>', 'onclick="_nbaNavGo(function(){_nbaOvClose();openBankProtocol();})">&#127974; Building Bank Protocol</button>' + '\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#a78bfa" onclick="_nbaNavGo(function(){_nbaOvClose();openConsensus();})">&#129309; Consensus Plays</button>', 1)
 MAIN_HTML = MAIN_HTML.replace("</body>", _CP_UI + "</body>", 1)
+
+
+# ─── Top 30 Scorers vs Team (own record) ────────────────────────────────────
+# Every Top 30 scorer (points per game this season, 3+ games) playing today:
+# his Points line, season average, average vs today's opponent (home, away and
+# combined, seasons since 2020-21) and how often he stayed under this line in
+# the last 10 meetings. UNDER pick when the season AND vs-team averages are both
+# below the line; OVER lean when both are above; otherwise no pick. Lines and
+# prices are the saved pregame sportsbook lines (no extra odds calls).
+_PV_APP = "nba_top30_ppg"
+_PV_CAT = "__snapshot__"
+_PV_MIN_GP = 3
+_PV_FIRST_SEASON = 2021
+_PV_MAX_JUICE = -700
+_PV_MEM: dict = {}
+_PV_LOCK = _t3_th.Lock()
+
+
+def _pv_day(iso) -> str:
+    try:
+        from zoneinfo import ZoneInfo as _ZI
+        t = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        return t.astimezone(_ZI("America/New_York")).date().isoformat()
+    except Exception:
+        return str(iso)[:10]
+
+
+def _pv_price(v):
+    try:
+        o = float(v)
+    except (TypeError, ValueError):
+        return None
+    return int(o) if abs(o) >= 100 and o >= _PV_MAX_JUICE else None
+
+
+def _pv_line(books: dict):
+    """(line, over price, over book, under price, under book) from saved quotes."""
+    books = {b: v for b, v in (books or {}).items() if isinstance(v, list) and len(v) >= 3}
+    if not books:
+        return None
+    lines = [v[0] for v in books.values()]
+    line = books["bet99"][0] if "bet99" in books else max(lines, key=lines.count)
+    best = []
+    for i in (1, 2):
+        found = [(_pv_price(v[i]), b) for b, v in books.items() if v[0] == line]
+        found = [x for x in found if x[0] is not None]
+        best.append(max(found, key=lambda x: _t3_dec(x[0])) if found else (None, ""))
+    return float(line), best[0][0], best[0][1], best[1][0], best[1][1]
+
+
+def _pv_avg(vals):
+    return round(sum(vals) / len(vals), 2) if vals else None
+
+
+def _pv_card(info: dict, logs: list, day: str, books: dict) -> dict:
+    """One player's card for one date, using only games before that date."""
+    opp = info["opp"]
+    past = sorted((g for g in logs if _pv_day(g.get("date")) < day), key=lambda g: g.get("date"))
+    season = _nba_espn_season_year(day)
+    cur = [g["PTS"] for g in past if g["_season"] == season]
+    vs = [g for g in past if g.get("opp") == opp]
+    home = [g["PTS"] for g in vs if g.get("location") == "Home"]
+    away = [g["PTS"] for g in vs if g.get("location") == "Away"]
+    card = dict(info, season_avg=_pv_avg(cur), season_n=len(cur),
+                vs_avg=_pv_avg([g["PTS"] for g in vs]), vs_n=len(vs),
+                home_avg=_pv_avg(home), home_n=len(home),
+                away_avg=_pv_avg(away), away_n=len(away),
+                line=None, side="", odds=None, book="", under_n=None, under_of=None,
+                over_odds=None, under_odds=None, market="Points")
+    quote = _pv_line(books)
+    if not quote:
+        return card
+    line, over, over_book, under, under_book = quote
+    last = vs[-10:]
+    card.update(line=line, over_odds=over, under_odds=under,
+                under_n=sum(g["PTS"] < line for g in last), under_of=len(last))
+    a, b = card["season_avg"], card["vs_avg"]
+    if a is None or b is None:
+        return card
+    if a < line and b < line and under is not None:
+        card.update(side="UNDER", odds=under, book=under_book)
+    elif a > line and b > line and over is not None:
+        card.update(side="OVER", odds=over, book=over_book)
+    return card
+
+
+async def _pv_logs(pid: str, season: int, sem, client) -> list:
+    years = list(range(season, _PV_FIRST_SEASON - 1, -1))
+    got = await asyncio.gather(*[get_player_gamelogs_espn(pid, y, sem, client) for y in years])
+    return [dict(g, _season=y) for y, games in zip(years, got) for g in games or []]
+
+
+def _pv_saved(day: str):
+    """Saved pregame picks for a date; [] if none, None if the read failed."""
+    try:
+        rows = _t3_read({"app": f"eq.{_PV_APP}", "category": f"eq.{_PV_CAT}",
+                         "side": "eq.ALL", "date": f"eq.{day}", "select": "detail"})
+        return list(((rows[0].get("detail") or {}).get("plays") or [])) if rows else []
+    except Exception as exc:
+        print(f"[top30ppg] read saved {day} failed: {exc!r}")
+        return None
+
+
+def _pv_save(day: str, plays: list) -> bool:
+    return _t3_upsert([{"app": _PV_APP, "date": day, "category": _PV_CAT, "side": "ALL",
+                        "wins": 0, "losses": 0, "locked": False,
+                        "detail": {"plays": plays,
+                                   "updated_at": datetime.utcnow().isoformat() + "Z"}}])
+
+
+async def _pv_build(day: str) -> dict:
+    games = [g for g in (await get_today_games(day) or []) if isinstance(g, dict)]
+    official = [g for g in games if g.get("season_type") in (2, 3)]
+    matchup = {}
+    for g in official:
+        h, a = _norm_abbr(g.get("home")), _norm_abbr(g.get("away"))
+        matchup[h] = (a, True, g.get("tipoff") or "")
+        matchup[a] = (h, False, g.get("tipoff") or "")
+    season = _nba_espn_season_year(day)
+    leaders = await asyncio.to_thread(_nba_top_scorers_fetch, season, _PV_MIN_GP, 30)
+    if not leaders:
+        raise RuntimeError("The scoring leaders could not be read. Please retry.")
+    quotes_doc = (_cache_get("nba_book_quotes", day, ignore_ttl=True)
+                  or await asyncio.to_thread(_nba_read_book_quotes, day) or {})
+    quotes = quotes_doc.get("quotes") or {}
+    try:
+        injuries = await _nba_injury_out(day, games) if games else None
+    except Exception as exc:
+        print(f"[top30ppg] injury report unavailable: {exc}")
+        injuries = None
+    todo, injured = [], []
+    for p in leaders:
+        team = _norm_abbr(p.get("team"))
+        if team not in matchup:
+            continue
+        opp, home, tip = matchup[team]
+        if _nba_inj_hit(injuries, p["id"], p["name"], team) and not _nba_inj_started(tip):
+            injured.append(p["name"])
+            continue
+        todo.append({"pid": p["id"], "name": p["name"], "team": team, "opp": opp,
+                     "home": home, "start": tip, "rank": p["rank"]})
+    cards, failed = [], []
+    if todo:
+        sem = asyncio.Semaphore(8)
+        async with httpx.AsyncClient(timeout=10) as client:
+            logs = await asyncio.gather(*[_pv_logs(p["pid"], season, sem, client) for p in todo],
+                                        return_exceptions=True)
+        for p, lg in zip(todo, logs):
+            if isinstance(lg, BaseException) or not lg:
+                failed.append(p["name"])
+                continue
+            cards.append(_pv_card(p, lg, day, quotes.get(f"{_nn(p['name'])}|PTS") or {}))
+    return {"cards": cards, "injured": injured, "failed": failed, "games": len(official)}
+
+
+def _pv_today(force: bool = False) -> dict:
+    day = _t3_today()
+    with _PV_LOCK:
+        hit = _PV_MEM.get(day)
+        if hit and not force and time.time() - hit[0] < 300:
+            return hit[1]
+        built = asyncio.run(_pv_build(day))
+        saved = _pv_saved(day)
+        kept = {str(p.get("pid")): p for p in saved or []}
+        cards = []
+        for c in built["cards"]:
+            old = kept.get(str(c["pid"]))
+            started = _nba_inj_started(c.get("start"))
+            if started:
+                # Only a pick saved before tip-off counts.
+                c = dict(old or dict(c, side="", odds=None, book=""), started=True, saved=bool(old))
+            elif old and c["line"] is None:
+                c = dict(old, saved=True)
+            else:
+                if c["side"]:
+                    kept[str(c["pid"])] = dict(c)
+                else:
+                    kept.pop(str(c["pid"]), None)
+                c = dict(c, saved=bool(c["side"]))
+            cards.append(c)
+        for name in built["injured"]:
+            for k, p in list(kept.items()):
+                if p.get("name") == name and not _nba_inj_started(p.get("start")):
+                    kept.pop(k)
+        plays = sorted(kept.values(), key=lambda p: p.get("rank") or 99)
+        if saved is not None and plays != saved and not _pv_save(day, plays):
+            print(f"[top30ppg] picks NOT saved for {day}")
+            cards = [dict(c, saved=False) for c in cards]
+        cards.sort(key=lambda c: (c.get("side") != "UNDER", not c.get("side"), c.get("rank") or 99))
+        doc = {"date": day, "cards": cards, "injured": built["injured"],
+               "failed": built["failed"], "games": built["games"]}
+        _PV_MEM.clear()
+        _PV_MEM[day] = (time.time(), doc)
+        return doc
+
+
+def _pv_record() -> dict:
+    rows = _t3_read({"app": f"eq.{_PV_APP}", "category": f"eq.{_PV_CAT}", "side": "eq.ALL",
+                     "select": "date,detail", "order": "date.desc"}, page=50)
+    today, box, days = _t3_today(), {}, []
+    for r in rows:
+        d = r.get("date")
+        plays = list((r.get("detail") or {}).get("plays") or [])
+        changed = False
+        for p in plays:
+            if p.get("result") or not d or d >= today:
+                continue
+            got = _t3_box_fallback_leg(d, {"name": p.get("name"), "market": "points",
+                                           "line": p.get("line"), "side": p.get("side")}, box)
+            if got:
+                p["result"], p["actual"], changed = got[0], got[1], True
+        if changed:
+            _pv_save(d, plays)
+        if plays:
+            days.append({"date": d, "plays": plays})
+    return {"days": days}
+
+
+_cp_pv_capture_orig = _t3_capture_bg
+
+
+def _t3_capture_bg():
+    _cp_pv_capture_orig()
+
+    def _go():
+        try:
+            _t3_time.sleep(90)  # let the run finish saving its sportsbook lines
+            _pv_today(force=True)
+        except Exception as exc:
+            print(f"[top30ppg] capture after run failed: {exc!r}")
+    _t3_th.Thread(target=_go, daemon=True).start()
+
+
+@app.get("/api/top30-ppg")
+async def top30_ppg_today(force: bool = False):
+    from fastapi.responses import JSONResponse as _JR
+    try:
+        return _JR(await asyncio.to_thread(_pv_today, force), headers={"Cache-Control": "no-store"})
+    except Exception as exc:
+        print(f"[top30ppg] today failed: {exc!r}")
+        return _JR({"detail": "Top 30 vs Team is unavailable right now. Please retry."}, status_code=503)
+
+
+@app.get("/api/top30-ppg/record")
+async def top30_ppg_record():
+    from fastapi.responses import JSONResponse as _JR
+    try:
+        return _JR(await asyncio.to_thread(_pv_record), headers={"Cache-Control": "no-store"})
+    except Exception as exc:
+        print(f"[top30ppg] record failed: {exc!r}")
+        return _JR({"detail": "The record is unavailable right now. Please retry."}, status_code=503)
+
+
+_PV_UI = r"""
+<style>
+#pvOv{position:fixed;inset:0;z-index:10055;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
+#pvOv.open{display:block}
+#pvPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;padding:0 16px 18px}
+.pv-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 0;position:sticky;top:0;background:#0b1220;z-index:2}
+.pv-btn{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.pv-btn.on{background:#c29530;color:#111111;border-color:#c29530}
+.pv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.pv-card{background:#0f172a;border:1px solid #1f2a44;border-left:3px solid #c29530;border-radius:10px;padding:12px}
+.pv-top{display:flex;gap:10px;align-items:center}
+.pv-top img{width:52px;height:52px;object-fit:contain;border-radius:50%}
+.pv-note{font-size:.78rem;color:#ffffff;margin:5px 0;line-height:1.45}
+.pv-big{font-size:1.3rem;font-weight:900;color:#4ade80;margin:6px 0}
+.pv-split{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0}
+.pv-split div{border:1px solid #273449;border-radius:8px;padding:5px;text-align:center;font-size:.7rem}
+.pv-split b{display:block;font-size:1rem}
+.pv-split div.on{border-color:#c29530;border-width:2px}
+.pv-pick{font-weight:900;border-radius:8px;padding:7px 9px;margin-top:8px;border:1px solid #334155}
+.pv-U{background:#7f1d1d}.pv-O{background:#064e3b}
+.pv-t{width:100%;border-collapse:collapse;font-size:.8rem;margin:0 0 6px}
+.pv-t th,.pv-t td{padding:6px;border-bottom:1px solid #1f2a44;text-align:left}
+.pv-kpis{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.pv-kpis div{background:#0f172a;border:1px solid #1f2a44;border-radius:10px;padding:8px 12px;font-size:.7rem}
+.pv-kpis b{display:block;font-size:1rem}
+.pv-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;padding:0 10px}
+.pv-day summary{cursor:pointer;padding:9px 0;font-weight:700}
+</style>
+<div id="pvOv" role="dialog" aria-modal="true" onclick="if(event.target===this)closeTop30Ppg()">
+  <div id="pvPanel">
+    <div class="pv-bar"><b style="font-size:1.1rem">&#127936; Top 30 Scorers vs Team</b><span><button type="button" class="pv-btn" id="pvT" onclick="pvTab('today')">Today</button> <button type="button" class="pv-btn" id="pvR" onclick="pvTab('record')">Record</button> <button type="button" class="pv-btn" onclick="pvLoad(true)">Refresh</button> <button type="button" class="pv-btn" onclick="closeTop30Ppg()">&#10005; Close</button></span></div>
+    <div id="pvBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+var TAB='today',TODAY=null,REC=null,STAKE=10;
+function el(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function am(o){return o==null?'-':(Number(o)>0?'+'+o:String(o));}
+function n1(v){return v==null?'-':Number(v).toFixed(1);}
+function win(o){o=Number(o);return o>0?o/100:100/-o;}
+function money(x){return (x<-0.004?'-':(x>0.004?'+':''))+'$'+Math.abs(x).toFixed(2);}
+function name(p){return window.mpaPlBtn({name:p.name,team:p.team,opp:p.opp,market:'Points',side:p.side,line:p.line,odds:p.odds,book:p.book,result:p.result,actual:p.actual});}
+function card(p){
+  var pick;
+  if(p.side==='UNDER')pick='<div class="pv-pick pv-U">PICK: UNDER '+esc(p.line)+' &middot; '+am(p.odds)+' '+esc(p.book)+'</div>';
+  else if(p.side==='OVER')pick='<div class="pv-pick pv-O">LEAN: OVER '+esc(p.line)+' &middot; '+am(p.odds)+' '+esc(p.book)+'</div>';
+  else pick='<div class="pv-pick">'+(p.started&&!p.saved?'Game started, no pick':(p.line==null?'No line yet':'No pick'))+'</div>';
+  return '<article class="pv-card"><div class="pv-top"><img alt="" loading="lazy" src="https://a.espncdn.com/i/headshots/nba/players/full/'+encodeURIComponent(p.pid)+'.png" onerror="this.style.visibility=&#39;hidden&#39;">'
+    +'<div>'+name(p)+'<div class="pv-note">'+esc(p.team)+(p.home?' vs ':' @ ')+esc(p.opp)+' &middot; Scoring rank #'+esc(p.rank)+(p.started?' &middot; Started':'')+'</div></div></div>'
+    +'<div class="pv-big">'+n1(p.vs_avg)+' PPG vs '+esc(p.opp)+'</div>'
+    +'<div class="pv-note">'+(p.line==null?'Points line not posted yet':'Line <b>'+esc(p.line)+'</b> points (Over '+am(p.over_odds)+' / Under '+am(p.under_odds)+')')+'<br>This season <b>'+n1(p.season_avg)+'</b> PPG in '+esc(p.season_n)+' games</div>'
+    +'<div class="pv-split"><div class="'+(p.home?'on':'')+'">Home<b>'+n1(p.home_avg)+'</b>'+esc(p.home_n)+' games</div><div class="'+(p.home?'':'on')+'">Away<b>'+n1(p.away_avg)+'</b>'+esc(p.away_n)+' games</div><div>Total<b>'+n1(p.vs_avg)+'</b>'+esc(p.vs_n)+' games</div></div>'
+    +(p.under_of?'<div class="pv-note">Under this line in <b>'+esc(p.under_n)+' of the last '+esc(p.under_of)+'</b> games vs '+esc(p.opp)+'</div>':'')
+    +pick+'</article>';
+}
+function today(){
+  var d=TODAY;
+  var how=document.body.classList.contains('is-admin')?'<p class="pv-note">UNDER pick: season average and vs-team average are both below the line. OVER lean: both above (tracked, not the recommended bet). Home and away are combined for the pick. Vs-team covers seasons since 2020-21.</p>':'';
+  var inj=d.injured&&d.injured.length?'<p class="pv-note">Left off (injury report): '+esc(d.injured.join(', '))+'</p>':'';
+  var bad=d.failed&&d.failed.length?'<p class="pv-note">Game history unavailable right now: '+esc(d.failed.join(', '))+'</p>':'';
+  el('pvBody').innerHTML='<p class="pv-note">'+esc(d.date)+' &middot; '+d.cards.filter(function(c){return c.side==='UNDER';}).length+' Under picks &middot; '+d.cards.filter(function(c){return c.side==='OVER';}).length+' Over leans</p>'+how+inj+bad
+    +(d.cards.length?'<div class="pv-grid">'+d.cards.map(card).join('')+'</div>':'<p class="pv-note">No Top 30 scorer has a game to show today.</p>');
+}
+function tally(list){
+  var t={w:0,l:0,p:0,open:0,pl:0};
+  list.forEach(function(x){if(x.result==='WIN'){t.w++;t.pl+=STAKE*win(x.odds);}else if(x.result==='LOSS'){t.l++;t.pl-=STAKE;}else if(x.result==='PUSH')t.p++;else t.open++;});
+  return t;
+}
+function kpis(title,list){
+  var t=tally(list),n=t.w+t.l;
+  return '<b>'+title+'</b><div class="pv-kpis"><div>Won-Lost-Push<b>'+t.w+'-'+t.l+'-'+t.p+'</b></div><div>Win %<b>'+(n?(100*t.w/n).toFixed(1)+'%':'-')+'</b></div><div>Profit<b>'+money(t.pl)+'</b></div><div>ROI<b>'+(n?(100*t.pl/(n*STAKE)).toFixed(1)+'%':'-')+'</b></div><div>Pending<b>'+t.open+'</b></div></div>';
+}
+function record(){
+  var all=[];REC.days.forEach(function(d){all=all.concat(d.plays);});
+  var by=function(s){return all.filter(function(x){return x.side===s;});};
+  el('pvBody').innerHTML='<p class="pv-note">Bet per play $ <input type="number" min="1" value="'+STAKE+'" onchange="pvStake(this.value)" style="width:90px;background:#020617;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:5px"></p>'
+    +kpis('Under picks',by('UNDER'))+kpis('Over leans',by('OVER'))
+    +(REC.days.length?REC.days.map(function(d){var t=tally(d.plays);
+      return '<details class="pv-day"><summary>'+esc(d.date)+' &middot; '+d.plays.length+' plays &middot; '+t.w+'-'+t.l+' &middot; '+money(t.pl)+'</summary><table class="pv-t"><tr><th>Player</th><th>Play</th><th>Odds</th><th>Result</th></tr>'
+        +d.plays.map(function(p){return '<tr><td>'+name(p)+'<div style="font-size:.7rem">'+esc(p.team)+(p.home?' vs ':' @ ')+esc(p.opp)+'</div></td><td>'+esc(p.side)+' '+esc(p.line)+' Points</td><td>'+am(p.odds)+'</td><td>'+esc(p.result||'PENDING')+(p.actual!=null?' ('+esc(p.actual)+')':'')+'</td></tr>';}).join('')+'</table></details>';
+    }).join(''):'<p class="pv-note">No picks saved yet.</p>');
+}
+window.pvStake=function(v){v=Number(v);if(v>0){STAKE=v;record();}};
+window.pvLoad=function(force){
+  var tab=TAB;
+  el('pvBody').innerHTML='<p class="pv-note">Loading. The first load can take a minute.</p>';
+  fetch(tab==='today'?'/api/top30-ppg'+(force?'?force=true':''):'/api/top30-ppg/record',{credentials:'include',cache:'no-store'}).then(function(r){return mpaJ(r);}).then(function(d){
+    if(tab==='today')TODAY=d;else REC=d;
+    if(tab===TAB){if(tab==='today')today();else record();}
+  }).catch(function(e){if(tab===TAB)el('pvBody').innerHTML='<p class="pv-note">'+esc(e.message)+' <button type="button" class="pv-btn" onclick="pvLoad(true)">Retry</button></p>';});
+};
+window.pvTab=function(t){TAB=t;el('pvT').classList.toggle('on',t==='today');el('pvR').classList.toggle('on',t==='record');pvLoad(false);};
+window.openTop30Ppg=function(t){el('pvOv').classList.add('open');el('pvOv').scrollTop=0;document.body.style.overflow='hidden';pvTab(t||'today');};
+window.closeTop30Ppg=function(){el('pvOv').classList.remove('open');document.body.style.overflow='';};
+})();
+</script>
+"""
+
+MAIN_HTML = MAIN_HTML.replace('onclick="_nbaNavGo(function(){_nbaOvClose();openConsensus();})">&#129309; Consensus Plays</button>', 'onclick="_nbaNavGo(function(){_nbaOvClose();openConsensus();})">&#129309; Consensus Plays</button>\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#c29530" onclick="_nbaNavGo(function(){_nbaOvClose();openTop30Ppg();})">&#127936; Top 30 Scorers vs Team</button>\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#c29530" onclick="_nbaNavGo(function(){_nbaOvClose();openTop30Ppg(\'record\');})">&#127936; Top 30 vs Team Record</button>', 1)
+MAIN_HTML = MAIN_HTML.replace('"openConsensus": "Plays that show up across several categories.",', '"openConsensus": "Plays that show up across several categories.", "openTop30Ppg": "The league\'s top 30 scorers against tonight\'s opponent.",', 1)
+MAIN_HTML = MAIN_HTML.replace("</body>", _PV_UI + "</body>", 1)
 
 
 # ─── Day of Week Win % Bank (own record) ─────────────────────────────────────
