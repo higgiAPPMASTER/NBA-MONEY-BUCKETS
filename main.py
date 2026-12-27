@@ -10647,26 +10647,29 @@ async function nbaCoachSearch(forceMode,presetQuery){
      box.style.display='block';
    }finally{if(timer)clearTimeout(timer);}
 }
-var _nbaLiveRowsAll=[],_nbaLiveSide='ALL',_nbaLiveMeta={};
-function renderNbaLivePlays(side){
+var _nbaLiveRowsAll=[],_nbaLiveSide='ALL',_nbaLiveGame='ALL',_nbaLiveMeta={};
+function renderNbaLivePlays(side,game){
   _nbaLiveSide=side||'ALL';
+  if(game)_nbaLiveGame=game;
   var box=document.getElementById('nbaCoachResults'),msg=document.getElementById('nbaCoachMsg');
   if(msg)msg.textContent='';
   if(!box)return;
   box.style.display='block';
-  var list=_nbaLiveSide==='ALL'?_nbaLiveRowsAll.slice(0,10):_nbaLiveRowsAll.filter(function(p){return p.side===_nbaLiveSide;}).slice(0,10);
-  var tabs=[['ALL','All Top 10'],['OVER','Overs'],['UNDER','Unders']];
-  var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 10px">'+tabs.map(function(it){
-    var on=_nbaLiveSide===it[0];
-    return '<button type="button" onclick="renderNbaLivePlays(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#ffffff')+'">'+it[1]+'</button>';
+  var games=_nbaLiveMeta.games||[];
+  if(!games.some(function(g){return g.key===_nbaLiveGame;}))_nbaLiveGame='ALL';
+  function inView(p){return _nbaLiveGame==='ALL'||[p.team,p.opponent].slice().sort().join('|')===_nbaLiveGame;}
+  function chip(on,attrs,label){return '<button type="button" '+attrs+' aria-pressed="'+(on?'true':'false')+'" style="padding:5px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#ffffff')+'">'+label+'</button>';}
+  var gameBar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0">'
+    +chip(_nbaLiveGame==='ALL','data-g="ALL" onclick="renderNbaLivePlays(_nbaLiveSide,this.getAttribute(&#39;data-g&#39;))"','All Games')
+    +games.map(function(g){return chip(_nbaLiveGame===g.key,'data-g="'+_nbaEsc(g.key)+'" onclick="renderNbaLivePlays(_nbaLiveSide,this.getAttribute(&#39;data-g&#39;))"',_nbaEsc(g.score)+' &middot; '+_nbaEsc(g.clock));}).join('')
+    +'</div>';
+  var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 10px">'+[['ALL','Overs + Unders'],['OVER','Overs'],['UNDER','Unders']].map(function(it){
+    return chip(_nbaLiveSide===it[0],'onclick="renderNbaLivePlays(&#39;'+it[0]+'&#39;)"',it[1]);
   }).join('')+'<button type="button" onclick="askNbaLivePlays()" style="margin-left:auto;padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid #10b981;background:#064e3b;color:#6ee7b7">&#8635; Refresh Live Now</button></div>';
   var gCount=Number(_nbaLiveMeta.liveGames||0);
   var html='<div class="nba-coach-question">&#9889; Best Live NBA Plays Now ('+gCount+' live game'+(gCount===1?'':'s')+')</div>'
-    +'<div style="margin-top:8px;color:#ffffff;font-size:.78rem;line-height:1.5">Combines live NBA box scores (current stat, quarter/clock, live minutes), your app&#39;s pregame True Prob, and fresh live in-game odds. <b>100% isolated</b> — never modifies pregame picks or records.</div>'+bar;
-  if(!list.length){
-    html+='<div style="margin-top:10px;color:#ffffff;font-size:.82rem">'+_nbaEsc(document.body.classList.contains('is-admin')&&_nbaLiveMeta.message||'No live NBA plays right now (check during a live game or halftime).')+'</div>';
-  }else{
-    html+=list.map(function(p,i){
+    +'<div style="margin-top:8px;color:#ffffff;font-size:.78rem;line-height:1.5">Combines live NBA box scores (current stat, quarter/clock, live minutes), your app&#39;s pregame True Prob, and fresh live in-game odds. <b>100% isolated</b> — never modifies pregame picks or records.</div>'+gameBar+bar;
+  function card(p,i){
       var isUnder=p.side==='UNDER',accent=isUnder?'#f87171':'#10b981',playClr=isUnder?'#f87171':'#34d399';
       var oddsStr=p.odds!=null?(Number(p.odds)>0?'+'+p.odds:String(p.odds)):'--';
       var tagBg=p.spotTag==='Buy the Dip'?'#7c2d12':(p.spotTag==='Almost There'?'#064e3b':(p.spotTag==='Pace Fade'?'#1e3a8a':'#312e81'));
@@ -10683,6 +10686,30 @@ function renderNbaLivePlays(side){
         +'<span>Live Implied: <b>'+_nbaEsc(String(p.implied))+'%</b></span>'
         +'<span>Live Edge: <b style="color:#4ade80">+'+_nbaEsc(String(p.liveEdge))+'%</b></span>'
         +'</div></div>';
+  }
+  if(!_nbaLiveRowsAll.length){
+    html+='<div style="margin-top:10px;color:#ffffff;font-size:.82rem">'+_nbaEsc(document.body.classList.contains('is-admin')&&_nbaLiveMeta.message||'No live NBA plays right now (check during a live game or halftime).')+'</div>';
+  }else{
+    ['OVER','UNDER'].forEach(function(sd){
+      if(_nbaLiveSide!=='ALL'&&_nbaLiveSide!==sd)return;
+      var word=sd==='OVER'?'Overs':'Unders';
+      var rows=_nbaLiveRowsAll.filter(function(p){return p.side===sd&&inView(p);}).slice(0,10);
+      html+='<div class="nba-coach-question" style="margin-top:14px">Top 10 '+word+' &middot; '+(_nbaLiveGame==='ALL'?'all live games':'this game')+' ('+rows.length+')</div>';
+      html+=rows.length?rows.map(card).join(''):'<div style="margin-top:10px;color:#ffffff;font-size:.82rem">No '+word+' qualify right now.</div>';
+    });
+  }
+  var held=(_nbaLiveMeta.tracked||[]).filter(function(p){return (_nbaLiveSide==='ALL'||p.side===_nbaLiveSide)&&inView(p);});
+  if(held.length){
+    html+='<div class="nba-coach-question" style="margin-top:14px">Picked earlier &middot; latest numbers</div>';
+    html+=held.map(function(p){
+      var over=p.side==='OVER',cur=Number(p.current),line=Number(p.line),passed=cur>line;
+      var state=passed?(over?'Over has hit':'Under is lost'):(over?'Needs '+(Math.floor(line)+1-cur)+' more':'Still under');
+      var good=passed?over:!over;
+      var oddsStr=p.odds!=null?(Number(p.odds)>0?'+'+p.odds:String(p.odds)):'--';
+      return '<div style="border-left:3px solid '+(over?'#10b981':'#f87171')+';padding:9px 14px;margin:6px 0;background:#0f172a;border-radius:8px">'
+        +'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b style="color:#f8fafc">'+_nbaEsc(p.player)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_nbaEsc(p.team)+' vs '+_nbaEsc(p.opponent)+' &middot; '+_nbaEsc(p.clock||'')+')</span></div>'
+        +'<div style="font-weight:800;color:'+(over?'#34d399':'#f87171')+'">'+_nbaEsc(p.side)+' '+_nbaEsc(String(p.line))+' '+_nbaEsc(p.market)+' &middot; '+_nbaEsc(oddsStr)+'</div></div>'
+        +'<div style="margin-top:4px;font-size:.82rem;color:#ffffff">Now: <b style="color:#38bdf8">'+_nbaEsc(String(p.current))+' / '+_nbaEsc(String(p.line))+'</b> &middot; <b style="color:'+(good?'#4ade80':(passed?'#f87171':'#ffffff'))+'">'+state+'</b></div></div>';
     }).join('');
   }
   box.innerHTML=html;
@@ -10765,8 +10792,8 @@ async function askNbaLivePlays(){
     var txt=await res.text(),data={};try{data=JSON.parse(txt);}catch(_pe){throw new Error(txt.slice(0,180)||('HTTP '+res.status));}
     if(!res.ok||data.error)throw new Error((data&&(data.detail||data.error))||('HTTP '+res.status));
     _nbaLiveRowsAll=Array.isArray(data.plays)?data.plays:[];
-    _nbaLiveMeta={liveGames:data.liveGames||0,message:data.message||''};
-    renderNbaLivePlays('ALL');
+    _nbaLiveMeta={liveGames:data.liveGames||0,message:data.message||'',tracked:Array.isArray(data.tracked)?data.tracked:[],games:Array.isArray(data.games)?data.games:[]};
+    renderNbaLivePlays(_nbaLiveSide);
   }catch(e){
     if(box){box.innerHTML='<div style="padding:12px;color:#f87171">'+_nbaEsc((e&&e.message)||String(e))+'</div>';box.style.display='block';}
   }finally{
@@ -13407,6 +13434,43 @@ def _nba_live_rem_minutes(period: int, clock_str: str, status_detail: str) -> fl
     return max(0.0, (4 - p) * 12.0 + rem_q)
 
 
+def _nba_live_key(name) -> str:
+    """Live name key: drops Jr./Sr./III, which box scores and books disagree on."""
+    base = re.sub(r"\s+(jr|sr|ii|iii|iv|v)\.?\s*$", "", str(name or "").lower())
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]+", "", base)).strip()
+
+
+def _nba_live_find(stats: dict, name):
+    """Full name first, then the initial form ("M. Marner") some box scores use."""
+    key = _nba_live_key(name)
+    parts = key.split()
+    found = stats.get(key)
+    if found is None and len(parts) >= 2 and "nba" == "nhl":
+        found = stats.get(f"{parts[0][0]} {' '.join(parts[1:])}") or stats.get(f"{parts[0][0]} {parts[-1]}")
+    return found
+
+
+def _nba_live_read_saved(ds: str) -> list:
+    """Today's plays the app already picked (read only)."""
+    url, hdrs = _nba_live_sb_cfg()
+    if not url:
+        return []
+    try:
+        r = httpx.get(f"{url}/rest/v1/mpa_track_ledger",
+                      params={"app": f"eq.{_nba_LIVE_LEDGER_APP}", "date": f"eq.{ds}",
+                              "category": f"eq.{_nba_LIVE_LEDGER_CAT}", "side": "eq.ALL", "select": "detail"},
+                      headers=hdrs, timeout=12)
+        if r.status_code == 200 and r.json():
+            detail = r.json()[0].get("detail")
+            if isinstance(detail, str):
+                detail = json.loads(detail)
+            if isinstance(detail, list):
+                return [row for row in detail if isinstance(row, dict)]
+    except Exception as exc:
+        print(f"[nba_live] saved picks unreadable: {exc}")
+    return []
+
+
 @app.get("/api/nba/live-plays")
 async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = ""):
     """On-demand Live In-Game NBA Plays: combines ESPN live box scores,
@@ -13448,7 +13512,7 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
                 for r in ((board.get("props_picks") or []) + (board.get("props_nopick") or [])):
                     if not isinstance(r, dict):
                         continue
-                    nm = _l_norm(r.get("player") or r.get("name"))
+                    nm = _nba_live_key(r.get("player") or r.get("name"))
                     sk = str(r.get("stat") or r.get("stat_key") or "").upper()
                     if not nm or not sk:
                         continue
@@ -13474,6 +13538,7 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
         ], return_exceptions=True)
 
         live_stats = {}
+        live_game_by_team = {}
         for ev, br in zip(live_events_espn, box_resps):
             if isinstance(br, Exception) or br.status_code != 200:
                 continue
@@ -13483,8 +13548,6 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
             disp_clk = st_obj.get("displayClock") or "12:00"
             short_det = ((st_obj.get("type") or {}).get("shortDetail") or f"Q{period} {disp_clk}")
             rem_min = _nba_live_rem_minutes(period, disp_clk, short_det)
-            if rem_min < 3.0:
-                continue
             comp = (ev.get("competitions") or [{}])[0]
             comps = comp.get("competitors") or []
             ht = at = ""
@@ -13496,6 +13559,9 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
                 else:
                     at, as_ = ab, str(cm.get("score") or "0")
             score_lbl = f"{at} {as_}-{hs} {ht}"
+            for _tm, _op in ((ht, at), (at, ht)):
+                if _tm:
+                    live_game_by_team[_tm] = {"team": _tm, "opp": _op, "clock": short_det, "score": score_lbl, "rem_min": rem_min}
             for tm_blk in ((bx.get("boxscore") or {}).get("players") or []):
                 tm_ab = str((tm_blk.get("team") or {}).get("abbreviation") or "").upper()
                 opp_ab = at if tm_ab == ht else ht
@@ -13522,7 +13588,7 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
                         pts, reb, ast = _g("PTS"), _g("REB"), _g("AST")
                         t3 = _g("3PT")
                         stl, blk = _g("STL"), _g("BLK")
-                        live_stats[_l_norm(nm_raw)] = {
+                        live_stats[_nba_live_key(nm_raw)] = {
                             "name": nm_raw, "team": tm_ab, "opp": opp_ab,
                             "clock": short_det, "score": score_lbl, "rem_min": rem_min,
                             "mins": int(round(mins)),
@@ -13597,9 +13663,11 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
                         continue
                     if odds_i < -350 or odds_i > 200:
                         continue
-                    nm = _l_norm(pname)
+                    nm = _nba_live_key(pname)
                     ls = live_stats.get(nm)
                     if not ls or skey not in ls:
+                        continue
+                    if ls["rem_min"] < 3.0:
                         continue
                     cur = float(ls[skey])
                     if cur > ln:
@@ -13667,17 +13735,44 @@ async def api_nba_live_plays(request: Request, date_str: str = "", _tok: str = "
     _per_game = {}
     ranked = []
     for _r in _all_ranked:
-        _gk = tuple(sorted([str(_r.get("team") or ""), str(_r.get("opponent") or "")]))
-        if _per_game.get(_gk, 0) >= 5:
+        # up to 10 Overs and 10 Unders for every live game
+        _gk = (tuple(sorted([str(_r.get("team") or ""), str(_r.get("opponent") or "")])), _r.get("side"))
+        if _per_game.get(_gk, 0) >= 10:
             continue
         _per_game[_gk] = _per_game.get(_gk, 0) + 1
         ranked.append(_r)
     if ranked:
         await asyncio.to_thread(_nba_live_save_plays, ds, ranked)
+    # Plays already picked for games still in progress, with the latest numbers,
+    # including ones no longer in the list above.
+    _label_key = {v[1]: v[0] for v in _mkt_map.values()}
+    _shown = {(_nba_live_key(r["player"]), r["market"], r["side"], float(r["line"])) for r in ranked}
+    tracked = []
+    for row in await asyncio.to_thread(_nba_live_read_saved, ds):
+        game = live_game_by_team.get(str(row.get("team") or ""))
+        try:
+            line = float(row.get("line"))
+        except (TypeError, ValueError):
+            continue
+        key = _nba_live_key(row.get("player"))
+        skey = _label_key.get(row.get("market"))
+        if not game or not skey or (key, row.get("market"), row.get("side"), line) in _shown:
+            continue
+        cur = float((_nba_live_find(live_stats, row.get("player")) or {}).get(skey, 0.0))
+        tracked.append({
+            "player": row.get("player"), "team": game["team"], "opponent": game["opp"],
+            "clock": game["clock"], "score": game["score"], "market": row.get("market"),
+            "side": row.get("side"), "line": line, "odds": row.get("odds"), "book": row.get("book"),
+            "current": int(cur) if cur.is_integer() else round(cur, 1),
+        })
     return JSONResponse({
         "plays": ranked,
+        "tracked": tracked,
+        "games": sorted({"|".join(sorted([g["team"], g["opp"]])): {
+            "key": "|".join(sorted([g["team"], g["opp"]])), "score": g["score"], "clock": g["clock"],
+        } for g in live_game_by_team.values()}.values(), key=lambda g: g["key"]),
         "liveGames": len(live_events_espn),
-        "message": "" if ranked else f"Checked {len(live_events_espn)} live NBA game(s) — Live Sniper waits past Q1/P1 (25%+ elapsed) and requires 15%+ edge (max 5/game).",
+        "message": "" if ranked else f"Checked {len(live_events_espn)} live NBA game(s) — Live Sniper waits past Q1/P1 (25%+ elapsed) and requires 15%+ edge (up to 10 Overs and 10 Unders per game).",
     })
 
 
@@ -13746,11 +13841,13 @@ def _nba_live_save_plays(ds: str, plays: list) -> int:
     except Exception:
         pass
     seen = {_k(x) for x in existing if isinstance(x, dict)}
-    # Cap for the whole game, not per scan: at most 5 saved early and 5 saved
-    # late (10 per game). Plays arrive biggest edge first, so those go in first.
+    # Cap for the whole game, not per scan: for Overs and Unders separately, at
+    # most 5 saved early and 5 saved late (10 Overs + 10 Unders per game).
+    # Plays arrive biggest edge first, so those go in first.
     def _slot(r):
         late = re.search(r"halftime|\b3rd\b|\b4th\b|\bq[34]\b|ot\b|end of (2nd|3rd)", str(r.get("clock") or ""), re.I)
-        return (tuple(sorted([str(r.get("team") or ""), str(r.get("opponent") or "")])), bool(late))
+        return (tuple(sorted([str(r.get("team") or ""), str(r.get("opponent") or "")])), bool(late),
+                str(r.get("side") or "").upper())
     used = {}
     for x in existing:
         if isinstance(x, dict):
@@ -13783,7 +13880,7 @@ def _nba_live_save_plays(ds: str, plays: list) -> int:
 async def _nba_live_fetch_final_stats(ds: str) -> dict:
     """Fetch final NBA player stats for date ds -> {norm_name: {market_label: val}}."""
     out = {}
-    def _ln(x): return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]+", "", str(x or "").lower())).strip()
+    _ln = _nba_live_key
     d_nodash = ds.replace("-", "")
     async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
         r = await c.get(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={d_nodash}")
@@ -13866,12 +13963,7 @@ async def api_nba_live_plays_record(request: Request, _tok: str = ""):
                 for p in picks:
                     if not isinstance(p, dict) or str(p.get("result") or "PENDING").upper() != "PENDING":
                         continue
-                    nm = _pnorm(p.get("player"))
-                    st_row = fstats.get(nm)
-                    if not st_row and "nba" == "nhl":
-                        parts = nm.split()
-                        if len(parts) >= 2:
-                            st_row = fstats.get(f"{parts[0][0]} {parts[-1]}")
+                    st_row = _nba_live_find(fstats, p.get("player"))
                     mkt = str(p.get("market") or "")
                     if not st_row or mkt not in st_row:
                         continue
