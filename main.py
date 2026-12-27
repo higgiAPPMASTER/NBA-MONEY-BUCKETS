@@ -28948,6 +28948,9 @@ _MPA_HD_CSS = """<style>
 .mpa-bx{box-sizing:border-box;border:1px solid #c29530;border-radius:16px;background:linear-gradient(135deg,#1b1b1d,#141416);padding:16px;margin:0 0 18px;text-align:left}
 .mpa-bx-l{margin:14px 0 8px;color:#c29530;font-size:.9rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
 .mpa-bx-l.first{margin-top:0}
+/* Browse All Picks heading and its filters read as one box */
+.mpa-hd.mpa-hd.mpa-hd-nba{margin-bottom:0!important;border-bottom:1px solid rgba(194,149,48,.4);border-radius:16px 16px 0 0;box-shadow:none}
+.mpa-hd.mpa-hd.mpa-hd-nba+.mpa-bx.mpa-bx-nba{margin-top:0!important;border:1px solid #c29530!important;border-top:0!important;border-left-width:6px!important;border-radius:0 0 16px 16px!important}
 .mpa-bx-l span{margin-left:8px;color:#ffffff;font-size:.78rem;font-weight:700;letter-spacing:0;text-transform:none}
 .mpa-seg,.mpa-mk{gap:3px;padding:4px;border:1px solid #c29530;border-radius:12px;background:#0b0b0b}
 .mpa-seg{display:inline-flex}
