@@ -5271,10 +5271,14 @@ async def _nba_espn_player_identity(player_name: str, client) -> dict:
                 if group.get("type") == "player"
                 for item in group.get("contents", [])
             ]
+            nba_items = [item for item in contents
+                         if str(item.get("description") or "").upper() == "NBA"]
             match = next((
-                item for item in contents
-                if str(item.get("description") or "").upper() == "NBA"
-                and _nm(item.get("displayName", ""), player_name)
+                item for item in nba_items
+                if _nn(item.get("displayName", "")) == cache_key
+            ), None) or next((
+                item for item in nba_items
+                if _nm(item.get("displayName", ""), player_name)
             ), None)
             if match:
                 found = re.search(
@@ -8133,7 +8137,7 @@ function closeLadder(ev){
   if(ev && ev.target && ev.target.id!=='ladderOverlay' && ev.type==='click') return;
   const o=document.getElementById('ladderOverlay'); if(o){o.remove();document.body.style.overflow='';}
 }
-function ladKeyOf(p){return 'lad_'+((p.player_id||p.player||'')+'_'+p.stat+'_'+p.location+'_'+p.opp+(p._play?'_'+p._play.side+'_'+p._play.line:'')).replace(/[^a-z0-9]/gi,'_');}
+function ladKeyOf(p){return 'lad_'+((p.player_id||p.player||'')+'_'+p.stat+'_'+p.location+'_'+p.opp+(p._play?'_'+p._play.side+'_'+p._play.line:'')+(p._numbers?'_cat':'')).replace(/[^a-z0-9]/gi,'_');}
 function ladReg(p){const k=ladKeyOf(p);window.__LAD__=window.__LAD__||{};window.__LAD__[k]=p;return k;}
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&document.getElementById('ladderOverlay')&&!document.getElementById('nba-coach-detail-modal'))closeLadder();
@@ -8287,23 +8291,26 @@ async function openLadder(key){
   const coachCard=!!p._coachCard;
   const invalidThreeLog=String(p.stat||'').toUpperCase()==='FG3M'&&
     (p.glog||[]).concat(p.recent_glog||[]).some(g=>{const v=Number(g&&g.v);return !Number.isInteger(v)||v<0||v>20;});
-  if(p.player_id&&(!(p.glog||[]).length||!(p.recent_glog||[]).length||p.season_stat_avg==null||(coachCard&&p.location&&!Array.isArray(p.recent_ha))||invalidThreeLog)){
+  if((p.player_id||p.player)&&((p._both&&!p._bothDone)||!(p.glog||[]).length||!(p.recent_glog||[]).length||p.season_stat_avg==null||(coachCard&&p.location&&!Array.isArray(p.recent_ha))||invalidThreeLog)){
     try{
       const dp=document.getElementById('datePicker');
       const tok=localStorage.getItem('__mpa_token')||'';
-      const dt=(dp&&dp.value)||(coachCard?new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}):'');
-      const q=new URLSearchParams({date:dt,player_id:String(p.player_id),
+      const dt=(dp&&dp.value)||new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+      const q=new URLSearchParams({date:dt,player_id:String(p.player_id||''),name:String(p.player||''),
+        both:p._both?'1':'0',admin:localStorage.getItem('__mpa_admin')||'',
         stat:String(p.stat||''),team:String(p.team||''),opp:String(p.opp||''),
         location:String(p.location||''),_tok:tok});
       const response=await fetch('/api/nba/player-pre-game-log?'+q.toString(),{cache:'no-store'});
       if(response.ok){
         const data=await response.json();
+        p._logErr=false;p._bothDone=true;
+        if(data.player_id)p.player_id=data.player_id;
         if(Array.isArray(data.matchup))p.glog=data.matchup;
         if(Array.isArray(data.recent))p.recent_glog=data.recent;
         if(coachCard&&Array.isArray(data.recent_ha))p.recent_ha=data.recent_ha;
         if(data.season_stat_avg!=null){p.season_stat_avg=data.season_stat_avg;p.season_stat_gp=data.season_stat_gp;p.dow_label=data.dow_label;p.dow_stat_avg=data.dow_stat_avg;p.dow_stat_gp=data.dow_stat_gp;}
-      }
-    }catch(e){}
+      }else p._logErr=true;
+    }catch(e){p._logErr=true;}
   }
   let glog=p.glog||[];
   if(!glog.length&&p.history)glog=String(p.history).split(',').filter(v=>v.trim()!=='').map(v=>({v:v.trim()}));
@@ -8314,7 +8321,8 @@ async function openLadder(key){
   const line=play.line==null?null:Number(play.line);
   const isHit=v=>{const n=Number(v);if(!play.side||line==null||!isFinite(n))return null;return play.side==='UNDER'?n<line:n>line;};
   const chips=list=>list.length?list.map(g=>{const h=isHit(g.v),c=h==null?'#ffffff':(h?'#4ade80':'#f87171');
-    return '<span class="nba-pc-chip" title="'+_nbaEsc(String(g.d||'').slice(0,10))+'" style="color:'+c+';border-color:'+c+'55;background:'+c+'14">'+_nbaEsc(String(g.v))+'</span>';}).join(''):'<span class="nba-pc-dim">No qualifying games</span>';
+    return '<span class="nba-pc-chip" title="'+_nbaEsc(String(g.d||'').slice(0,10))+'" style="color:'+c+';border-color:'+c+'55;background:'+c+'14">'+_nbaEsc(String(g.v))+'</span>';}).join(''):'<span class="nba-pc-dim">'+(p._logErr?'Game history did not load. Close the card and tap the name again.':'No qualifying games')+'</span>';
+  const histLoc=p._both?'home + away':loc;
   const count=list=>list.length&&play.side&&line!=null?list.filter(g=>isHit(g.v)===true).length+'/'+list.length:'—';
   const tp=_nbaTruePct(p),tpSide=String(p.normal_side||'').toUpperCase();
   let model=null,implied=null;
@@ -8329,6 +8337,9 @@ async function openLadder(key){
   let body='<div class="nba-pc-play" style="border-color:'+play.color+'55;background:linear-gradient(135deg,'+play.color+'1c,rgba(255,255,255,.02))"><div><div class="nba-pc-k">The play</div>'+
     '<div style="color:'+play.color+';font-size:1.45rem;font-weight:900;line-height:1.15">'+_nbaEsc(play.text)+'</div><div class="nba-pc-sub">'+playSub+'</div></div>'+
     (edge==null?'':'<div class="nba-pc-edge '+(edge>=0?'up':'down')+'"><b>'+(edge>=0?'+':'')+edge.toFixed(1)+'%</b><span>EDGE</span></div>')+'</div>';
+  if(p._numbers&&p._numbers.length){
+    body+='<div class="nba-pc-sec"><div class="nba-pc-k">'+_nbaEsc(p._numbersTitle)+'</div><div class="nbc-tiles three" style="margin:0">'+p._numbers.map(x=>'<div class="nbc-tile"><div class="k">'+_nbaEsc(x[0])+'</div><div class="v">'+_nbaEsc(x[1])+'</div></div>').join('')+'</div></div>';
+  }
   if(model!=null){
     body+='<div class="nba-pc-sec"><div style="display:flex;justify-content:space-between;font-size:.74rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">TRUE PROB '+_nbaEsc(tpSide)+' '+model.toFixed(1)+'%</span><span style="color:#ffffff">'+(implied==null?'':'BOOK IMPLIED '+implied.toFixed(1)+'%')+'</span></div>'+
       (p.true_pct!=null?'<div class="nba-how nba-pc-dim" style="margin-bottom:7px">(season hit rate + hit rate vs opponent, home and away) ÷ 2 · '+_nbaEsc(_nbaTpBreak(p))+'</div>':'')+
@@ -8338,9 +8349,9 @@ async function openLadder(key){
   const nums=_nbaNums(recent),avg=(!locName&&p.recent_avg!=null)?p.recent_avg:(nums.length?Math.round(nums.reduce((a,v)=>a+v,0)/nums.length*10)/10:(p.avg!=null?p.avg:'—'));
   const t3=(k,v)=>'<div class="nba-pc-tile"><div class="nba-pc-k">'+k+'</div><div class="v">'+v+'</div></div>';
   body+='<div class="nba-pc-three">'+t3('L'+(nums.length||10)+' avg (this season)',_nbaEsc(String(avg)))+t3('L'+(recent.length||10)+' vs line',count(recent))+t3('Vs opponent',count(glog))+'</div>';
-  body+=_nbaSliderHtml(play.book_line!=null?play.book_line:play.line,[{label:'Last '+(recent.length||10)+(locName?' '+locName.toLowerCase():''),vals:recent},{label:'Vs '+_nbaEsc(p.opp||'opponent')+(loc?' '+_nbaEsc(loc):''),vals:glog}]);
+  body+=_nbaSliderHtml(play.book_line!=null?play.book_line:play.line,[{label:'Last '+(recent.length||10)+(locName?' '+locName.toLowerCase():''),vals:recent},{label:'Vs '+_nbaEsc(p.opp||'opponent')+(histLoc?' '+_nbaEsc(histLoc):''),vals:glog}]);
   body+='<div class="nba-pc-sec"><div class="nba-pc-k">Last '+(recent.length||10)+' games · this season'+(locName?' · '+locName.toLowerCase():'')+' (newest first)</div><div class="nba-pc-chips">'+chips(recent)+'</div>'+
-    '<div class="nba-pc-k" style="margin-top:12px">Opponent history'+(p.opp?' · vs '+_nbaEsc(p.opp):'')+(loc?' · '+_nbaEsc(loc):'')+' (all seasons, newest first)</div><div class="nba-pc-chips">'+chips(glog)+'</div>'+
+    '<div class="nba-pc-k" style="margin-top:12px">Opponent history'+(p.opp?' · vs '+_nbaEsc(p.opp):'')+(histLoc?' · '+_nbaEsc(histLoc):'')+' (all seasons, newest first)</div><div class="nba-pc-chips">'+chips(glog)+'</div>'+
     (play.side?'<div class="nba-pc-dim" style="margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div>':'')+'</div>';
   const tiles=_nbaCardTiles(p).filter(t=>t.id!=='l10avg');
   if(tiles.length)body+='<div class="nba-pc-sec"><div class="nba-pc-k">More stats</div><div class="nbc-tiles" style="margin:0">'+tiles.map(t=>t.html).join('')+'</div></div>';
@@ -17151,21 +17162,29 @@ async def verify_token_nba(request: Request):
 async def nba_player_pre_game_log(request: Request, date: str = "",
                                   player_id: str = "", stat: str = "",
                                   team: str = "", opp: str = "",
-                                  location: str = ""):
-    """Read-only game-log hydration for immutable historical snapshots."""
+                                  location: str = "", name: str = "",
+                                  both: int = 0, admin: str = ""):
+    """Read-only game logs for the player card."""
     from fastapi import HTTPException
-    if not get_user(request):
+    owner = os.environ.get("INTERNAL_API_TOKEN", "")
+    if not (get_user(request) or (owner and admin == owner)
+            or _is_admin_token(request.query_params.get("_tok", ""))):
         raise HTTPException(status_code=401, detail="Subscription required")
     try:
         replay_date = globals()["date"].fromisoformat(date)
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid replay date")
-    if not player_id or stat not in STAT_CONFIG:
+    if stat not in STAT_CONFIG or not (player_id or name):
         raise HTTPException(status_code=400, detail="Invalid player or market")
     replay_season = replay_date.year + (1 if replay_date.month >= 10 else 0)
     seasons = [replay_season - offset for offset in range(7)]
     sem = asyncio.Semaphore(7)
     async with httpx.AsyncClient(timeout=8) as client:
+        if not player_id:
+            found = await _nba_espn_player_identity(name, client)
+            player_id = str(found.get("player_id") or "")
+            if not player_id:
+                raise HTTPException(status_code=404, detail="Player not found")
         results = await asyncio.gather(*[
             get_player_gamelogs_espn(player_id, season, sem, client)
             for season in seasons
@@ -17176,15 +17195,17 @@ async def nba_player_pre_game_log(request: Request, date: str = "",
         key=lambda game: str(game.get("date", "")), reverse=True)
     recent = [{"d": g["d"], "v": g["v"]} for g in _nba_season_last10(logs, stat, date)]
     team_abbr, opp_abbr = _norm_abbr(team), _norm_abbr(opp)
-    loc = "Home" if str(location).lower() == "home" else "Away"
+    loc = {"home": "Home", "away": "Away"}.get(str(location).lower(), "")
+    if not team_abbr and logs:
+        team_abbr = logs[0].get("player_team") or ""
     recent_ha = [{"d": g["d"], "v": g["v"]}
                  for g in _nba_season_last10(logs, stat, date, limit=200)
                  if g.get("loc") == loc][:10]
     matchup = [{"d": game.get("date"), "v": game.get(stat)}
                for game in logs
                if game.get("opp") == opp_abbr
-               and game.get("player_team") == team_abbr
-               and game.get("location") == loc
+               and (both or game.get("player_team") == team_abbr)
+               and (both or not loc or game.get("location") == loc)
                and game.get(stat) is not None][:10]
     return {"date": date, "player_id": player_id, "stat": stat,
             "recent": recent, "recent_ha": recent_ha, "location": loc,
@@ -24419,7 +24440,8 @@ function norm(s){
 }
 window.mpaPlNorm=norm;
 window.mpaPlBtn=function(l){
-  var info={n:l.name,t:l.team||'',o:l.opp||'',m:l.market||'',s:l.side||'',l:l.line,od:l.odds,b:l.book||'',r:l.result||'',a:l.actual};
+  var info={n:l.name,t:l.team||'',o:l.opp||'',m:l.market||'',s:l.side||'',l:l.line,od:l.odds,b:l.book||'',r:l.result||'',a:l.actual,
+    pid:l.pid||'',h:l.venue||'',c:l.both?1:0,x:l.numbers||null,xt:l.numbersTitle||''};
   return '<button type="button" class="mpa-pl-btn" title="Open player card" data-mpapl="'+e(JSON.stringify(info))+'">'+e(l.name)+'</button>';
 };
 function closeFb(){var o=document.getElementById('mpaPlOv');if(o)o.remove();}
@@ -24517,7 +24539,22 @@ function _nbaFindDD(i){
   return Object.assign({},hit,{stat:'DD',stat_label:'Double Double',emoji:'\uD83C\uDFC6',
     location:String(hit.venue||'').toUpperCase()==='HOME'?'Home':'Away'});
 }
-function _nbaFindAndOpen(i,b){
+// The card shows the clicked row's matchup, play and category numbers.
+function _nbaApplyClick(t,i){
+  if(i.auto)return t;
+  var out=Object.assign({},t),opp=String(i.o||'').toUpperCase();
+  if(i.pid)out.player_id=String(i.pid);
+  if(i.t)out.team=i.t;
+  if(i.o){
+    if(String(out.opp||'').toUpperCase()!==opp){out.glog=[];out.tipoff='';}
+    out.opp=i.o;
+  }
+  if(i.h)out.location=i.h;
+  if(i.c){out._both=true;out.glog=[];}
+  if(i.x){out._numbers=i.x;out._numbersTitle=i.xt||'Category numbers';}
+  return out;
+}
+function _nbaFindAndOpen(i,b,stub){
   if(typeof openLadder!=='function'||typeof ladReg!=='function')return false;
   var _dd=_nbaFindDD(i);
   if(_dd){
@@ -24528,7 +24565,16 @@ function _nbaFindAndOpen(i,b){
   }
   var rows=_nbaCollectAllPools();
   var p=mpaPlPick(rows,function(r){return r.player||r.name;},function(r){return [r.stat_label,r.stat,r.market,r.category];},i);
-  if(!p)return false;
+  if(!p){
+    if(!stub)return false;
+    // Not on a loaded board: build the card from the clicked row; games are fetched by name.
+    var st=_nbaStatFromText(i.m)||{stat:'PTS',label:'Points',emoji:'\uD83C\uDFC0'};
+    if(st.stat==='DD')return false;
+    var sl=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
+    p={player:i.n,team:i.t||'',opp:i.o||'',stat:st.stat,stat_label:st.label,emoji:st.emoji,
+      line:sl,dk_line:sl,fd_line:sl,glog:[],recent_glog:[],ladder:[]};
+    rows.push(p);
+  }
   var target=p;
   var _coach=!!window.__nbaPlFromCoach;
   var _wantN=mpaPlNorm(i.n);
@@ -24568,11 +24614,12 @@ function _nbaFindAndOpen(i,b){
     }
   }
   if(_coach)target=Object.assign({},target,{_coachCard:true});
-  if(i.play&&i.s){
+  if((i.play||!i.auto)&&/^(OVER|UNDER)$/i.test(String(i.s||''))){
     var _pl=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
     target=Object.assign({},target,{_play:{side:String(i.s).toUpperCase(),line:i.l,odds:i.od,book:i.b}});
     if(_pl!=null)Object.assign(target,{dk_line:_pl,fd_line:_pl,line:_pl,dk_over_odds:'',dk_under_odds:'',fd_over_odds:'',fd_under_odds:'',fd_odds:''});
   }
+  target=_nbaApplyClick(target,i);
   window.__mpaPlLastMatch=target;
   openLadder(ladReg(target));
   try{if(window.mpaPlFocus)window.mpaPlFocus(i,true,b||null);}catch(x){}
@@ -24598,7 +24645,7 @@ window.mpaPlOpen=function(i){
         if(!nbaPropsData||!nbaPropsData.length)nbaPropsData=(data.props_picks||[]).concat(data.props_nopick||[]);
         try{window.mpaPlHarvestGlobals&&window.mpaPlHarvestGlobals();}catch(x){}
       }
-      if(!_nbaFindAndOpen(i)){
+      if(!_nbaFindAndOpen(i)&&!_nbaFindAndOpen(i,null,true)){
         // Still not in today's saved board — show clean fallback notice
         var ov=document.createElement('div');ov.id='mpaPlOv';
         ov.onclick=function(e){if(e.target===ov)ov.remove();};
@@ -24606,7 +24653,7 @@ window.mpaPlOpen=function(i){
         document.body.appendChild(ov);
       }
     })
-    .catch(function(){window.__nbaPlFetching=false;});
+    .catch(function(){window.__nbaPlFetching=false;_nbaFindAndOpen(i,null,true);});
   return true;
 };
 </script>
@@ -25931,7 +25978,8 @@ function fetchJ(u,opt){return fetch(auth(u),Object.assign({credentials:'include'
 function pick(){return PICK||CFG.filters[0][0];}
 function match(p,v){return v==='ALL'||p[CFG.field]===v;}
 function pickSel(){return '<label>'+CFG.filterLabel+'<select onchange="'+P+'Pick(this.value)">'+CFG.filters.map(function(o){return '<option value="'+o[0]+'"'+(pick()===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';}
-function btn(p){return window.mpaPlBtn({name:p.name,team:p.team,opp:p.opp,market:p.market,side:p.side,line:p.line,odds:p.odds,book:p.book,result:p.result,actual:p.actual});}
+function btn(p){return window.mpaPlBtn({name:p.name,team:p.team,opp:p.opp,market:p.market,side:p.side,line:p.line,odds:p.odds,book:p.book,result:p.result,actual:p.actual,
+  pid:p.pid,venue:p.home===true?'Home':p.home===false?'Away':'',both:1,numbers:CFG.stats(p,n1,String),numbersTitle:'Top 30 vs Team numbers'});}
 function why(p,date){var i=WHY.length;WHY.push({p:p,date:date});return '<button type="button" class="cp-nm-btn" style="font-size:.7rem;margin-left:6px" onclick="'+P+'Why('+i+')">Why</button>';}
 function facts(p){return CFG.facts(p,n1);}
 function card(p,stake,i,date){
