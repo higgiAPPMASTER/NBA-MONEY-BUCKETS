@@ -8359,9 +8359,9 @@ async function openLadder(key){
   }
   const nums=_nbaNums(recent),avg=(!locName&&p.recent_avg!=null)?p.recent_avg:(nums.length?Math.round(nums.reduce((a,v)=>a+v,0)/nums.length*10)/10:(p.avg!=null?p.avg:'—'));
   const t3=(k,v)=>'<div class="nba-pc-tile"><div class="nba-pc-k">'+k+'</div><div class="v">'+v+'</div></div>';
-  body+='<div class="nba-pc-three">'+t3('L'+(nums.length||10)+' avg (this season)',_nbaEsc(String(avg)))+t3('L'+(recent.length||10)+' vs line',count(recent))+t3('Vs opponent',count(glog))+'</div>';
+  body+='<div class="nba-pc-three">'+t3(_nbaEsc(p.stat_label||p.stat||'')+' · L'+(nums.length||10)+' avg (this season)',_nbaEsc(String(avg)))+t3('L'+(recent.length||10)+' vs line',count(recent))+t3('Vs opponent',count(glog))+'</div>';
   body+=_nbaSliderHtml(play.book_line!=null?play.book_line:play.line,[{label:'Last '+(recent.length||10)+(locName?' '+locName.toLowerCase():''),vals:recent},{label:'Vs '+_nbaEsc(p.opp||'opponent')+(histLoc?' '+_nbaEsc(histLoc):''),vals:glog}]);
-  body+='<div class="nba-pc-sec"><div class="nba-pc-k">Last '+(recent.length||10)+' games · this season'+(locName?' · '+locName.toLowerCase():'')+' (newest last)</div><div class="nba-pc-chips">'+chips(recent)+'</div>'+
+  body+='<div class="nba-pc-sec"><div class="nba-pc-k">'+_nbaEsc(p.stat_label||p.stat||'')+' · last '+(recent.length||10)+' games · this season'+(locName?' · '+locName.toLowerCase():'')+' (newest last)</div><div class="nba-pc-chips">'+chips(recent)+'</div>'+
     '<div class="nba-pc-k" style="margin-top:12px">Opponent history'+(p.opp?' · vs '+_nbaEsc(p.opp):'')+(histLoc?' · '+_nbaEsc(histLoc):'')+' (all seasons, newest last)</div><div class="nba-pc-chips">'+chips(glog)+'</div>'+
     (play.side?'<div class="nba-pc-dim" style="margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div>':'')+'</div>';
   const tiles=_nbaCardTiles(p).filter(t=>t.id!=='l10avg');
