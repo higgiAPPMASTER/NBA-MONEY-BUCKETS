@@ -4778,6 +4778,8 @@ async def get_odds_lines(today_str, alternate_only: bool = False):
                     print(f'[OddsAPI] props {r2.status_code} for {ev.get("home_team","?")} game: {r2.text[:150]}')
                     continue
                 data = r2.json()
+                if capture_books and not _ev_started:
+                    await asyncio.to_thread(_bm_capture, data)
                 seen = {}
                 seen_alternates = {}
                 _books = sorted(data.get('bookmakers', []) or [],
@@ -6897,6 +6899,7 @@ footer{text-align:center;padding:32px 24px;color:#ffffff;font-size:.78rem;border
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openOnly1();})">&#129351; Only #1&#39;s</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#ef4444" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('fade','Fade the Public (Juiced-Over Traps)');})">&#128293; Fade the Public</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#8b5cf6" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('stacks','Correlated Stacks (2-Leg Same-Team)');})">&#128279; Correlated Stacks</button>
+    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('mistakes','Book Mistakes');})">&#128270; Book Mistakes</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#06b6d4" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('rest_alt','NBA Rest (B2B) & Altitude Edge');})">&#9968; Rest &amp; Altitude</button>
     <div class="nba-menu-head records" role="presentation">&#128202; Records</div>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#4338ca" onclick="_nbaNavGo(function(){_nbaOvOpen('nba-track-section');})">&#128202; Track Record</button>
@@ -11248,7 +11251,7 @@ var STAT={PTS:"points",REB:"rebounds",AST:"assists",FG3M:"3-pointers",PRA:"point
 var FORM={"hot": "Overs on players who are running hot.", "double_hot": "Hot players with an extra matchup check.", "cold": "Unders on players who are running cold.", "double_cold": "Cold players with an extra matchup check."};
 var P={"positive edge": "Plays the app rates as good value.", "safest": "Plays moved to a safer line.", "alternate_minus": "Alternate lines at minus odds.", "alternate_plus": "Alternate lines at plus odds.", "starter_out": "Plays for backups when a starter is out.", "season_consistency": "Overs on steady, consistent players.", "star_players": "Plays for the league's top scorers.", "blowout": "Plays for games that may be lopsided.", "b2b_under": "Unders for teams playing a second night in a row.", "rest_over": "Overs for players with extra rest.", "shootout_over": "Overs for games expected to be high scoring.", "grinder_under": "Unders for games expected to be low scoring.", "double_double": "Double-double plays.", "usage_spike": "Plays for teammates who may get a bigger role tonight.", "threes_05": "Plays on the 0.5 three-pointer line.", "turnovers": "Turnover plays.", "true_prob": "The app's True Prob favorite plays.", "true_prob_value": "The app's True Prob value plays."};
 var MK={"points":"points","pra":"points + rebounds + assists","rebounds":"rebounds","pts+reb":"points + rebounds","assists":"assists","pts+ast":"points + assists","3-pointers":"3-pointers","reb+ast":"rebounds + assists","blocks":"blocks","steals":"steals"};
-var TOOL={"fade": "Unders that go against popular Overs.", "stacks": "2-leg parlays using two teammates.", "rest_alt": "Plays based on rest and altitude."};
+var TOOL={"fade": "Unders that go against popular Overs.", "mistakes": "Prices one book has higher than the others.", "stacks": "2-leg parlays using two teammates.", "rest_alt": "Plays based on rest and altitude."};
 function side(s){return s==="OVER"?" Overs only.":s==="UNDER"?" Unders only.":"";}
 function preset(v){
   var x=v.split("|");
@@ -21001,6 +21004,195 @@ def _ea_record(kind: str) -> dict:
     return {"kind": kind, "stake": _T3_STAKE, "wins": w_tot, "losses": l_tot, "pushes": p_tot,
             "pending": pe_tot, "net": round(net_tot, 2), "roi": roi, "days": days}
 
+# ─── Book Mistakes (own record) ──────────────────────────────────────────────
+# One book's price against the fair price of at least 3 other books on the same
+# line. Saved before each game from the same odds the run already pulls; the
+# last pregame look is locked at start time and graded from final box scores.
+_BM_CAT = "__book_mistakes__"
+_BM_MIN_EDGE = 0.05
+_BM_MIN_OTHERS = 3
+_BM_FLOOR = -700
+_BM_MARKETS = {"player_points": "Points", "player_rebounds": "Rebounds", "player_assists": "Assists", "player_threes": "3-Pointers", "player_points_rebounds_assists": "Pts+Reb+Ast", "player_points_rebounds": "Pts+Reb", "player_points_assists": "Pts+Ast", "player_rebounds_assists": "Reb+Ast", "player_blocks": "Blocks", "player_steals": "Steals"}
+_BM_LOCK = __import__("threading").Lock()
+_BM_NAMES = {"bet99": "Bet99", "thescore": "theScore Bet", "bet365": "bet365",
+             "draftkings": "DraftKings", "fanduel": "FanDuel", "betmgm": "BetMGM",
+             "caesars": "Caesars", "betrivers": "BetRivers", "ballybet": "Bally Bet"}
+
+
+def _bm_dt(value):
+    from datetime import datetime as _d
+    try:
+        return _d.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _bm_dec(o):
+    return 1.0 + (o / 100.0 if o > 0 else 100.0 / -o)
+
+
+def _bm_find(event: dict) -> list:
+    quotes = {}
+    for book in event.get("bookmakers") or []:
+        slug = _r30_book_slug(book.get("key") or book.get("title") or "")
+        if slug not in _BM_NAMES:
+            continue
+        for market in book.get("markets") or []:
+            key = market.get("key")
+            if key not in _BM_MARKETS:
+                continue
+            for oc in market.get("outcomes") or []:
+                side = str(oc.get("name") or "").upper()
+                name = str(oc.get("description") or "").strip()
+                try:
+                    line, price = float(oc.get("point")), int(float(oc.get("price")))
+                except (TypeError, ValueError):
+                    continue
+                if side in ("OVER", "UNDER") and name and abs(price) >= 100:
+                    quotes.setdefault((key, name, line), {}).setdefault(slug, {})[side] = price
+    plays = []
+    for (key, name, line), books in quotes.items():
+        best = {}
+        for slug, mine in books.items():
+            others = []
+            for other, q in books.items():
+                if other != slug and "OVER" in q and "UNDER" in q:
+                    over, under = 1 / _bm_dec(q["OVER"]), 1 / _bm_dec(q["UNDER"])
+                    others.append(over / (over + under))
+            if len(others) < _BM_MIN_OTHERS:
+                continue
+            fair_over = sum(others) / len(others)
+            for side, price in mine.items():
+                fair = fair_over if side == "OVER" else 1 - fair_over
+                edge = fair * _bm_dec(price) - 1
+                if price >= _BM_FLOOR and edge >= _BM_MIN_EDGE and (
+                        side not in best or _bm_dec(price) > _bm_dec(best[side]["odds"])):
+                    best[side] = {"name": name, "key": key, "market": _BM_MARKETS[key], "side": side,
+                                  "line": line, "odds": price, "book": _BM_NAMES[slug],
+                                  "edge": round(edge * 100, 1)}
+        plays.extend(best.values())
+    return plays
+
+
+def _bm_save(date_str: str, detail: dict) -> None:
+    _t3_upsert([{"app": _T3_APP, "date": date_str, "category": _BM_CAT, "side": "ALL",
+                 "wins": 0, "losses": 0, "locked": False, "detail": detail}])
+
+
+def _bm_rows(date_str: str = "") -> list:
+    q = {"app": f"eq.{_T3_APP}", "category": f"eq.{_BM_CAT}", "side": "eq.ALL",
+         "select": "date,detail", "order": "date.desc"}
+    if date_str:
+        q["date"] = f"eq.{date_str}"
+    return _t3_read(q, 50)
+
+
+def _bm_capture(event) -> None:
+    """Save one upcoming game's plays; a started game is never touched again."""
+    try:
+        from datetime import datetime as _d, timezone as _tz
+        from zoneinfo import ZoneInfo
+        start = _bm_dt((event or {}).get("commence_time"))
+        if not start or start <= _d.now(_tz.utc):
+            return
+        seen = {m.get("key") for b in event.get("bookmakers") or [] for m in b.get("markets") or []}
+        seen &= set(_BM_MARKETS)
+        if not seen:
+            return
+        plays = _bm_find(event)
+        date_str = start.astimezone(ZoneInfo("America/Toronto")).date().isoformat()
+        with _BM_LOCK:
+            rows = _bm_rows(date_str)          # raises on a failed read: nothing is overwritten
+            detail = (rows[0].get("detail") if rows else None) or {}
+            events = detail.setdefault("events", {})
+            old = events.get(str(event.get("id"))) or {}
+            keep = [p for p in old.get("plays") or [] if p.get("key") not in seen]
+            events[str(event.get("id"))] = {
+                "start": event.get("commence_time"),
+                "game": f"{event.get('away_team', '')} @ {event.get('home_team', '')}",
+                "plays": keep + plays}
+            _bm_save(date_str, detail)
+    except Exception as exc:
+        print(f"[book_mistakes] save failed: {exc}")
+
+
+def _bm_ticket(play: dict, ev: dict, started: bool) -> dict:
+    o = play["odds"]
+    return {"board": "Book Mistake", "dec": _bm_dec(o), "parlay_odds": o, "locked": started,
+            "tag": f"{play['edge']:.1f}% better than the other books' fair price",
+            "legs": [{"name": play["name"], "team": ev.get("game", ""), "opp": "",
+                      "market": play["market"], "side": play["side"], "line": play["line"],
+                      "odds": o, "book": play["book"], "started": started}]}
+
+
+def _bm_today() -> dict:
+    from datetime import datetime as _d, timezone as _tz
+    now, today = _d.now(_tz.utc), _t3_today()
+    tickets = []
+    for row in sorted(_bm_rows(), key=lambda r: r.get("date")):
+        if str(row.get("date")) < str(today):
+            continue
+        day = []
+        for ev in ((row.get("detail") or {}).get("events") or {}).values():
+            start = _bm_dt(ev.get("start"))
+            day += [_bm_ticket(p, ev, bool(start and start <= now)) for p in ev.get("plays") or []]
+        day.sort(key=lambda t: -float(t["tag"].split("%")[0]))
+        if str(row.get("date")) != str(today):
+            for t in day:
+                t["tag"] += f" · {row.get('date')}"
+        tickets += day
+    return {"date": today, "stake": _T3_STAKE, "tickets": tickets,
+            "desc": ("Plays where one sportsbook pays at least 5% more than the fair price from 3 or "
+                     "more other books on the same line. Updated each time picks are run, and locked "
+                     "at game time. Check the price is still there before betting.")}
+
+
+def _bm_record() -> dict:
+    days, w, l, pushes, pending, net_total = [], 0, 0, 0, 0, 0.0
+    today, box = str(_t3_today()), {}
+    for row in _bm_rows():
+        date_str, detail = str(row.get("date")), row.get("detail") or {}
+        if date_str > today:
+            continue
+        tickets, changed = [], False
+        for ev in (detail.get("events") or {}).values():
+            for play in ev.get("plays") or []:
+                result, actual = play.get("result"), play.get("actual")
+                if not result:
+                    got = _t3_box_fallback_leg(date_str, play, box)
+                    if got:
+                        result, actual = got[0], got[1]
+                        if date_str < today:
+                            play["result"], play["actual"], changed = result, actual, True
+                ticket = _bm_ticket(play, ev, True)
+                ticket["legs"][0].update(result=result or "PENDING", actual=actual)
+                if result == "LOSS":
+                    net = -_T3_STAKE
+                    l += 1
+                elif result == "WIN":
+                    net = round(_T3_STAKE * (ticket["dec"] - 1), 2)
+                    w += 1
+                elif result == "PUSH":
+                    net = 0.0
+                    pushes += 1
+                else:
+                    net = None
+                    pending += 1
+                net_total += net or 0.0
+                tickets.append(dict(ticket, result=result or "PENDING", net=net))
+        if changed:
+            with _BM_LOCK:
+                _bm_save(date_str, detail)
+        if tickets:
+            tickets.sort(key=lambda t: -float(t["tag"].split("%")[0]))
+            days.append({"date": date_str, "tickets": tickets})
+    decided = w + l
+    return {"kind": "mistakes", "stake": _T3_STAKE, "wins": w, "losses": l, "pushes": pushes,
+            "pending": pending, "net": round(net_total, 2),
+            "roi": round(net_total / (_T3_STAKE * decided) * 100, 1) if decided else 0.0,
+            "days": days}
+
+
 def _ea_api_routes(app_obj):
     import asyncio as _ea_aio
     async def _run(fn, *a):
@@ -21008,6 +21200,8 @@ def _ea_api_routes(app_obj):
 
     @app_obj.get("/api/edge-angles/{kind}")
     async def ea_today(kind: str):
+        if kind == "mistakes":
+            return await _run(_bm_today)
         if kind == "fade":
             return await _run(_ea_build_fade, True)
         if kind == 'stacks': return await _run(_ea_build_stacks, True)
@@ -21016,10 +21210,14 @@ def _ea_api_routes(app_obj):
 
     @app_obj.get("/api/edge-angles/{kind}/record")
     async def ea_rec(kind: str):
+        if kind == "mistakes":
+            return await _run(_bm_record)
         return await _run(_ea_record, kind)
 
     @app_obj.post("/api/edge-angles/{kind}/results")
     async def ea_res(kind: str):
+        if kind == "mistakes":
+            return await _run(_bm_record)
         await _run(_t3_history)
         return await _run(_ea_record, kind)
 
@@ -24994,6 +25192,7 @@ async def api_book_lines(request: Request, day: str = "", scope: str = "",
                         headers={"Cache-Control": "no-store"})
 
 _BOOK_UI = r"""
+<style>.mpa-hbox{display:flex!important;flex-direction:column!important;gap:7px!important;align-items:stretch!important;min-width:127px!important}button.mpa-hb.mpa-hb.mpa-hb{display:block!important;width:100%!important;min-width:127px!important;height:36px!important;margin:0!important;padding:10px 14px!important;border-width:1px!important;border-style:solid!important;border-radius:10px!important;font:900 11.84px/14px Arial,sans-serif!important;text-align:center!important;white-space:nowrap!important;cursor:pointer!important;box-shadow:none!important}.mpa-hbox>.ncx-noinv,.mpa-hbox>.frank-ai-badge{display:none!important}#bkPickOv button.mpa-hb.mpa-hb.mpa-hb{margin-top:8px!important}@media(max-width:620px){.mpa-hbox{width:100%!important;grid-column:1/-1}}</style>
 <style>
 #bkPickOv{position:fixed;inset:0;z-index:10080;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
 #bkPickOv .bk-box{background:#1b1b1d;border-radius:14px;max-width:360px;width:100%;max-height:85vh;overflow:auto;padding:16px;color:#ffffff;font-family:system-ui,sans-serif}
@@ -25122,7 +25321,7 @@ function open(){
     B.date=d.date;B.quotes=d.quotes;B.books=d.books;
     box.innerHTML='<h3>Pick a Book</h3>';
     [''].concat(Object.keys(LABELS).filter(function(s){return d.books.indexOf(s)>=0;})).forEach(function(s){
-      var x=document.createElement('button');x.type='button';x.className='ncx-parlay';
+      var x=document.createElement('button');x.type='button';x.className='ncx-parlay mpa-hb';var cs=getComputedStyle(document.getElementById('bkPickBtn'));['background-color','background-image','border-color','color'].forEach(function(k){x.style.setProperty(k,cs.getPropertyValue(k),'important');});
       x.textContent=(s===B.slug?'\u2713 ':'')+(s?LABELS[s]:'All Books');x.onclick=function(){choose(s);};box.appendChild(x);
     });
     if(!d.books.length)box.insertAdjacentHTML('beforeend','<div style="margin-top:10px">No book prices are saved for this date yet.</div>');
@@ -25142,16 +25341,12 @@ function mount(){
   if(document.getElementById('bkPickBtn'))return;
   var card=document.querySelector(CARD);if(!card)return;
   var btn=document.createElement('button');btn.type='button';btn.id='bkPickBtn';btn.className='ncx-parlay';btn.onclick=open;
-  var parlay=card.querySelector('[onclick*="PerfectParlayBuilder"]');
-  if(APP==='NHL'){
-    var right=card.querySelector('.frank-head-right');if(!right)return;right.insertBefore(btn,right.firstChild);
-  }else{
-    if(!parlay)return;
-    var host=parlay.parentNode;
-    if(APP==='NFL'){host.style.display='flex';host.style.flexDirection='column';host.style.gap='7px';}
-    if(APP==='MLB'){btn.className='';btn.style.cssText=parlay.style.cssText;}
-    host.insertBefore(btn,parlay);
-  }
+  var parlay=card.querySelector('[onclick*="PerfectParlayBuilder"],[onclick^="openFrankParlay"]');
+  if(!parlay)return;
+  var host=parlay.parentNode;
+  if(APP==='MLB'){btn.className='';btn.style.cssText=parlay.style.cssText;}
+  else{host.classList.add('mpa-hbox');btn.classList.add('mpa-hb');parlay.classList.add('mpa-hb');}
+  host.insertBefore(btn,parlay);
   paint();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
