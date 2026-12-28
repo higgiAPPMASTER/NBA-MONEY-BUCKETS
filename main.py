@@ -24641,6 +24641,9 @@ function _nbaFindDD(i){
   if(!hit){try{var raw=window.__NBA_RAW__,dl=raw&&raw.double_double;
     if(Array.isArray(dl)){for(var k=0;k<dl.length;k++){var r=dl[k];
       if(r&&mpaPlNorm(r.player)===want){hit=Object.assign({},r,{dd_venue_games:r.venue_games||[],dd_opp_games:r.opp_games||[]});break;}}}}catch(x){}}
+  if(!hit&&Array.isArray(window.__mpaPlExtra)){var x=window.__mpaPlExtra;
+    for(var n=0;n<x.length;n++){var d=x[n];
+      if(d&&String(d.stat||'').toUpperCase()==='DD'&&mpaPlNorm(d.player)===want&&Array.isArray(d.venue_games)){hit=Object.assign({},d,{dd_venue_games:d.venue_games,dd_opp_games:d.opp_games||[]});break;}}}
   if(!hit)return null;
   return Object.assign({},hit,{stat:'DD',stat_label:'Double Double',emoji:'\uD83C\uDFC6',
     location:String(hit.venue||'').toUpperCase()==='HOME'?'Home':'Away'});
