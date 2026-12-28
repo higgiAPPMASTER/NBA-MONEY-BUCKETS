@@ -3241,7 +3241,7 @@ def _nba_fn_season_days(today_str: str) -> list:
             missing = [x for x in dates if x not in _NBA_FN_DAY_MEM]
         if missing:
             from concurrent.futures import ThreadPoolExecutor as _TPE
-            with _TPE(max_workers=4) as ex:
+            with _TPE(max_workers=8) as ex:
                 got = list(ex.map(lambda ds: (ds,) + _nba_fn_day_raw(ds), missing))
             ups = []
             for ds, doc, complete in got:
@@ -6029,7 +6029,7 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
     # A full slate can exceed 200 player-season requests. Reusing one HTTP/2
     # connection pool avoids a fresh TLS handshake for every request, while the
     # bounded concurrency and hard deadline prevent an endless loading screen.
-    sem = asyncio.Semaphore(10)
+    sem = asyncio.Semaphore(24)
 
     async def fetch_player_logs(pid: str, client: httpx.AsyncClient):
         season_results = await asyncio.gather(
@@ -16364,7 +16364,7 @@ async def _nba_gp_build(ds: str) -> dict:
         if not games:
             return {"date": ds, "games": [], "message": "No NBA games are scheduled for this date."}
         _nba_gp_check_run()
-        sem = asyncio.Semaphore(4)
+        sem = asyncio.Semaphore(12)
         need = set()
         for g in games:
             for s in range(season - 4, season + 1):
@@ -16414,7 +16414,7 @@ async def _nba_gp_build(ds: str) -> dict:
             for rows in b[3].values():
                 pids.update(x["id"] for x in rows if x["id"])
         _nba_gp_check_run()
-        psem = asyncio.Semaphore(4)
+        psem = asyncio.Semaphore(12)
         pids = sorted(pids)
         logs = await asyncio.gather(*[get_player_gamelogs_espn(p, s, psem, client)
                                       for p in pids for s in (season, season - 1)], return_exceptions=True)
@@ -18691,7 +18691,7 @@ async def nba_day_of_week_record(request: Request, lane: str = "everything"):
              "signals": "Streaks + MPA Specials", "locks": "80-100% Locks", "coach": "Edge Coach",
              "gp": "Game Predictor", "sim": "Sim"}
     wanted = [k for k in names if signed_in or k not in _NBA_DOW_LOGIN_LANES]
-    sem = asyncio.Semaphore(2)
+    sem = asyncio.Semaphore(6)
     async def _run_lane(k):
         async with sem:
             return await asyncio.to_thread(_nba_dow_lane_dates, k)
@@ -19382,7 +19382,7 @@ def _t3_history_store(key: str, ent: dict) -> None:
     with _T3_LOCK:
         # Bound the month cache on the low-memory sport hosts; keep All Time.
         monthly = [k for k in _T3_CACHE if k.startswith("hist:")]
-        if len(monthly) >= 4 and key not in _T3_CACHE:
+        if len(monthly) >= 16 and key not in _T3_CACHE:
             oldest = min(monthly, key=lambda k: _T3_CACHE[k]["ts"])
             _T3_CACHE.pop(oldest, None)
         _T3_CACHE[key] = ent
@@ -23757,7 +23757,7 @@ _R30_BQ_ALIAS = {
     "blocks": "BLK", "blk": "BLK", "steals": "STL", "stl": "STL",
 }
 _R30_BQ_CACHE = {"ts": 0.0, "data": None}
-_R30_BQ_TTL = 90
+_R30_BQ_TTL = 900
 _R30_BOOK_LOCK = _t3_th.Lock()
 _R30_BOOK_RES_CACHE = {}
 _R30_BOOK_RES_TTL = 300
@@ -24086,7 +24086,7 @@ async def roi30_results(mode: str = "top", size: int = 1, month: str = "", dow: 
 # boards the rankings use. Never changes picks, rankings or saved records.
 _RC_STATE = {}
 _RC_LOCK = _t3_th.Lock()
-_RC_TTL = 300
+_RC_TTL = 1800
 
 
 def _r30_boards_today(date_str):
