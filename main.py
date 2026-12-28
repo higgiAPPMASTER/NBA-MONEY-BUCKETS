@@ -8293,7 +8293,7 @@ async function openLadder(key){
   if(String(p.stat||'').toUpperCase()==='DD'&&(Array.isArray(p.dd_venue_games)||Array.isArray(p.dd_opp_games))){
     const vW=String(p.venue||p.location||'').toUpperCase()==='HOME'?'Home':'Away';
     const vg=p.dd_venue_games||[], og=p.dd_opp_games||[];
-    const chips=(a,withOpp)=>a.length?a.map(g=>{const c=g.dd?'#4ade80':'#f87171';
+    const chips=(a,withOpp)=>a.length?a.slice().reverse().map(g=>{const c=g.dd?'#4ade80':'#f87171';
       return '<span class="nba-pc-chip" style="color:'+c+';border-color:'+c+'55;background:'+c+'14">'+_nbaEsc(String(g.d||'').slice(5))+(withOpp&&g.opp?' vs '+_nbaEsc(g.opp):(g.loc?' '+_nbaEsc(String(g.loc).charAt(0)):''))+' · '+_nbaEsc(g.box||'')+'</span>';}).join(''):'<span class="nba-pc-dim">No games</span>';
     const sec=(t,a,withOpp)=>'<div class="nba-pc-sec"><div class="nba-pc-k">'+t+' · '+a.filter(g=>g&&g.dd).length+'/'+a.length+'</div><div class="nba-pc-chips">'+chips(a,withOpp)+'</div></div>';
     _nbaCardShow(_nbaCardShell(p,'#4ade80','<span class="nba-pc-badge">Double Double</span>',
@@ -8334,7 +8334,7 @@ async function openLadder(key){
   const play=_nbaCardPlay(p);
   const line=play.line==null?null:Number(play.line);
   const isHit=v=>{const n=Number(v);if(!play.side||line==null||!isFinite(n))return null;return play.side==='UNDER'?n<line:n>line;};
-  const chips=list=>list.length?list.map(g=>{const h=isHit(g.v),c=h==null?'#ffffff':(h?'#4ade80':'#f87171');
+  const chips=list=>list.length?list.slice().reverse().map(g=>{const h=isHit(g.v),c=h==null?'#ffffff':(h?'#4ade80':'#f87171');
     return '<span class="nba-pc-chip" title="'+_nbaEsc(String(g.d||'').slice(0,10))+'" style="color:'+c+';border-color:'+c+'55;background:'+c+'14">'+_nbaEsc(String(g.v))+'</span>';}).join(''):'<span class="nba-pc-dim">'+(p._logErr?'Game history did not load. Close the card and tap the name again.':'No qualifying games')+'</span>';
   const histLoc=p._both?'home + away':loc;
   const count=list=>list.length&&play.side&&line!=null?list.filter(g=>isHit(g.v)===true).length+'/'+list.length:'—';
@@ -8364,8 +8364,8 @@ async function openLadder(key){
   const t3=(k,v)=>'<div class="nba-pc-tile"><div class="nba-pc-k">'+k+'</div><div class="v">'+v+'</div></div>';
   body+='<div class="nba-pc-three">'+t3('L'+(nums.length||10)+' avg (this season)',_nbaEsc(String(avg)))+t3('L'+(recent.length||10)+' vs line',count(recent))+t3('Vs opponent',count(glog))+'</div>';
   body+=_nbaSliderHtml(play.book_line!=null?play.book_line:play.line,[{label:'Last '+(recent.length||10)+(locName?' '+locName.toLowerCase():''),vals:recent},{label:'Vs '+_nbaEsc(p.opp||'opponent')+(histLoc?' '+_nbaEsc(histLoc):''),vals:glog}]);
-  body+='<div class="nba-pc-sec"><div class="nba-pc-k">Last '+(recent.length||10)+' games · this season'+(locName?' · '+locName.toLowerCase():'')+' (newest first)</div><div class="nba-pc-chips">'+chips(recent)+'</div>'+
-    '<div class="nba-pc-k" style="margin-top:12px">Opponent history'+(p.opp?' · vs '+_nbaEsc(p.opp):'')+(histLoc?' · '+_nbaEsc(histLoc):'')+' (all seasons, newest first)</div><div class="nba-pc-chips">'+chips(glog)+'</div>'+
+  body+='<div class="nba-pc-sec"><div class="nba-pc-k">Last '+(recent.length||10)+' games · this season'+(locName?' · '+locName.toLowerCase():'')+' (newest last)</div><div class="nba-pc-chips">'+chips(recent)+'</div>'+
+    '<div class="nba-pc-k" style="margin-top:12px">Opponent history'+(p.opp?' · vs '+_nbaEsc(p.opp):'')+(histLoc?' · '+_nbaEsc(histLoc):'')+' (all seasons, newest last)</div><div class="nba-pc-chips">'+chips(glog)+'</div>'+
     (play.side?'<div class="nba-pc-dim" style="margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div>':'')+'</div>';
   const tiles=_nbaCardTiles(p).filter(t=>t.id!=='l10avg');
   if(tiles.length)body+='<div class="nba-pc-sec"><div class="nba-pc-k">More stats</div><div class="nbc-tiles" style="margin:0">'+tiles.map(t=>t.html).join('')+'</div></div>';
@@ -8599,7 +8599,7 @@ function _nbaHcCard(r){
   var over=r.pick==='OVER',sideCol=over?'#4ade80':'#f87171',formCol=r.form_key==='double_hot'?'#ef4444':(r.form==='HOT'?'#f97316':'#38bdf8');
   var tip='';try{if(r.tipoff)tip=new Date(r.tipoff).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}catch(e){}
   var head=r.player_id?'<img class="nba-hc-head" loading="lazy" alt="" src="https://a.espncdn.com/i/headshots/nba/players/full/'+encodeURIComponent(r.player_id)+'.png" onerror="this.style.visibility=&#39;hidden&#39;">':'<div class="nba-hc-head"></div>';
-  var chips=(r.recent_games||[]).map(function(g){var v=Number(g.v),hit=over?v>r.line:v<r.line,push=v===Number(r.line);return '<span class="nba-hc-chip '+(push?'push':(hit?'hit':'miss'))+'" title="'+_nbaHcEsc(g.d+' '+(g.loc==='away'?'@ ':'vs ')+g.opp)+'">'+_nbaHcEsc(g.v)+'</span>';}).join('');
+  var chips=(r.recent_games||[]).slice().reverse().map(function(g){var v=Number(g.v),hit=over?v>r.line:v<r.line,push=v===Number(r.line);return '<span class="nba-hc-chip '+(push?'push':(hit?'hit':'miss'))+'" title="'+_nbaHcEsc(g.d+' '+(g.loc==='away'?'@ ':'vs ')+g.opp)+'">'+_nbaHcEsc(g.v)+'</span>';}).join('');
   var odds=r.odds!=null?'<b>'+(r.odds>0?'+':'')+_nbaHcEsc(r.odds)+'</b> <span class="nba-hc-muted">'+_nbaHcEsc(r.book||'Book unavailable')+'</span>':'<span class="nba-hc-muted">No genuine price · tracked W/L only</span>';
   var edge=r.edge==null?'<span class="nba-hc-muted">Edge —</span>':'<span style="color:'+(r.edge>0?'#4ade80':'#f87171')+';font-weight:800">Edge '+(r.edge>0?'+':'')+Number(r.edge).toFixed(1)+' pts</span>';
   var prob=r.app_probability==null?'':' <span class="nba-hc-muted">· True Prob '+Number(r.app_probability).toFixed(1)+'% vs Book '+(r.implied_probability==null?'—':Number(r.implied_probability).toFixed(1)+'%')+'</span>';
@@ -8668,7 +8668,7 @@ function _nbaFnCard(r){
   var diff=Number(r.allowed_diff||0);
   var tag=over?'<span class="nba-fn-tag nba-fn-soft">SOFT &middot; BOTTOM 10</span>':'<span class="nba-fn-tag nba-fn-tough">TOUGH &middot; TOP 10</span>';
   if(r.elite)tag+='<span class="nba-fn-tag nba-fn-elite">'+(over?'BOTTOM 5':'TOP 5')+'</span>';
-  var chips=(r.recent_games||[]).map(function(g){var v=Number(g.v),hit=over?v>r.line:v<r.line,push=v===Number(r.line);return '<span class="nba-hc-chip" style="background:'+(push?'#334155':(hit?'rgba(34,197,94,.18)':'rgba(239,68,68,.18)'))+';color:'+(push?'#ffffff':(hit?'#4ade80':'#f87171'))+';border-radius:6px;padding:1px 5px;margin-right:3px;font-weight:800;font-size:.66rem">'+E(g.v)+'</span>';}).join('');
+  var chips=(r.recent_games||[]).slice().reverse().map(function(g){var v=Number(g.v),hit=over?v>r.line:v<r.line,push=v===Number(r.line);return '<span class="nba-hc-chip" style="background:'+(push?'#334155':(hit?'rgba(34,197,94,.18)':'rgba(239,68,68,.18)'))+';color:'+(push?'#ffffff':(hit?'#4ade80':'#f87171'))+';border-radius:6px;padding:1px 5px;margin-right:3px;font-weight:800;font-size:.66rem">'+E(g.v)+'</span>';}).join('');
   var odds=r.odds!=null?'<b>'+(r.odds>0?'+':'')+E(r.odds)+'</b> <span class="nba-hc-muted">'+E(r.book||'Book unavailable')+'</span>':'<span class="nba-hc-muted">No genuine price &middot; W/L only</span>';
   var edge=r.edge!=null?' &middot; Edge <b style="color:'+(r.edge>0?'#4ade80':'#f87171')+'">'+(r.edge>0?'+':'')+E(r.edge)+'%</b>':'';
   return '<div class="nba-hc-card" style="--fc:'+fc+'">'+
@@ -9923,7 +9923,7 @@ function _nbaBoDetailHtml(x,tileCss,kCss,secCss){
  var tile=function(k,v,sub,col){return '<div style="'+tileCss+'"><div style="'+kCss+'">'+k+'</div><div style="color:'+(col||'#ffffff')+';font-weight:900;font-size:1.05rem;margin-top:3px">'+v+'</div>'+(sub?'<div style="color:#ffffff;font-size:.62rem;margin-top:2px">'+sub+'</div>':'')+'</div>';};
  var sw=Number(x.bo_min_swing||0),swc=sw<0?'#f87171':'#4ade80',ln=Number(x.line);
  var hit=function(v){var n=Number(v);return x.side==='UNDER'?n<ln:n>ln;};
- var hist=(x.bo_history||[]).map(function(g){var h=hit(g.v),c=h?'#4ade80':'#f87171';
+ var hist=(x.bo_history||[]).slice().reverse().map(function(g){var h=hit(g.v),c=h?'#4ade80':'#f87171';
   return '<span title="'+_nbaEsc(String(g.d||''))+'" style="font-size:.7rem;font-weight:800;padding:4px 7px;border-radius:7px;color:'+c+';border:1px solid '+c+'55;background:'+c+'14">'+_nbaEsc(String(g.d||'').slice(5))+' vs '+_nbaEsc(String(g.opp||''))+' ('+(g.m>0?'+':'')+g.m+') · '+_nbaEsc(String(g.min))+' min · <b>'+_nbaEsc(String(g.v))+'</b></span>';}).join('');
  var spread=x.bo_strong_spread!=null?(_nbaEsc(String(x.bo_strong))+' '+(Number(x.bo_strong_spread)>0?'+':'')+_nbaEsc(String(x.bo_strong_spread))):'not posted';
  return '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">'+
@@ -9935,7 +9935,7 @@ function _nbaBoDetailHtml(x,tileCss,kCss,secCss){
    tile('In blowouts',_nbaEsc(String(x.bo_hits))+'/'+_nbaEsc(String(x.bo_total)),'avg '+_nbaEsc(String(x.bo_avg)))+
    tile('Other games',_nbaEsc(String(x.bo_other_hits))+'/'+_nbaEsc(String(x.bo_other_total)),'avg '+_nbaEsc(String(x.bo_other_avg==null?'—':x.bo_other_avg)))+
    tile('Role',_nbaEsc(String(x.bo_role||'')),_nbaEsc(String(x.bo_mpg))+' MPG · '+_nbaEsc(String(x.bo_team_role||'').toLowerCase()))+'</div>'+
-  '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">HIS BLOWOUT GAMES (15+ MARGIN) · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">('+_nbaEsc(String(x.bo_seasons||'this season'))+', newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(hist||'<span style="color:#ffffff;font-size:.78rem">No blowout games saved</span>')+'</div>'+
+  '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">HIS BLOWOUT GAMES (15+ MARGIN) · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">('+_nbaEsc(String(x.bo_seasons||'this season'))+', newest last)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(hist||'<span style="color:#ffffff;font-size:.78rem">No blowout games saved</span>')+'</div>'+
   '<div style="color:#ffffff;font-size:.64rem;margin-top:9px">(+/-) = his team&#39;s final margin · <span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>';
 }
 function _ncxTab(key){
@@ -10849,7 +10849,7 @@ function nbaCoachDetail(i){
  var _isHit=function(v){var n=Number(v);if(!isFinite(n)||!isFinite(lineNum))return null;return x.side==='UNDER'?n<lineNum:n>lineNum;};
  var _chips=function(list){
   if(!list.length)return '<span style="color:#ffffff;font-size:.78rem">No qualifying games</span>';
-  return list.map(function(v){var h=_isHit(v),c=h==null?'#ffffff':(h?'#4ade80':'#f87171');
+  return list.slice().reverse().map(function(v){var h=_isHit(v),c=h==null?'#ffffff':(h?'#4ade80':'#f87171');
    return '<span style="min-width:30px;text-align:center;font-size:.8rem;font-weight:900;padding:4px 7px;border-radius:7px;color:'+c+';border:1px solid '+c+'55;background:'+c+'14">'+_nbaEsc(String(v))+'</span>';}).join('');
  };
  var games=(x.game_log||[]).filter(function(v){return v!=null&&v!=='';});
@@ -10874,7 +10874,7 @@ function nbaCoachDetail(i){
  if(isDd){
   var _ddChips=function(list,withOpp){
    if(!list||!list.length)return '<span style="color:#ffffff;font-size:.78rem">No games</span>';
-   return list.map(function(g){var c=g.dd?'#4ade80':'#f87171';
+   return list.slice().reverse().map(function(g){var c=g.dd?'#4ade80':'#f87171';
     return '<span title="'+_nbaEsc(String(g.d||''))+'" style="font-size:.72rem;font-weight:800;padding:4px 7px;border-radius:7px;color:'+c+';border:1px solid '+c+'55;background:'+c+'14">'+_nbaEsc(String(g.d||'').slice(5))+(withOpp&&g.opp?' vs '+_nbaEsc(g.opp):(g.loc?' '+_nbaEsc(String(g.loc).charAt(0)):''))+' · '+_nbaEsc(g.box||'')+'</span>';}).join('');
   };
   var _ddTile=function(k,h,t){return '<div style="'+tileCss+'"><div style="'+kCss+'">'+k+'</div><div style="color:#ffffff;font-weight:900;font-size:1.05rem;margin-top:3px">'+(t?_nbaEsc(String(h))+'/'+_nbaEsc(String(t)):'—')+'</div></div>';};
@@ -10882,7 +10882,7 @@ function nbaCoachDetail(i){
   ddHtml='<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px">'+
    _ddTile('Last 5 '+vWord,x.dd_venue_hits,x.dd_venue_total)+_ddTile('Last 5 vs opp',x.dd_opp_hits,x.dd_opp_total)+
    _ddTile('Last 10',x.dd_l10_hits,x.dd_l10_total)+_ddTile('This season',x.dd_season_hits,x.dd_season_total)+'</div>'+
-   '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+((x.dd_venue_games||[]).length)+' '+vWord.toUpperCase()+' GAMES <span style="color:#ffffff;font-weight:700;letter-spacing:0">(newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+_ddChips(x.dd_venue_games,true)+'</div>'+
+   '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+((x.dd_venue_games||[]).length)+' '+vWord.toUpperCase()+' GAMES <span style="color:#ffffff;font-weight:700;letter-spacing:0">(newest last)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+_ddChips(x.dd_venue_games,true)+'</div>'+
    '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">LAST '+((x.dd_opp_games||[]).length)+' VS '+_nbaEsc(String(x.opp||'').toUpperCase())+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">(any venue, all seasons)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+_ddChips(x.dd_opp_games,false)+'</div>'+
    '<div style="color:#ffffff;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = double-double · <span style="color:#f87171">Red</span> = no double-double · p/r/a = points/rebounds/assists</div></div>';
  }
@@ -10921,8 +10921,8 @@ function nbaCoachDetail(i){
   '<div style="'+tileCss+'"><div style="'+kCss+'">'+(games.length?'L'+games.length+' avg (this season)':'Season avg')+'</div><div style="color:#ffffff;font-weight:900;font-size:1.05rem;margin-top:3px">'+_nbaEsc(String(x.recent_average==null?'—':x.recent_average))+'</div></div>'+
   '<div style="'+tileCss+'"><div style="'+kCss+'">'+(games.length?'L'+games.length+' vs line':'Last 10 vs line')+'</div><div style="color:#ffffff;font-weight:900;font-size:1.05rem;margin-top:3px">'+(games.length?gHits+'/'+games.length:'—')+'</div></div>'+
   '<div style="'+tileCss+'"><div style="'+kCss+'">Vs opponent</div><div style="color:#ffffff;font-weight:900;font-size:1.05rem;margin-top:3px">'+(oppList.length?oHits+'/'+oppList.length:'—')+'</div></div></div>'+
- '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+(games.length||10)+' GAMES · THIS SEASON · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">(newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(games.length?_chips(games):'<span style="color:#ffffff;font-size:.78rem">No current-season games saved for this play. Run the date again to load them.</span>')+'</div>'+
-  '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">OPPONENT HISTORY'+(x.opp?' · VS '+_nbaEsc(String(x.opp).toUpperCase()):'')+(x.opp_venue==='HOME'||x.opp_venue==='AWAY'?' · '+_nbaEsc(x.opp_venue):'')+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">(all seasons, newest first)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(oppList.length?_chips(oppList):'<span style="color:#ffffff;font-size:.78rem">'+_nbaEsc(String(x.opponent_history||'No qualifying opponent history'))+'</span>')+'</div>'+
+ '<div style="'+secCss+'"><div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin-bottom:8px">LAST '+(games.length||10)+' GAMES · THIS SEASON · '+_nbaEsc(x.side)+' '+_nbaEsc(String(x.line))+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">(newest last)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(games.length?_chips(games):'<span style="color:#ffffff;font-size:.78rem">No current-season games saved for this play. Run the date again to load them.</span>')+'</div>'+
+  '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">OPPONENT HISTORY'+(x.opp?' · VS '+_nbaEsc(String(x.opp).toUpperCase()):'')+(x.opp_venue==='HOME'||x.opp_venue==='AWAY'?' · '+_nbaEsc(x.opp_venue):'')+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">(all seasons, newest last)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(oppList.length?_chips(oppList):'<span style="color:#ffffff;font-size:.78rem">'+_nbaEsc(String(x.opponent_history||'No qualifying opponent history'))+'</span>')+'</div>'+
   '<div style="color:#ffffff;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>'))+
  '<div class="nba-how" style="margin-top:10px;color:#ffffff;font-size:.76rem;line-height:1.5">'+_nbaEsc(x.selection_reason||'Positive Coach Edge based on opponent history and the exact sportsbook price.')+'</div>'+
  '<button onclick="_nbaCoachOpenBet()" style="width:100%;margin-top:14px;padding:12px 14px;background:linear-gradient(90deg,#4338ca,#6366f1);color:#fff;border:0;border-radius:11px;font-weight:900;cursor:pointer;letter-spacing:.02em">Open exact bet form</button>'+
