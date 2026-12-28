@@ -18651,6 +18651,10 @@ def _nba_dow_json(request: Request, payload: dict):
     return _Resp(content=raw, media_type="application/json")
 
 
+_NBA_DOW_CACHE = {}        # (signed in) -> (time, payload) for the Everything report
+_NBA_DOW_TTL = 900
+
+
 @app.get("/api/nba/day-of-week-record")
 async def nba_day_of_week_record(request: Request, lane: str = "everything"):
     """Read-only weekday report source. `everything` (default) combines every
@@ -18685,13 +18689,16 @@ async def nba_day_of_week_record(request: Request, lane: str = "everything"):
         except RuntimeError:
             return _JR({"detail": "This saved NBA record is unavailable. Please retry."}, status_code=503)
         return _nba_dow_json(request, {"dates": dates, "lane": lane})
-    # Everything: read with bounded concurrency (2 at a time) so peak server RAM
-    # stays low, slimming each lane as soon as it arrives.
+    # Everything: read 2 record groups at a time (more overloads the database),
+    # and keep the finished answer ready for 15 minutes.
+    kept = _NBA_DOW_CACHE.get(bool(signed_in))
+    if kept and time.time() - kept[0] < _NBA_DOW_TTL:
+        return _nba_dow_json(request, kept[1])
     names = {"main": "Main", "overflow": "Overflow", "hotcold": "Hot / Cold", "funnel": "Funnel",
              "signals": "Streaks + MPA Specials", "locks": "80-100% Locks", "coach": "Edge Coach",
              "gp": "Game Predictor", "sim": "Sim"}
     wanted = [k for k in names if signed_in or k not in _NBA_DOW_LOGIN_LANES]
-    sem = asyncio.Semaphore(6)
+    sem = asyncio.Semaphore(2)
     async def _run_lane(k):
         async with sem:
             return await asyncio.to_thread(_nba_dow_lane_dates, k)
@@ -18706,8 +18713,11 @@ async def nba_day_of_week_record(request: Request, lane: str = "everything"):
     if not parts:
         return _JR({"detail": "Saved NBA records are unavailable. Please retry."}, status_code=503)
     locked_out = [names[k] for k in names if k not in wanted]
-    return _nba_dow_json(request, {"dates": _nba_dow_merge(parts), "lane": "everything",
-                                   "missing": missing, "login_required": locked_out})
+    payload = {"dates": _nba_dow_merge(parts), "lane": "everything",
+               "missing": missing, "login_required": locked_out}
+    if not missing:
+        _NBA_DOW_CACHE[bool(signed_in)] = (time.time(), payload)
+    return _nba_dow_json(request, payload)
 
 
 @app.get("/health")
@@ -31343,7 +31353,7 @@ def _t3_refresh_behind(key, saved_key, month, dow, slate) -> None:
 def _t3_warm_today() -> None:
     """Have All Time and today's weekday rankings ready before the first click."""
     from datetime import date as _d
-    _t3_time.sleep(200)
+    _t3_time.sleep(45)
     while True:
         try:
             today = _t3_today()
