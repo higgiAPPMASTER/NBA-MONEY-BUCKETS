@@ -101,7 +101,6 @@ STAT_CONFIG = {
 
 HIT_RATE_MIN  = 0.70
 MIN_GAMES     = 2
-MIN_MINUTES   = 10.0
 ESPN_SEASONS  = [2026, 2025, 2024, 2023, 2022, 2021, 2020]
 TOP_N         = 12
 
@@ -152,7 +151,6 @@ ODDS_ALTERNATE_MARKET_MAP = {
     "player_steals_alternate":                    "STL",
 }
 MIN_GAMES     = 1
-MIN_MINUTES   = 10.0
 ESPN_SEASONS  = [2026, 2025, 2024, 2023, 2022, 2021, 2020]   # ESPN uses season END year — 7 seasons for full career H/A history
 
 
@@ -180,7 +178,7 @@ _NBA_GAMELOG_CACHE: Dict[tuple, List[Dict]] = {}
 # Completed seasons never change, so their parsed logs are also kept on disk:
 # a woken/restarted instance reuses them instead of re-downloading ~1 MB per
 # player-season. The in-progress season stays memory-only with a short TTL.
-_NBA_GAMELOG_DIR = _CACHE_DIR / "nba_gamelogs"
+_NBA_GAMELOG_DIR = _CACHE_DIR / "nba_gamelogs_v2"
 _NBA_GAMELOG_DIR.mkdir(parents=True, exist_ok=True)
 _NBA_GAMELOG_CUR_TTL = 600
 _NBA_GAMELOG_CUR_TS: Dict[tuple, float] = {}
@@ -4629,14 +4627,13 @@ async def get_player_gamelogs_espn(player_id: str, season: int,
         if not labels or len(stats) != len(labels):
             continue
 
-        # Skip garbage time / DNP games
+        # Every game he played counts, however short (books grade it). ESPN
+        # lists no game log row for a game he sat out.
         min_idx = next((i for i, label in enumerate(labels)
                         if str(label).upper() == "MIN"), 0)
         # Honest MPG keeps every game's minutes, short nights included.
         _NBA_MIN_LOG.setdefault(str(player_id), {})[str(eid)] = (
             ev_info.get('gameDate', ''), parse_min(stats[min_idx]))
-        if parse_min(stats[min_idx]) < MIN_MINUTES:
-            continue
         # Missing/misaligned provider values are not zero-stat performances.
         base_stats = {key: _nba_extract_stat(stats, key, labels)
                       for key in ("PTS", "REB", "AST", "FG3M", "BLK", "STL")}
