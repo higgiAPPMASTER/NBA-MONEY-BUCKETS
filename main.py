@@ -841,7 +841,8 @@ def _nba_trk_bg(date_str: str, result: dict):
         _nba_trk_bg_now(date_str, result)
 
 
-def _nba_trk_bg_now(date_str: str, result: dict):
+def _nba_save_record_snapshots(date_str: str, result: dict):
+    """The five pregame record snapshots (Main, Locks, Funnels, Streaks, Hot/Cold)."""
     if not _nba_official_board(result):
         return
     try:
@@ -864,6 +865,12 @@ def _nba_trk_bg_now(date_str: str, result: dict):
         _nba_save_lk_snapshot(date_str, result)
     except Exception as exc:
         print(f"[nba_lk_track] snapshot NOT saved for {date_str}: {exc}")
+
+
+def _nba_trk_bg_now(date_str: str, result: dict):
+    if not _nba_official_board(result):
+        return
+    _nba_save_record_snapshots(date_str, result)
     try:
         _t3_capture_bg()
     except Exception as exc:
@@ -6489,6 +6496,8 @@ async def _run_analysis_core(selected_date: str = None, force: bool = False) -> 
     else:
         print(f"[Cache] SKIP write — no prop lines yet for {today_str} (will retry on next request)")
     if not historical_replay:
+        # Records save first, before anything else can queue or restart.
+        await asyncio.to_thread(_nba_save_record_snapshots, today_str, result)
         if today_str == _t3_today():
             _t3_run_save()
         _nba_th.Thread(target=_nba_trk_bg, args=(today_str, result), daemon=True).start()
@@ -29018,6 +29027,7 @@ def _t3_run_save():
                         failed += 1
                         print(f"[run-save] {label} failed: {exc!r}")
                 print(f"[run-save] saved {len(jobs) - failed} of {len(jobs)} ticket screens")
+                _t3_run_mark({"at": datetime.utcnow().isoformat()})
                 with _T3_RUN_LOCK:
                     if _T3_RUN_STATE["last"] <= began:
                         _T3_RUN_STATE["running"] = False
@@ -29027,6 +29037,50 @@ def _t3_run_save():
             raise
 
     _th.Thread(target=_go, daemon=True, name="run-save").start()
+
+
+_T3_RUN_MARK = "__run_saved__"
+
+
+def _t3_run_mark(detail: dict) -> None:
+    _t3_upsert([{"app": _T3_APP, "date": _t3_today(), "category": _T3_RUN_MARK,
+                 "side": "ALL", "wins": 0, "losses": 0, "locked": False, "detail": detail}])
+
+
+def _t3_run_catch_up() -> None:
+    """A restart can cut off the save that follows a run. After startup, finish
+    it from today's saved board (no picks run, no odds pull). Two tries at most."""
+    import time as _tm
+    _tm.sleep(120)
+    try:
+        today = _t3_today()
+        rows = _nba_sb_get({"app": f"eq.{_NBA_LIVE_BOARD_APP}", "date": f"eq.{today}",
+                            "category": "eq.__board__", "select": "saved_at:detail->>saved_at"})
+        saved_at = str((rows[0] if rows else {}).get("saved_at") or "").rstrip("Z")
+        if not saved_at:
+            return
+        rows = _t3_read({"app": f"eq.{_T3_APP}", "date": f"eq.{today}",
+                         "category": f"eq.{_T3_RUN_MARK}", "select": "detail"})
+        mark = (rows[0].get("detail") if rows else None) or {}
+        tries = int(mark.get("tries") or 0) if mark.get("board") == saved_at else 0
+        if str(mark.get("at") or "") >= saved_at or tries >= 2:
+            return
+        board = _nba_read_live_board(today)
+        if not board:
+            return
+        _t3_run_mark({"at": mark.get("at"), "board": saved_at, "tries": tries + 1})
+        with _nba_heavy_job():
+            _nba_save_record_snapshots(today, board)
+        _t3_run_save()
+        print(f"[run-save] finishing the interrupted save for {today}")
+    except Exception as exc:
+        print(f"[run-save] catch-up failed: {exc!r}")
+
+
+@app.on_event("startup")
+async def _t3_start_run_catch_up():
+    import threading as _th
+    _th.Thread(target=_t3_run_catch_up, daemon=True, name="run-catch-up").start()
 
 
 def _t3_hold(legs, now_utc) -> bool:
