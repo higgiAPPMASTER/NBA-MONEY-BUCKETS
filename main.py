@@ -21011,7 +21011,7 @@ def _ea_record(kind: str) -> dict:
 _BM_CAT = "__book_mistakes__"
 _BM_MIN_EDGE = 0.05
 _BM_MIN_OTHERS = 3
-_BM_ODDS = (-104, 120)                  # near even money only
+_BM_ODDS = (-110, 150)                  # price range shown
 _BM_FLOOR = -700
 _BM_MARKETS = {"player_points": "Points", "player_rebounds": "Rebounds", "player_assists": "Assists", "player_threes": "3-Pointers", "player_points_rebounds_assists": "Pts+Reb+Ast", "player_points_rebounds": "Pts+Reb", "player_points_assists": "Pts+Ast", "player_rebounds_assists": "Reb+Ast", "player_blocks": "Blocks", "player_steals": "Steals"}
 _BM_LOCK = __import__("threading").Lock()
@@ -21191,7 +21191,7 @@ def _bm_today(legs: int = 1) -> dict:
         tickets += day
     return {"date": today, "stake": _T3_STAKE, "tickets": tickets,
             "desc": ("Each parlay pairs two of the day's plays, most likely first. " if legs == 2 else "") +
-                    ("Plays priced -104 to +120 where one sportsbook pays at least 5% more than the fair "
+                    ("Plays priced -110 to +150 where one sportsbook pays at least 5% more than the fair "
                      "price from 3 or more other books on the same line. Most likely winner first. Updated each time picks are run, and locked "
                      "at game time. Check the price is still there before betting.")}
 
