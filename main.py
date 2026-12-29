@@ -6901,8 +6901,7 @@ footer{text-align:center;padding:32px 24px;color:#ffffff;font-size:.78rem;border
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#8b5cf6" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('stacks','Correlated Stacks (2-Leg Same-Team)');})">&#128279; Correlated Stacks</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('mistakes','Book Mistakes');})">&#128270; Book Mistakes</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('easy','Easy Line Plays');})">&#127919; Easy Line Plays</button>
-<button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openTopDog();})">&#127942; Top Dog</button>
-<button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openTopDogOvers();})">&#127942; Top Dog Overs</button>
+<button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openTopDog();})">&#127942; Top Dogs</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#06b6d4" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('rest_alt','NBA Rest (B2B) & Altitude Edge');})">&#9968; Rest &amp; Altitude</button>
     <div class="nba-menu-head records" role="presentation">&#128202; Records</div>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#4338ca" onclick="_nbaNavGo(function(){_nbaOvOpen('nba-track-section');})">&#128202; Track Record</button>
@@ -26875,7 +26874,7 @@ def _td_record(force: bool = False) -> dict:
     if "td_days" not in hist:
         hist = _t3_history(force=True)     # saved history from before this category
     if "td_days" not in hist:
-        raise RuntimeError(hist.get("td_error") or "The Top Dog Record could not be built.")
+        raise RuntimeError(hist.get("td_error") or "The Top Dogs Unders Record could not be built.")
     if hist.get("td_rule") != _td_rule():
         # The saved history was built with the old rule: rebuild its plays once.
         with _T3_BUILD_LOCK:
@@ -26944,7 +26943,7 @@ async def top_dog_today():
         return _JR(await asyncio.to_thread(_td_today, True), headers={"Cache-Control": "no-store"})
     except Exception as exc:
         print(f"[Top Dog] today failed: {exc!r}")
-        return _JR({"detail": "Top Dog are unavailable right now. Please retry."}, status_code=503)
+        return _JR({"detail": "Top Dogs Unders are unavailable right now. Please retry."}, status_code=503)
 
 
 @app.get("/api/top-dog/record")
@@ -26958,7 +26957,7 @@ async def top_dog_record(force: bool = False):
         return _JR(await asyncio.to_thread(_td_record, force), headers={"Cache-Control": "no-store"})
     except Exception as exc:
         print(f"[Top Dog] record failed: {exc!r}")
-        return _JR({"detail": "Top Dog Record is unavailable right now. Please retry."}, status_code=503)
+        return _JR({"detail": "Top Dogs Unders Record is unavailable right now. Please retry."}, status_code=503)
 
 
 @app.post("/api/top-dog/results")
@@ -26968,7 +26967,7 @@ async def top_dog_results():
         return _JR(await asyncio.to_thread(_td_get_results), headers={"Cache-Control": "no-store"})
     except Exception as exc:
         print(f"[Top Dog] get results failed: {exc!r}")
-        return _JR({"detail": str(exc) or "Could not get Top Dog results right now. Please retry."}, status_code=503)
+        return _JR({"detail": str(exc) or "Could not get Top Dogs Unders results right now. Please retry."}, status_code=503)
 
 
 _TD_UI = r"""
@@ -27027,11 +27026,12 @@ _TD_UI = r"""
 </style>
 <div id="tdOv" role="dialog" aria-modal="true" aria-labelledby="tdTitle" onclick="if(event.target===this)closeTopDog()">
   <div id="tdPanel">
-    <div class="cp-bar"><span class="cp-title" id="tdTitle">&#127942; Top Dog</span><span><button type="button" class="cp-btn" onclick="tdLoad(true)">Refresh</button> <button type="button" class="cp-btn" onclick="closeTopDog()" aria-label="Close">&#10005; Close</button></span></div>
+    <div class="cp-bar"><span class="cp-title" id="tdTitle">&#127942; Top Dogs</span><span><button type="button" class="cp-btn" onclick="tdLoad(true)">Refresh</button> <button type="button" class="cp-btn" onclick="closeTopDog()" aria-label="Close">&#10005; Close</button></span></div>
+    <div role="group" aria-label="Unders or Overs" style="display:flex;gap:8px;padding:8px 12px"><button type="button" class="cp-tab on" aria-pressed="true" onclick="topDogsSide('under')" style="flex:1">Unders</button><button type="button" class="cp-tab" aria-pressed="false" onclick="topDogsSide('over')" style="flex:1">Overs</button></div>
     <div class="cp-tabs" role="tablist" aria-label="View" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="cp-tab on" id="tdTabToday" role="tab" onclick="tdTab('today')">Today's Plays</button>
-        <button type="button" class="cp-tab" id="tdTabRec" role="tab" onclick="tdTab('record')">Top Dog Record</button>
+        <button type="button" class="cp-tab" id="tdTabRec" role="tab" onclick="tdTab('record')">Unders Record</button>
       </div>
       <div role="group" aria-label="Ticket type" style="display:flex;gap:4px;background:#0b1220;padding:3px;border-radius:999px;border:1px solid #1e293b">
         <button type="button" class="cp-tab on" id="tdModeSingles" onclick="tdMode('singles')" style="padding:4px 12px;font-size:.76rem;border-radius:999px">Singles</button>
@@ -27117,7 +27117,7 @@ window.openTdWhy=function(idx){
       '<div class="cp-why-pill">Best price <b>'+am(p.odds)+'</b>'+(p.book?' ('+esc(p.book)+')':'')+' &middot; Band <b>'+am(r.lo)+' to '+am(r.hi)+'</b></div>'+
       resHtml+
     '</div>'+
-    '<p class="cp-note nba-how">This play qualified for Top Dog because this exact player, market, side, and line landed in the Top 10 of '+esc(p.boards_n)+' separate categories on the same day, ranked #1 on at least two of them, with its best sportsbook price inside the band.</p>'+
+    '<p class="cp-note nba-how">This play qualified for Top Dogs Unders because this exact player, market, side, and line landed in the Top 10 of '+esc(p.boards_n)+' separate categories on the same day, ranked #1 on at least two of them, with its best sportsbook price inside the band.</p>'+
     '<table class="cp-t"><thead><tr><th>Section</th><th>Category</th><th class="r">Rank</th><th class="r">Odds</th><th>Board stats</th></tr></thead><tbody>'+
     bdet.map(function(b){
       var shtml=sigHtml(b.sig);
@@ -27192,10 +27192,10 @@ function renderToday(){
     var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.0)/100);
     var built=buildTwoLeg(_plays),tks=built.tickets,openT=tks.filter(function(t){return !t.started;});
     var leftNote=built.leftover.length?('<p class="cp-note" style="margin-top:8px">Unpaired leftover single today: '+built.leftover.map(function(x){return esc(x.name)+' ('+esc(x.side)+' '+esc(x.line)+' '+esc(x.market)+')';}).join(', ')+'</p>'):'';
-    box.innerHTML='<p class="cp-note"><b>2-Leg Parlays Mode</b> ('+esc(d.sport)+'): pairs today&#39;s Top Dog ('+esc(ruleTxt(d.rule))+') into 2-leg parlays (different players and teams) in ranked order at 1% of your bank. Click any player name or Why to inspect.</p>'+
+    box.innerHTML='<p class="cp-note"><b>2-Leg Parlays Mode</b> ('+esc(d.sport)+'): pairs today&#39;s Top Dogs Unders ('+esc(ruleTxt(d.rule))+') into 2-leg parlays (different players and teams) in ranked order at 1% of your bank. Click any player name or Why to inspect.</p>'+
       window.MPA_BANK.panel({id:'td',pct:{2:0.01}})+
       '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>2-Leg Parlays</span><b>'+tks.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+openT.length+'</b></div><div class="cp-kpi"><span>Bet per 2-Leg ('+(window.MPA_BANK.whatIf()?'what-if':'1%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*openT.length).toFixed(2)+'</b></div></div>'+
-      (tks.length?(tks.map(function(t,i){return parlayCard(t,i,stake,{date:d.date,rule:d.rule,graded:false});}).join('')+leftNote):'<p class="cp-empty">Need at least 2 distinct-player Top Dog plays today to form a 2-leg parlay.</p>');
+      (tks.length?(tks.map(function(t,i){return parlayCard(t,i,stake,{date:d.date,rule:d.rule,graded:false});}).join('')+leftNote):'<p class="cp-empty">Need at least 2 distinct-player Top Dogs Unders plays today to form a 2-leg parlay.</p>');
     return;
   }
   var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.5)/100),open=_plays.filter(function(p){return !p.started;});
@@ -27203,7 +27203,7 @@ function renderToday(){
   box.innerHTML='<p class="cp-note">Rule for '+esc(d.sport)+': '+esc(ruleTxt(d.rule))+'. Each player gets one bet of 1.5% of your bank, split between his plays. Click any player name to see why they made this board. Never bet a play twice.</p>'+
     window.MPA_BANK.panel({id:'td',pct:{1:0.015}})+
     '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>Plays today</span><b>'+_plays.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+open.length+'</b></div><div class="cp-kpi"><span>Bet per play ('+(window.MPA_BANK.whatIf()?'what-if':'1.5%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+open.reduce(function(t,p){return t+stake/nOf(p);},0).toFixed(2)+'</b></div></div>'+
-    (_plays.length?_plays.map(function(p,i){return playCard(p,stake,{date:d.date,rule:d.rule,graded:false},i,nOf(p));}).join(''):'<p class="cp-empty">'+(window.MPA_BANK.sweetSpot()&&(d.plays||[]).length?'No Top Dog plays are priced between -150 and +120 today.':'No play meets the Top Dog rule today. That is normal on small slates; skip the day.')+'</p>');
+    (_plays.length?_plays.map(function(p,i){return playCard(p,stake,{date:d.date,rule:d.rule,graded:false},i,nOf(p));}).join(''):'<p class="cp-empty">'+(window.MPA_BANK.sweetSpot()&&(d.plays||[]).length?'No Top Dogs Unders plays are priced between -150 and +120 today.':'No play meets the Top Dogs Unders rule today. That is normal on small slates; skip the day.')+'</p>');
 }
 function renderRec(){
   syncModeBtns();
@@ -27234,7 +27234,7 @@ function renderRec(){
     });
     var roi=st?pl/st*100:null;
     box.innerHTML=window.MPA_BANK.panel({id:'td',pct:{2:0.01}})+
-      '<p class="cp-note"><b>2-Leg Parlays Record (December Backfill from 2026-12-01)</b>: pairs each December day&#39;s saved Top Dog single picks into 2-leg parlays (different players and teams) in ranked order and grades every ticket from the settled leg results.</p>'+
+      '<p class="cp-note"><b>2-Leg Parlays Record (December Backfill from 2026-12-01)</b>: pairs each December day&#39;s saved Top Dogs Unders single picks into 2-leg parlays (different players and teams) in ranked order and grades every ticket from the settled leg results.</p>'+
       warns+
       '<div class="cp-ctl"><label>Show<select id="tdPScope" onchange="tdPScope(this.value)"><option value="dec"'+(pscope==='dec'?' selected':'')+'>December backfill (from 2026-12-01)</option><option value="track"'+(pscope==='track'?' selected':'')+'>Tracking only (from '+esc(d.start)+')</option></select></label><button type="button" class="cp-btn pri" id="tdGetResBtn" onclick="tdGetResults()"'+(GETTING?' disabled':'')+'>'+(GETTING?'Getting results...':'Get Results')+'</button></div>'+
       '<div class="cp-sum"><div class="cp-kpi"><span>2-Legs graded</span><b>'+(w+l)+'</b></div><div class="cp-kpi"><span>Won-Lost-Push</span><b>'+w+'-'+l+'-'+p+'</b></div><div class="cp-kpi"><span>Win %</span><b>'+(w+l?Math.round(w/(w+l)*1000)/10+'%':'-')+'</b></div><div class="cp-kpi"><span>Total bet</span><b>$'+st.toFixed(2)+'</b></div><div class="cp-kpi"><span>Profit</span><b class="'+cls(pl)+'">'+money(pl)+'</b></div><div class="cp-kpi"><span>ROI</span><b class="'+cls(pl)+'">'+(roi==null?'-':(roi>=0?'+':'')+roi.toFixed(1)+'%')+'</b></div><div class="cp-kpi"><span>Pending</span><b>'+pe+'</b></div><div class="cp-kpi"><span>Your bank at 1% (from $'+_b0.toFixed(2)+')</span><b class="'+cls(bank-_b0)+'">$'+bank.toFixed(2)+'</b></div><div class="cp-kpi"><span>Bank low / high</span><b>$'+low.toFixed(0)+' / $'+hi.toFixed(0)+'</b></div></div>'+
@@ -27242,7 +27242,7 @@ function renderRec(){
         var dw=0,dl=0,dp=0;
         x.tickets.forEach(function(t){if(t.result==='WIN'){dw++;dp+=stake*(t.payDec-1);}else if(t.result==='LOSS'){dl++;dp-=stake;}});
         return '<details class="cp-day"><summary><span>'+esc(x.date)+' &middot; '+x.tickets.length+' 2-leg parlays &middot; '+dw+'-'+dl+'</span><span class="'+cls(dp)+'">'+money(dp)+'</span></summary><table class="cp-t"><thead><tr><th>#</th><th>2-Leg Parlay Legs</th><th class="r">Odds</th><th class="r">Result</th><th class="r">P/L</th></tr></thead><tbody>'+x.tickets.map(function(t,i){return parlayRow(t,i,stake,true,{date:x.date,rule:d.rule,graded:true});}).join('')+'</tbody></table></details>';
-      }).join(''):'<p class="cp-empty">No 2-leg Top Dog parlays found in December dates yet.</p>');
+      }).join(''):'<p class="cp-empty">No 2-leg Top Dogs Unders parlays found in December dates yet.</p>');
     return;
   }
   var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(_b0*1.5)/100),scope=get('scope','track'),days=d.days.filter(function(x){return scope==='all'||x.date>=d.start;}).map(function(x){return Object.assign({},x,{plays:(x.plays||[]).filter(function(q){return window.MPA_BANK.legOk(q&&q.odds);})});}).filter(function(x){return x.plays.length>0;});
@@ -27256,7 +27256,7 @@ function renderRec(){
     '<div class="cp-ctl"><label>Show<select id="tdScope" onchange="tdScope(this.value)"><option value="track"'+(scope==='track'?' selected':'')+'>Tracking only (from '+esc(d.start)+')</option><option value="all"'+(scope==='all'?' selected':'')+'>All saved days (includes test period)</option></select></label><label style="display:none">Flat bet per play ($)<input type="number" id="tdStake" min="1" step="1" value="'+esc(stake)+'" oninput="tdStakeChange()"></label><button type="button" class="cp-btn pri" id="tdGetResBtn" onclick="tdGetResults()"'+(GETTING?' disabled':'')+'>'+(GETTING?'Getting results...':'Get Results')+'</button></div>'+
     '<div class="cp-sum"><div class="cp-kpi"><span>Plays graded</span><b>'+(w+l)+'</b></div><div class="cp-kpi"><span>Won-Lost-Push</span><b>'+w+'-'+l+'-'+p+'</b></div><div class="cp-kpi"><span>Win %</span><b>'+(w+l?Math.round(w/(w+l)*1000)/10+'%':'-')+'</b></div><div class="cp-kpi"><span>Total bet</span><b>$'+st.toFixed(2)+'</b></div><div class="cp-kpi"><span>Profit</span><b class="'+cls(pl)+'">'+money(pl)+'</b></div><div class="cp-kpi"><span>ROI</span><b class="'+cls(pl)+'">'+(roi==null?'-':(roi>=0?'+':'')+roi.toFixed(1)+'%')+'</b></div><div class="cp-kpi"><span>Pending</span><b>'+pe+'</b></div><div class="cp-kpi"><span>Your bank at 1.5% (from $'+_b0.toFixed(2)+')</span><b class="'+cls(bank-_b0)+'">$'+bank.toFixed(2)+'</b></div><div class="cp-kpi"><span>Bank low / high</span><b>$'+low.toFixed(0)+' / $'+hi.toFixed(0)+'</b></div></div>'+
     (days.length?days.map(function(x){var dw=0,dl=0,dp=0,nOf=shares(x.plays);x.plays.forEach(function(q){var f=stake/nOf(q);if(q.result==='WIN'){dw++;dp+=f*(dec(q.odds)-1);}else if(q.result==='LOSS'){dl++;dp-=f;}});
-      return '<details class="cp-day"><summary><span>'+esc(x.date)+' &middot; '+x.plays.length+' plays &middot; '+dw+'-'+dl+'</span><span class="'+cls(dp)+'">'+money(dp)+'</span></summary><table class="cp-t"><thead><tr><th>Player</th><th>Play</th><th class="r">Odds</th><th>Agreeing boards</th><th class="r">Result</th><th class="r">P/L</th></tr></thead><tbody>'+x.plays.map(function(q){return playRow(q,stake/nOf(q),true,{date:x.date,rule:d.rule,graded:true});}).join('')+'</tbody></table></details>';}).join(''):'<p class="cp-empty">No graded Top Dog plays in this range yet. Tracking starts '+esc(d.start)+'; switch to "All saved days" to see earlier days.</p>');
+      return '<details class="cp-day"><summary><span>'+esc(x.date)+' &middot; '+x.plays.length+' plays &middot; '+dw+'-'+dl+'</span><span class="'+cls(dp)+'">'+money(dp)+'</span></summary><table class="cp-t"><thead><tr><th>Player</th><th>Play</th><th class="r">Odds</th><th>Agreeing boards</th><th class="r">Result</th><th class="r">P/L</th></tr></thead><tbody>'+x.plays.map(function(q){return playRow(q,stake/nOf(q),true,{date:x.date,rule:d.rule,graded:true});}).join('')+'</tbody></table></details>';}).join(''):'<p class="cp-empty">No graded Top Dogs Unders plays in this range yet. Tracking starts '+esc(d.start)+'; switch to "All saved days" to see earlier days.</p>');
 }
 window.tdPScope=function(v){put('pscope',v);renderRec();};window.tdScopeAll=function(){window.tdScope('all');};
 function tdRepaint(){if(TAB==='today'){if(TODAY)renderToday();}else if(REC)renderRec();}
@@ -27269,9 +27269,9 @@ window.tdGetResults=function(){
   fetchJ('/api/top-dog/results',{method:'POST'}).then(function(d){GETTING=false;REC=d;renderRec();}).catch(function(e){GETTING=false;el('tdRec').innerHTML='<div class="cp-warn"><span>'+esc(e.message||'Could not get results.')+'</span><button type="button" class="cp-btn pri" onclick="tdGetResults()">Retry Get Results</button></div>'+(REC?'':'');if(REC){renderRec();el('tdRec').insertAdjacentHTML('afterbegin','<div class="cp-warn"><span>'+esc(e.message||'Could not get results.')+'</span></div>');}});
 };
 window.tdLoad=function(force){
-  if(TAB==='today'){el('tdToday').innerHTML='<p class="cp-note">Loading today\u2019s Top Dog plays...</p>';
+  if(TAB==='today'){el('tdToday').innerHTML='<p class="cp-note">Loading today\u2019s Top Dogs Unders plays...</p>';
     fetchJ('/api/top-dog').then(function(d){TODAY=d;renderToday();}).catch(function(e){el('tdToday').innerHTML='<p class="cp-note">'+esc(e.message)+' <button type="button" class="cp-btn" onclick="tdLoad(true)">Retry</button></p>';});}
-  else{el('tdRec').innerHTML='<p class="cp-note">'+(force?'Refreshing the Top Dog Record from saved results...':'Loading the Top Dog Record from saved results. First load can take a minute.')+'</p>';
+  else{el('tdRec').innerHTML='<p class="cp-note">'+(force?'Refreshing the Top Dogs Unders Record from saved results...':'Loading the Top Dogs Unders Record from saved results. First load can take a minute.')+'</p>';
     fetchJ('/api/top-dog/record'+(force?'?force=true':'')).then(function(d){REC=d;renderRec();}).catch(function(e){el('tdRec').innerHTML='<p class="cp-note">'+esc(e.message)+' <button type="button" class="cp-btn" onclick="tdLoad(true)">Retry</button></p>';});}
 };
 window.tdTab=function(t){TAB=t;el('tdTabToday').classList.toggle('on',t==='today');el('tdTabRec').classList.toggle('on',t==='record');el('tdToday').style.display=t==='today'?'':'none';el('tdRec').style.display=t==='record'?'':'none';if(t==='today'?!TODAY:!REC)tdLoad(false);};
@@ -27598,7 +27598,7 @@ def _tw_record(force: bool = False) -> dict:
     if "tw_days" not in hist:
         hist = _t3_history(force=True)     # saved history from before this category
     if "tw_days" not in hist:
-        raise RuntimeError(hist.get("tw_error") or "The Top Dog Overs Record could not be built.")
+        raise RuntimeError(hist.get("tw_error") or "The Top Dogs Overs Record could not be built.")
     if hist.get("tw_rule") != _tw_rule():
         # The saved history was built with the old rule: rebuild its plays once.
         with _T3_BUILD_LOCK:
@@ -27667,7 +27667,7 @@ async def top_dog_overs_today():
         return _JR(await asyncio.to_thread(_tw_today, True), headers={"Cache-Control": "no-store"})
     except Exception as exc:
         print(f"[Top Dog Overs] today failed: {exc!r}")
-        return _JR({"detail": "Top Dog Overs are unavailable right now. Please retry."}, status_code=503)
+        return _JR({"detail": "Top Dogs Overs are unavailable right now. Please retry."}, status_code=503)
 
 
 @app.get("/api/top-dog-overs/record")
@@ -27681,7 +27681,7 @@ async def top_dog_overs_record(force: bool = False):
         return _JR(await asyncio.to_thread(_tw_record, force), headers={"Cache-Control": "no-store"})
     except Exception as exc:
         print(f"[Top Dog Overs] record failed: {exc!r}")
-        return _JR({"detail": "Top Dog Overs Record is unavailable right now. Please retry."}, status_code=503)
+        return _JR({"detail": "Top Dogs Overs Record is unavailable right now. Please retry."}, status_code=503)
 
 
 @app.post("/api/top-dog-overs/results")
@@ -27691,7 +27691,7 @@ async def top_dog_overs_results():
         return _JR(await asyncio.to_thread(_tw_get_results), headers={"Cache-Control": "no-store"})
     except Exception as exc:
         print(f"[Top Dog Overs] get results failed: {exc!r}")
-        return _JR({"detail": str(exc) or "Could not get Top Dog Overs results right now. Please retry."}, status_code=503)
+        return _JR({"detail": str(exc) or "Could not get Top Dogs Overs results right now. Please retry."}, status_code=503)
 
 
 _TW_UI = r"""
@@ -27750,11 +27750,12 @@ _TW_UI = r"""
 </style>
 <div id="twOv" role="dialog" aria-modal="true" aria-labelledby="twTitle" onclick="if(event.target===this)closeTopDogOvers()">
   <div id="twPanel">
-    <div class="cp-bar"><span class="cp-title" id="twTitle">&#127942; Top Dog Overs</span><span><button type="button" class="cp-btn" onclick="twLoad(true)">Refresh</button> <button type="button" class="cp-btn" onclick="closeTopDogOvers()" aria-label="Close">&#10005; Close</button></span></div>
+    <div class="cp-bar"><span class="cp-title" id="twTitle">&#127942; Top Dogs</span><span><button type="button" class="cp-btn" onclick="twLoad(true)">Refresh</button> <button type="button" class="cp-btn" onclick="closeTopDogOvers()" aria-label="Close">&#10005; Close</button></span></div>
+    <div role="group" aria-label="Unders or Overs" style="display:flex;gap:8px;padding:8px 12px"><button type="button" class="cp-tab" aria-pressed="false" onclick="topDogsSide('under')" style="flex:1">Unders</button><button type="button" class="cp-tab on" aria-pressed="true" onclick="topDogsSide('over')" style="flex:1">Overs</button></div>
     <div class="cp-tabs" role="tablist" aria-label="View" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="cp-tab on" id="twTabToday" role="tab" onclick="twTab('today')">Today's Plays</button>
-        <button type="button" class="cp-tab" id="twTabRec" role="tab" onclick="twTab('record')">Top Dog Overs Record</button>
+        <button type="button" class="cp-tab" id="twTabRec" role="tab" onclick="twTab('record')">Overs Record</button>
       </div>
       <div role="group" aria-label="Ticket type" style="display:flex;gap:4px;background:#0b1220;padding:3px;border-radius:999px;border:1px solid #1e293b">
         <button type="button" class="cp-tab on" id="twModeSingles" onclick="twMode('singles')" style="padding:4px 12px;font-size:.76rem;border-radius:999px">Singles</button>
@@ -27837,7 +27838,7 @@ window.openTwWhy=function(idx){
       '<div class="cp-why-pill">Best price <b>'+am(p.odds)+'</b>'+(p.book?' ('+esc(p.book)+')':'')+' &middot; Band <b>'+am(r.lo)+' to '+am(r.hi)+'</b></div>'+
       resHtml+
     '</div>'+
-    '<p class="cp-note nba-how">This play qualified for Top Dog Overs because this exact player, market, side, and line landed in the Top 10 of '+esc(p.boards_n)+' separate categories on the same day, ranked #1 on at least two of them, with its best sportsbook price inside the band.</p>'+
+    '<p class="cp-note nba-how">This play qualified for Top Dogs Overs because this exact player, market, side, and line landed in the Top 10 of '+esc(p.boards_n)+' separate categories on the same day, ranked #1 on at least two of them, with its best sportsbook price inside the band.</p>'+
     '<table class="cp-t"><thead><tr><th>Section</th><th>Category</th><th class="r">Rank</th><th class="r">Odds</th><th>Board stats</th></tr></thead><tbody>'+
     bdet.map(function(b){
       var shtml=sigHtml(b.sig);
@@ -27912,17 +27913,17 @@ function renderToday(){
     var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.0)/100);
     var built=buildTwoLeg(_plays),tks=built.tickets,openT=tks.filter(function(t){return !t.started;});
     var leftNote=built.leftover.length?('<p class="cp-note" style="margin-top:8px">Unpaired leftover single today: '+built.leftover.map(function(x){return esc(x.name)+' ('+esc(x.side)+' '+esc(x.line)+' '+esc(x.market)+')';}).join(', ')+'</p>'):'';
-    box.innerHTML='<p class="cp-note"><b>2-Leg Parlays Mode</b> ('+esc(d.sport)+'): pairs today&#39;s Top Dog Overs ('+esc(ruleTxt(d.rule))+') into 2-leg parlays (different players and teams) in ranked order at 1% of your bank. Click any player name or Why to inspect.</p>'+
+    box.innerHTML='<p class="cp-note"><b>2-Leg Parlays Mode</b> ('+esc(d.sport)+'): pairs today&#39;s Top Dogs Overs ('+esc(ruleTxt(d.rule))+') into 2-leg parlays (different players and teams) in ranked order at 1% of your bank. Click any player name or Why to inspect.</p>'+
       window.MPA_BANK.panel({id:'tw',pct:{2:0.01}})+
       '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>2-Leg Parlays</span><b>'+tks.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+openT.length+'</b></div><div class="cp-kpi"><span>Bet per 2-Leg ('+(window.MPA_BANK.whatIf()?'what-if':'1%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*openT.length).toFixed(2)+'</b></div></div>'+
-      (tks.length?(tks.map(function(t,i){return parlayCard(t,i,stake,{date:d.date,rule:d.rule,graded:false});}).join('')+leftNote):'<p class="cp-empty">Need at least 2 distinct-player Top Dog Overs plays today to form a 2-leg parlay.</p>');
+      (tks.length?(tks.map(function(t,i){return parlayCard(t,i,stake,{date:d.date,rule:d.rule,graded:false});}).join('')+leftNote):'<p class="cp-empty">Need at least 2 distinct-player Top Dogs Overs plays today to form a 2-leg parlay.</p>');
     return;
   }
   var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.5)/100),open=_plays.filter(function(p){return !p.started;});
   box.innerHTML='<p class="cp-note">Rule for '+esc(d.sport)+': '+esc(ruleTxt(d.rule))+'. Each play is a single at 1.5% of your bank. Click any player name to see why they made this board. Never bet a play twice.</p>'+
     window.MPA_BANK.panel({id:'tw',pct:{1:0.015}})+
     '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>Plays today</span><b>'+_plays.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+open.length+'</b></div><div class="cp-kpi"><span>Bet per play ('+(window.MPA_BANK.whatIf()?'what-if':'1.5%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*open.length).toFixed(2)+'</b></div></div>'+
-    (_plays.length?_plays.map(function(p,i){return playCard(p,stake,{date:d.date,rule:d.rule,graded:false},i);}).join(''):'<p class="cp-empty">'+(window.MPA_BANK.sweetSpot()&&(d.plays||[]).length?'No Top Dog Overs plays are priced between -150 and +120 today.':'No play meets the Top Dog Overs rule today. That is normal on small slates; skip the day.')+'</p>');
+    (_plays.length?_plays.map(function(p,i){return playCard(p,stake,{date:d.date,rule:d.rule,graded:false},i);}).join(''):'<p class="cp-empty">'+(window.MPA_BANK.sweetSpot()&&(d.plays||[]).length?'No Top Dogs Overs plays are priced between -150 and +120 today.':'No play meets the Top Dogs Overs rule today. That is normal on small slates; skip the day.')+'</p>');
 }
 function renderRec(){
   syncModeBtns();
@@ -27953,7 +27954,7 @@ function renderRec(){
     });
     var roi=st?pl/st*100:null;
     box.innerHTML=window.MPA_BANK.panel({id:'tw',pct:{2:0.01}})+
-      '<p class="cp-note"><b>2-Leg Parlays Record (December Backfill from 2026-12-01)</b>: pairs each December day&#39;s saved Top Dog Overs single picks into 2-leg parlays (different players and teams) in ranked order and grades every ticket from the settled leg results.</p>'+
+      '<p class="cp-note"><b>2-Leg Parlays Record (December Backfill from 2026-12-01)</b>: pairs each December day&#39;s saved Top Dogs Overs single picks into 2-leg parlays (different players and teams) in ranked order and grades every ticket from the settled leg results.</p>'+
       warns+
       '<div class="cp-ctl"><label>Show<select id="twPScope" onchange="twPScope(this.value)"><option value="dec"'+(pscope==='dec'?' selected':'')+'>December backfill (from 2026-12-01)</option><option value="track"'+(pscope==='track'?' selected':'')+'>Tracking only (from '+esc(d.start)+')</option></select></label><button type="button" class="cp-btn pri" id="twGetResBtn" onclick="twGetResults()"'+(GETTING?' disabled':'')+'>'+(GETTING?'Getting results...':'Get Results')+'</button></div>'+
       '<div class="cp-sum"><div class="cp-kpi"><span>2-Legs graded</span><b>'+(w+l)+'</b></div><div class="cp-kpi"><span>Won-Lost-Push</span><b>'+w+'-'+l+'-'+p+'</b></div><div class="cp-kpi"><span>Win %</span><b>'+(w+l?Math.round(w/(w+l)*1000)/10+'%':'-')+'</b></div><div class="cp-kpi"><span>Total bet</span><b>$'+st.toFixed(2)+'</b></div><div class="cp-kpi"><span>Profit</span><b class="'+cls(pl)+'">'+money(pl)+'</b></div><div class="cp-kpi"><span>ROI</span><b class="'+cls(pl)+'">'+(roi==null?'-':(roi>=0?'+':'')+roi.toFixed(1)+'%')+'</b></div><div class="cp-kpi"><span>Pending</span><b>'+pe+'</b></div><div class="cp-kpi"><span>Your bank at 1% (from $'+_b0.toFixed(2)+')</span><b class="'+cls(bank-_b0)+'">$'+bank.toFixed(2)+'</b></div><div class="cp-kpi"><span>Bank low / high</span><b>$'+low.toFixed(0)+' / $'+hi.toFixed(0)+'</b></div></div>'+
@@ -27961,7 +27962,7 @@ function renderRec(){
         var dw=0,dl=0,dp=0;
         x.tickets.forEach(function(t){if(t.result==='WIN'){dw++;dp+=stake*(t.payDec-1);}else if(t.result==='LOSS'){dl++;dp-=stake;}});
         return '<details class="cp-day"><summary><span>'+esc(x.date)+' &middot; '+x.tickets.length+' 2-leg parlays &middot; '+dw+'-'+dl+'</span><span class="'+cls(dp)+'">'+money(dp)+'</span></summary><table class="cp-t"><thead><tr><th>#</th><th>2-Leg Parlay Legs</th><th class="r">Odds</th><th class="r">Result</th><th class="r">P/L</th></tr></thead><tbody>'+x.tickets.map(function(t,i){return parlayRow(t,i,stake,true,{date:x.date,rule:d.rule,graded:true});}).join('')+'</tbody></table></details>';
-      }).join(''):'<p class="cp-empty">No 2-leg Top Dog Overs parlays found in December dates yet.</p>');
+      }).join(''):'<p class="cp-empty">No 2-leg Top Dogs Overs parlays found in December dates yet.</p>');
     return;
   }
   var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(_b0*1.5)/100),scope=get('scope','track'),days=d.days.filter(function(x){return scope==='all'||x.date>=d.start;}).map(function(x){return Object.assign({},x,{plays:(x.plays||[]).filter(function(q){return window.MPA_BANK.legOk(q&&q.odds);})});}).filter(function(x){return x.plays.length>0;});
@@ -27975,7 +27976,7 @@ function renderRec(){
     '<div class="cp-ctl"><label>Show<select id="twScope" onchange="twScope(this.value)"><option value="track"'+(scope==='track'?' selected':'')+'>Tracking only (from '+esc(d.start)+')</option><option value="all"'+(scope==='all'?' selected':'')+'>All saved days (includes test period)</option></select></label><label style="display:none">Flat bet per play ($)<input type="number" id="twStake" min="1" step="1" value="'+esc(stake)+'" oninput="twStakeChange()"></label><button type="button" class="cp-btn pri" id="twGetResBtn" onclick="twGetResults()"'+(GETTING?' disabled':'')+'>'+(GETTING?'Getting results...':'Get Results')+'</button></div>'+
     '<div class="cp-sum"><div class="cp-kpi"><span>Plays graded</span><b>'+(w+l)+'</b></div><div class="cp-kpi"><span>Won-Lost-Push</span><b>'+w+'-'+l+'-'+p+'</b></div><div class="cp-kpi"><span>Win %</span><b>'+(w+l?Math.round(w/(w+l)*1000)/10+'%':'-')+'</b></div><div class="cp-kpi"><span>Total bet</span><b>$'+st.toFixed(2)+'</b></div><div class="cp-kpi"><span>Profit</span><b class="'+cls(pl)+'">'+money(pl)+'</b></div><div class="cp-kpi"><span>ROI</span><b class="'+cls(pl)+'">'+(roi==null?'-':(roi>=0?'+':'')+roi.toFixed(1)+'%')+'</b></div><div class="cp-kpi"><span>Pending</span><b>'+pe+'</b></div><div class="cp-kpi"><span>Your bank at 1.5% (from $'+_b0.toFixed(2)+')</span><b class="'+cls(bank-_b0)+'">$'+bank.toFixed(2)+'</b></div><div class="cp-kpi"><span>Bank low / high</span><b>$'+low.toFixed(0)+' / $'+hi.toFixed(0)+'</b></div></div>'+
     (days.length?days.map(function(x){var dw=0,dl=0,dp=0;x.plays.forEach(function(q){if(q.result==='WIN'){dw++;dp+=stake*(dec(q.odds)-1);}else if(q.result==='LOSS'){dl++;dp-=stake;}});
-      return '<details class="cp-day"><summary><span>'+esc(x.date)+' &middot; '+x.plays.length+' plays &middot; '+dw+'-'+dl+'</span><span class="'+cls(dp)+'">'+money(dp)+'</span></summary><table class="cp-t"><thead><tr><th>Player</th><th>Play</th><th class="r">Odds</th><th>Agreeing boards</th><th class="r">Result</th><th class="r">P/L</th></tr></thead><tbody>'+x.plays.map(function(q){return playRow(q,stake,true,{date:x.date,rule:d.rule,graded:true});}).join('')+'</tbody></table></details>';}).join(''):'<p class="cp-empty">No graded Top Dog Overs plays in this range yet. Tracking starts '+esc(d.start)+'; switch to "All saved days" to see earlier days.</p>');
+      return '<details class="cp-day"><summary><span>'+esc(x.date)+' &middot; '+x.plays.length+' plays &middot; '+dw+'-'+dl+'</span><span class="'+cls(dp)+'">'+money(dp)+'</span></summary><table class="cp-t"><thead><tr><th>Player</th><th>Play</th><th class="r">Odds</th><th>Agreeing boards</th><th class="r">Result</th><th class="r">P/L</th></tr></thead><tbody>'+x.plays.map(function(q){return playRow(q,stake,true,{date:x.date,rule:d.rule,graded:true});}).join('')+'</tbody></table></details>';}).join(''):'<p class="cp-empty">No graded Top Dogs Overs plays in this range yet. Tracking starts '+esc(d.start)+'; switch to "All saved days" to see earlier days.</p>');
 }
 window.twPScope=function(v){put('pscope',v);renderRec();};window.twScopeAll=function(){window.twScope('all');};
 function twRepaint(){if(TAB==='today'){if(TODAY)renderToday();}else if(REC)renderRec();}
@@ -27988,13 +27989,18 @@ window.twGetResults=function(){
   fetchJ('/api/top-dog-overs/results',{method:'POST'}).then(function(d){GETTING=false;REC=d;renderRec();}).catch(function(e){GETTING=false;el('twRec').innerHTML='<div class="cp-warn"><span>'+esc(e.message||'Could not get results.')+'</span><button type="button" class="cp-btn pri" onclick="twGetResults()">Retry Get Results</button></div>'+(REC?'':'');if(REC){renderRec();el('twRec').insertAdjacentHTML('afterbegin','<div class="cp-warn"><span>'+esc(e.message||'Could not get results.')+'</span></div>');}});
 };
 window.twLoad=function(force){
-  if(TAB==='today'){el('twToday').innerHTML='<p class="cp-note">Loading today\u2019s Top Dog Overs plays...</p>';
+  if(TAB==='today'){el('twToday').innerHTML='<p class="cp-note">Loading today\u2019s Top Dogs Overs plays...</p>';
     fetchJ('/api/top-dog-overs').then(function(d){TODAY=d;renderToday();}).catch(function(e){el('twToday').innerHTML='<p class="cp-note">'+esc(e.message)+' <button type="button" class="cp-btn" onclick="twLoad(true)">Retry</button></p>';});}
-  else{el('twRec').innerHTML='<p class="cp-note">'+(force?'Refreshing the Top Dog Overs Record from saved results...':'Loading the Top Dog Overs Record from saved results. First load can take a minute.')+'</p>';
+  else{el('twRec').innerHTML='<p class="cp-note">'+(force?'Refreshing the Top Dogs Overs Record from saved results...':'Loading the Top Dogs Overs Record from saved results. First load can take a minute.')+'</p>';
     fetchJ('/api/top-dog-overs/record'+(force?'?force=true':'')).then(function(d){REC=d;renderRec();}).catch(function(e){el('twRec').innerHTML='<p class="cp-note">'+esc(e.message)+' <button type="button" class="cp-btn" onclick="twLoad(true)">Retry</button></p>';});}
 };
 window.twTab=function(t){TAB=t;el('twTabToday').classList.toggle('on',t==='today');el('twTabRec').classList.toggle('on',t==='record');el('twToday').style.display=t==='today'?'':'none';el('twRec').style.display=t==='record'?'':'none';if(t==='today'?!TODAY:!REC)twLoad(false);};
 window.openTopDogOvers=function(){var ov=el('twOv');if(!ov)return;ov.classList.add('open');ov.scrollTop=0;document.body.style.overflow='hidden';twTab(TAB);};
+window.topDogsSide=function(side){
+  var from=side==='over'?'td':'tw',tab=(el(from+'TabRec')||{classList:{contains:function(){return false;}}}).classList.contains('on')?'record':'today';
+  if(side==='over'){window.closeTopDog();window.openTopDogOvers();window.twTab(tab);}
+  else{window.closeTopDogOvers();window.openTopDog();window.tdTab(tab);}
+};
 window.closeTopDogOvers=function(){var ov=el('twOv');if(ov)ov.classList.remove('open');document.body.style.overflow='';};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(el('twWhyOv')&&el('twWhyOv').classList.contains('open')){window.closeTwWhy();return;}if(el('twOv')&&el('twOv').classList.contains('open'))window.closeTopDogOvers();}});
 })();
@@ -33327,7 +33333,7 @@ def _px_value(pick: dict, side: str, closing: dict):
 def _px_saved_picks() -> dict:
     """category title -> {date: [picks]} for the categories kept outside the boards."""
     out = {}
-    wanted = {"__top_dog__": "Top Dog", "__top_dog_overs__": "Top Dog Overs",
+    wanted = {"__top_dog__": "Top Dogs Unders", "__top_dog_overs__": "Top Dogs Overs",
               "__consensus_plays__": "Consensus Plays", "__book_mistakes__": "Book Mistakes",
               "__easy_line__": "Easy Line Plays"}
     for category, title in wanted.items():
@@ -33502,13 +33508,13 @@ def _px_new_plays() -> dict:
                 for p in _bm_shown(ev):
                     out.setdefault("Book Mistake", {})[f"bm|{p['name']}|{p['key']}"] = (
                         f"{p['name']} {p['side'].title()} {p['line']:g} {p['market']} {p['odds']:+d} {p['book']}")
-    for function, title in (("_td_today", "Top Dog"), ("_tw_today", "Top Dog Overs")):
+    for function, title, tag in (("_td_today", "Top Dogs Unders", "Top Dog"), ("_tw_today", "Top Dogs Overs", "Top Dog Overs")):
         if function not in globals():
             continue
         try:
             for p in globals()[function](True).get("plays") or []:
                 if not p.get("started"):
-                    out.setdefault(title, {})[f"{title}|{p.get('pid')}"] = (
+                    out.setdefault(title, {})[f"{tag}|{p.get('pid')}"] = (
                         f"{p['name']} {str(p['side']).title()} {p['line']} {globals().get('_BM_MARKETS', {}).get(p.get('market'), p.get('market') or '')} "
                         f"{p['odds']:+d} {p.get('book') or ''}".strip())
         except Exception as exc:
@@ -33723,7 +33729,7 @@ window.openClv=function(){
 function keyBytes(s){var p=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(p,function(c){return c.charCodeAt(0);});}
 function device(){return navigator.serviceWorker.register('/app-sw.js').then(function(){return navigator.serviceWorker.ready;});}
 function paint(on,note){
-  el('pxBody').innerHTML='<p>Get a notification on this device when a new Book Mistake or Top Dog play shows up.</p>'+
+  el('pxBody').innerHTML='<p>Get a notification on this device when a new Book Mistake or Top Dogs play shows up.</p>'+
     '<p><b>iPhone:</b> tap Share, then Add to Home Screen, open the app from that icon, and come back here.<br><b>Android:</b> open the browser menu and tap Add to Home screen (optional).</p>'+
     '<p><button type="button" class="px-btn" id="pxAlertBtn">'+(on?'Turn alerts off':'Turn alerts on')+'</button></p><p id="pxNote">'+esc(note||'')+'</p>';
   el('pxAlertBtn').onclick=on?off:turnOn;
