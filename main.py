@@ -9709,7 +9709,7 @@ body.pbx-lock #nba-bet-modal{z-index:10025!important}
       <div class="ncx-prow" style="--c:#8b5cf6"><div class="ncx-prow-info"><b>&#128279; Correlated Stacks · 2-Leg</b><small>Same-team Playmaker + Scorer Overs</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openEdgeAngle('stacks','Correlated Stacks (2-Leg Same-Team)')">Open</button></div></div>
       <div class="ncx-prow" style="--c:#ef4444"><div class="ncx-prow-info"><b>&#128293; Fade the Public · Traps</b><small>Heavy public Over juice vs strong Under edge</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openEdgeAngle('fade','Fade the Public (Juiced-Over Traps)')">Open</button></div></div>
       <div class="ncx-prow" style="--c:#06b6d4"><div class="ncx-prow-info"><b>&#127956;&#65039; Rest (B2B) &amp; Altitude</b><small>B2B tired-legs &amp; @ DEN / @ UTA road games</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openEdgeAngle('rest_alt','NBA Rest (B2B) & Altitude (@ DEN / @ UTA)')">Open</button></div></div>
-      <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#9876;&#65039; Team Warriors</b><small>Warriors (Overs) and Duds (Unders): 8 of last 10</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="openWarriors('HOME_OVER')">Home Warriors</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="openWarriors('HOME_UNDER')">Home Duds</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="openWarriors('AWAY_OVER')">Away Warriors</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="openWarriors('AWAY_UNDER')">Missing Home Duds</button></div></div>
+      <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#9876;&#65039; Team Warriors</b><small>Warriors (Overs) and Duds (Unders): 8 of last 10</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="openWarriors('HOME_OVER')">Home Warriors</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="openWarriors('HOME_UNDER')">Home Duds</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="openWarriors('AWAY_OVER')">Away Warriors</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="openWarriors('AWAY_UNDER')">Away Missing Home Duds</button></div></div>
       <div class="ncx-prow" style="--c:#a78bfa"><div class="ncx-prow-info"><b>&#129309; Consensus Plays</b><small>Exact plays ranked Top 10 across multiple boards</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openConsensus()">Open</button></div></div>
     </div>
 
@@ -21903,7 +21903,7 @@ def _wr_view(out: dict, side: str = "") -> dict:
             if t["legs"][0]["side"] in sides:
                 groups.setdefault((t["legs"][0]["side"] != "OVER", t["board"]), []).append(t)
         names = {("Home Warrior", "OVER"): "Home Warrior", ("Road Warrior", "OVER"): "Away Warrior",
-                 ("Home Warrior", "UNDER"): "Home Dud", ("Road Warrior", "UNDER"): "Missing Home Dud"}
+                 ("Home Warrior", "UNDER"): "Home Dud", ("Road Warrior", "UNDER"): "Away Missing Home Dud"}
         return [dict(t, board=names.get((t["board"], t["legs"][0]["side"]), t["board"]))
                 for k in sorted(groups) for t in sorted(groups[k], key=lambda t: -t["score"])[:10]]
     out = dict(out)
@@ -22029,7 +22029,7 @@ _EA_UI = r"""
         <button type="button" class="ea-tab" id="eaSideHOME_OVER" style="display:none" onclick="eaSides('HOME_OVER')">Home Warriors</button>
         <button type="button" class="ea-tab" id="eaSideHOME_UNDER" style="display:none" onclick="eaSides('HOME_UNDER')">Home Duds</button>
         <button type="button" class="ea-tab" id="eaSideAWAY_OVER" style="display:none" onclick="eaSides('AWAY_OVER')">Away Warriors</button>
-        <button type="button" class="ea-tab" id="eaSideAWAY_UNDER" style="display:none" onclick="eaSides('AWAY_UNDER')">Missing Home Duds</button>
+        <button type="button" class="ea-tab" id="eaSideAWAY_UNDER" style="display:none" onclick="eaSides('AWAY_UNDER')">Away Missing Home Duds</button>
       </div>
     </div>
     <div class="ea-body" id="eaBody"></div>
@@ -32032,7 +32032,7 @@ def _x_boards(base: dict, only: str = "") -> dict:
         if wanted(day):
             plays = sorted((r.get("detail") or {}).get("plays") or [], key=lambda p: -p["score"])
             for venue, side, label in (("Home", "OVER", "Home Warriors"), ("Away", "OVER", "Away Warriors"),
-                                       ("Home", "UNDER", "Home Duds"), ("Away", "UNDER", "Missing Home Duds")):
+                                       ("Home", "UNDER", "Home Duds"), ("Away", "UNDER", "Away Missing Home Duds")):
                 add(label, day, [dict(p, team=p.get("abbr") or "", tipoff=p.get("start"))
                                  for p in plays if p.get("venue") == venue and p.get("side") == side])
 
