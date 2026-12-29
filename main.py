@@ -21758,10 +21758,7 @@ _EA_UI = r"""
       <button type="button" class="ea-tab" id="eaTabRec" onclick="eaTab('record')">Record</button>
       <span id="eaMode" style="display:none;gap:4px;background:#0b1220;padding:3px;border-radius:999px;border:1px solid #1e293b">
         <button type="button" class="ea-tab on" id="eaLeg1" onclick="eaLegs(1)">Singles</button>
-        <button type="button" class="ea-tab" id="eaLeg2" onclick="eaLegs(2)">2-Leg</button>
-        <button type="button" class="ea-tab" id="eaLeg3" onclick="eaLegs(3)">3-Leg</button>
-        <button type="button" class="ea-tab" id="eaLeg4" onclick="eaLegs(4)">4-Leg</button>
-        <button type="button" class="ea-tab" id="eaLeg5" onclick="eaLegs(5)">5-Leg</button>
+        <button type="button" class="ea-tab" id="eaLeg2" onclick="eaLegs(2)">2-Leg Parlays</button>
       </span>
       <button type="button" class="ea-resbtn" id="eaResBtn" onclick="eaGetResults()">Get Results</button>
       <div id="eaSide" style="display:none;gap:8px;flex-wrap:wrap;width:100%">
@@ -21783,7 +21780,7 @@ function legQ(){
 }
 function legBtns(){
   var m=document.getElementById('eaMode');if(m)m.style.display=EA.kind==='mistakes'?'inline-flex':'none';
-  [1,2,3,4,5].forEach(function(n){document.getElementById('eaLeg'+n).classList.toggle('on',EA.legs===n);});
+  [1,2].forEach(function(n){document.getElementById('eaLeg'+n).classList.toggle('on',EA.legs===n);});
   document.getElementById('eaSide').style.display=EA.kind==='mistakes'?'flex':'none';
   ['','OVER','UNDER'].forEach(function(v){document.getElementById('eaSide'+(v||'All')).classList.toggle('on',EA.side===v);});
 }
