@@ -20487,7 +20487,7 @@ function legsTable(legs,graded){
   return '<table class="t3-legs">'+legs.map(function(l){
     var res=graded?'<td class="r"><span class="t3-res t3-'+esc(l.result)+'">'+esc(l.result)+'</span>'+(l.actual!=null?'<div class="sub">actual '+esc(l.actual)+'</div>':'')+'</td>':'';
     return '<tr><td><div class="nm">'+mpaPlBtn(l)+(l.started&&!graded?'<span class="t3-started">STARTED</span>':'')+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+(l.start&&!graded?' &middot; '+esc(when(l.start)):'')+'</div></td>'+
-      '<td>'+esc(l.market)+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line)+'</b></td>'+
+      '<td>'+esc(l.market)+' <b>'+esc(l.side||'')+' '+esc(l.line)+'</b></td>'+
       '<td class="r">'+esc(odds(l.odds))+'<div class="sub bk">'+esc(l.book||'')+'</div></td>'+res+'</tr>';
   }).join('')+'</table>';
 }
@@ -21500,7 +21500,7 @@ function legsTbl(legs,graded){
     var pl=(typeof window.mpaPlBtn==='function')?window.mpaPlBtn(l):'<b>'+esc(l.name)+'</b>';
     var res=graded?'<td class="r"><span class="ea-res ea-'+esc(l.result||'PENDING')+'">'+esc(l.result||'PENDING')+'</span>'+(l.actual!=null?'<div class="ea-sub">actual '+esc(l.actual)+'</div>':'')+'</td>':'';
     return '<tr><td><div>'+pl+(l.started&&!graded?' <span style="font-size:.66rem;color:#fbbf24;font-weight:800">STARTED</span>':'')+'</div><div class="ea-sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+'</div></td>'
-      +'<td>'+esc(l.market||'')+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line==null?'':l.line)+'</b></td>'
+      +'<td>'+esc(l.market||'')+' <b>'+esc(l.side||'')+' '+esc(l.line==null?'':l.line)+'</b></td>'
       +'<td class="r">'+esc(odds(l.odds))+'<div class="ea-sub">'+esc(l.book||'')+'</div></td>'+res+'</tr>';
   }).join('')+'</table>';
 }
@@ -22474,7 +22474,7 @@ window.bpBankLoad=function(){
 function legsTable(legs){
   return '<table class="bp-legs">'+legs.map(function(l,i){
     return '<tr><td><div class="nm">#'+(l.rank||(i+1))+' '+mpaPlBtn(l)+(l.started?' <span class="bp-tag st">STARTED</span>':'')+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+(l.start?' &middot; '+esc(when(l.start)):'')+'</div></td>'+
-      '<td>'+esc(l.market)+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line)+'</b></td>'+
+      '<td>'+esc(l.market)+' <b>'+esc(l.side||'')+' '+esc(l.line)+'</b></td>'+
       '<td class="r">'+esc(odds(l.odds))+'<div class="sub bk">'+esc(l.book||'')+'</div></td></tr>';
   }).join('')+'</table>';
 }
@@ -22538,7 +22538,7 @@ function agg(list,s){var a={w:0,l:0,p:0,pe:0,net:0,st:0};list.forEach(function(t
 function rlegs(legs){
   return '<table class="bp-legs">'+legs.map(function(l){
     return '<tr><td><div class="nm">'+mpaPlBtn(l)+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+'</div></td>'+
-      '<td>'+esc(l.market)+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line)+'</b></td>'+
+      '<td>'+esc(l.market)+' <b>'+esc(l.side||'')+' '+esc(l.line)+'</b></td>'+
       '<td class="r">'+esc(odds(l.odds))+'<div class="sub bk">'+esc(l.book||'')+'</div></td>'+
       '<td class="r"><span class="bp-res bp-'+esc(l.result)+'">'+esc(l.result)+'</span>'+(l.actual!=null?'<div class="sub">actual '+esc(l.actual)+'</div>':'')+'</td></tr>';
   }).join('')+'</table>';
@@ -24420,7 +24420,7 @@ function dayStats(tks){var a={w:0,l:0,p:0,pe:0,net:0};tks.forEach(function(t){if
 function legsTable(legs){
   return '<table class="rc-legs">'+(legs||[]).map(function(l){
     return '<tr><td><div class="nm">'+(l.rank!=null?'#'+esc(l.rank)+' ':'')+mpaPlBtn(l)+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+'</div></td>'+
-      '<td>'+esc(l.market)+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line)+'</b></td>'+
+      '<td>'+esc(l.market)+' <b>'+esc(l.side||'')+' '+esc(l.line)+'</b></td>'+
       '<td class="r">'+esc(odds(l.odds))+'<div class="sub bk">'+esc(l.book||'')+'</div></td>'+
       '<td class="r"><span class="rc-res rc-'+esc(l.result||'PENDING')+'">'+esc(l.result||'PENDING')+'</span>'+(l.actual!=null&&l.actual!==''?'<div class="sub">actual '+esc(l.actual)+'</div>':'')+'</td></tr>';
   }).join('')+'</table>';
@@ -30550,7 +30550,7 @@ _DMP_UI = r"""
           (t.legs||[]).forEach(function(lg){
             var sideTxt=lg.side?(lg.side+' '):'';
             var lineTxt=(lg.line!=null&&lg.line!=='')?(String(lg.line)+' '):'';
-            var mu=(lg.team||'')+(lg.opp?(' vs '+lg.opp):'');
+            var mu=(lg.team||'')+((lg.team&&lg.opp)?(' vs '+lg.opp):'');
             h+='<tr><td>#'+(lg.board_rank||'')+'</td><td><b>'+esc(lg.name)+'</b>'+(lg.started?'<span class="dmp-started">STARTED</span>':'')+'</td>'
               +'<td>'+esc(mu)+'</td><td>'+esc(sideTxt+lineTxt+(lg.market||''))+'</td>'
               +'<td><b>'+esc(fmtOdds(lg.odds))+'</b></td><td style="color:#ffffff">'+esc(lg.book||'-')+'</td></tr>';
@@ -30845,6 +30845,65 @@ def _slg_top3_cats(scope: str, today_str: str, sort_by: str = "roi") -> dict:
     return out
 
 
+_SLG_LABELS = {"PTS": "Points", "REB": "Rebounds", "AST": "Assists", "3PM": "3-Pointers",
+               "FG3M": "3-Pointers", "STL": "Steals", "BLK": "Blocks", "TOV": "Turnovers",
+               "DD": "Double Double", "PRA": "Pts+Reb+Ast", "PR": "Pts+Reb", "PA": "Pts+Ast",
+               "RA": "Reb+Ast", "PTS_REB": "Pts+Reb", "PTS_AST": "Pts+Ast", "REB_AST": "Reb+Ast"}
+
+
+def _slg_label(row: dict) -> str:
+    """The stat's full name for a saved board row or ticket leg."""
+    code = _r30_bq_stat(row)
+    return _SLG_LABELS.get(code) or str(row.get("market") or row.get("category") or row.get("stat") or code or "")
+
+
+def _slg_stat_of(lg: dict, ticket_cat: str, rows: list, quotes: dict) -> str:
+    """Which stat a saved leg is for, when it was saved without one."""
+    code = _r30_bq_stat(lg)
+    if code:
+        return code
+    name = _t3_name(lg.get("player") or "")
+    try:
+        line = float(lg.get("line"))
+    except (TypeError, ValueError):
+        return ""
+    for r in rows or []:                       # the board the ticket came from
+        if _t3_name(r.get("name") or "") == name and _r30_bq_stat(r):
+            return _r30_bq_stat(r)
+    price = 1 if str(lg.get("side") or "").upper() == "OVER" else 2
+    found = set()                              # the saved sportsbook line and price
+    for key, books in (quotes or {}).items():
+        player, _, stat = str(key).rpartition("|")
+        quote = (books or {}).get(lg.get("book_slug"))
+        try:
+            if (_t3_name(player) == name and quote and float(quote[0]) == line
+                    and int(float(quote[price])) == int(float(lg.get("odds_num")))):
+                found.add(stat)
+        except (TypeError, ValueError, IndexError):
+            continue
+    if len(found) == 1:
+        return found.pop()
+    words = " " + str(ticket_cat or "").lower() + " "
+    for word, stat in (("pts+reb+ast", "PRA"), ("pts+reb", "PR"), ("pts+ast", "PA"), ("reb+ast", "RA"),
+                       (" steals", "STL"), (" blocks", "BLK"), (" rebounds", "REB"), (" assists", "AST"),
+                       (" points", "PTS"), (" 3-pointers", "3PM"), (" turnovers", "TOV"),
+                       (" double double", "DD")):
+        if word in words:
+            return stat
+    return ""
+
+
+def _slg_fill(ticket: dict, rows: list, quotes: dict, opps: dict) -> None:
+    """Every leg names its stat and, when known, its opponent."""
+    for lg in ticket.get("legs") or []:
+        code = _slg_stat_of(lg, ticket.get("category") or "", rows, quotes)
+        if code:
+            lg["stat"] = lg["category"] = _SLG_LABELS.get(code, code)
+        team, opp = lg.get("team") or "", lg.get("opp") or (opps or {}).get(lg.get("team")) or ""
+        lg["opp"] = opp
+        lg["matchup"] = f"{team} vs {opp}" if team and opp else team
+
+
 def _slg_eval_ticket(cat_meta: dict, rows: list, sz: int, day_quotes: dict):
     """Compare every Canadian sportsbook on the first `sz` legs of `rows`.
     Picks the book with (1) all `sz` legs priced, (2) best total line gap
@@ -30917,8 +30976,8 @@ def _slg_eval_ticket(cat_meta: dict, rows: list, sz: int, day_quotes: dict):
                 "team": r.get("team") or "",
                 "opp": r.get("opp") or "",
                 "matchup": f"{r.get('team') or ''} vs {r.get('opp') or ''}".strip(),
-                "stat": r.get("stat") or r.get("category") or "",
-                "category": r.get("category") or r.get("stat") or "",
+                "stat": _slg_label(r),
+                "category": _slg_label(r),
                 "side": side,
                 "line": ln,
                 "odds": f"+{o}" if o > 0 else str(o),
@@ -31028,8 +31087,8 @@ def _slg_biggest_gaps(tb: dict, day_quotes: dict) -> list:
                 "player": r.get("name") or r.get("player") or "",
                 "team": r.get("team") or "",
                 "opp": r.get("opp") or "",
-                "stat": st, "market": st or r.get("market") or r.get("stat") or "",
-                "category": r.get("category") or st,
+                "stat": st, "market": _SLG_LABELS.get(st, st),
+                "category": _SLG_LABELS.get(st, st),
                 "side": side,
                 "gap": gap,
                 "best_book": blbl,
@@ -31549,6 +31608,14 @@ def _slg_build(scope: str = "dow", sort_by: str = "roi", capture: bool = True, r
     saved_ok = _slg_keep_day(today, _SLG_SNAP_CATS[(scope, sort_by)], groups, top_by_size, now_utc, capture,
                              {"scope": scope, "sort_by": sort_by, "dow": dow_name})
 
+    opps = {r.get("team"): r.get("opp") for rows in tb.values() for r in rows
+            if r.get("team") and r.get("opp")}
+    for g in groups:
+        for t in g["tickets"]:
+            _slg_fill(t, tb.get(t.get("key")) or [], day_quotes, opps)
+    for gap in biggest:
+        gap["opp"] = gap.get("opp") or opps.get(gap.get("team")) or ""
+
     res = {
         "date": today,
         "dow": dow_name,
@@ -31715,6 +31782,12 @@ def _slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False) 
         d = r.get("date") or ""
         det = r.get("detail") or {}
         tickets = [t for t in (det.get("tickets") or []) if isinstance(t, dict)]
+        legs = [lg for t in tickets for lg in (t.get("legs") or [])]
+        if any(not _r30_bq_stat(lg) for lg in legs):
+            saved = _nba_read_book_quotes(d) or {}
+            quotes = saved.get("quotes") if isinstance(saved.get("quotes"), dict) else saved
+            for t in tickets:
+                _slg_fill(t, [], quotes, {})
         box_raw = _nba_box_lookup(d) if (settle or not r.get("locked")) else None
         box_norm = {_t3_name(k): v for k, v in (box_raw or {}).items() if isinstance(v, dict)} if box_raw is not None else None
         all_fin = bool(box_raw) and bool(_NBA_BOX_COMPLETE_CACHE.get(d))
@@ -32099,7 +32172,7 @@ _SLG_UI = """
     if(!list.length){b.innerHTML='<div style="padding:26px;text-align:center;color:#ffffff">'+(window.MPA_BANK.sweetSpot()&&_rawList.length?'No 0.5+ line gaps are priced between -150 and +120 today.':'No 0.5+ sportsbook line gaps found on today&#39;s boards yet.')+'</div>';return;}
     var h='<div class="slg-sec"><div class="slg-sec-h"><b style="font-size:.95rem;color:#f8fafc">Top '+list.length+' Biggest Single-Leg Line Gaps Today ('+esc(d.date)+')</b></div><table class="slg-tbl"><thead><tr><th>Player</th><th>Play</th><th>Gap</th><th>Best Book</th><th>Worst Book</th><th>All Canadian Books</th></tr></thead><tbody>';
     list.forEach(function(g){
-      h+='<tr><td><b>'+esc(g.player)+'</b> <span style="color:#ffffff;font-size:.7rem">'+esc(g.team)+' vs '+esc(g.opp)+'</span></td><td style="color:'+(g.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(g.side)+' '+esc(g.category)+'</td><td><span class="slg-pill slg-gap">+'+Number(g.gap).toFixed(1)+'</span></td><td><b style="color:#86efac">'+esc(g.best_book)+'</b> '+esc(g.best_line)+' ('+esc(g.best_odds)+')</td><td style="color:#fca5a5">'+esc(g.worst_book)+' '+esc(g.worst_line)+' ('+esc(g.worst_odds)+')</td><td style="color:#ffffff;font-size:.7rem">'+esc(g.all_books)+'</td></tr>';
+      h+='<tr><td><b>'+esc(g.player)+'</b> <span style="color:#ffffff;font-size:.7rem">'+esc(g.team)+(g.opp?' vs '+esc(g.opp):'')+'</span></td><td style="color:'+(g.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(g.side)+' '+esc(g.category)+'</td><td><span class="slg-pill slg-gap">+'+Number(g.gap).toFixed(1)+'</span></td><td><b style="color:#86efac">'+esc(g.best_book)+'</b> '+esc(g.best_line)+' ('+esc(g.best_odds)+')</td><td style="color:#fca5a5">'+esc(g.worst_book)+' '+esc(g.worst_line)+' ('+esc(g.worst_odds)+')</td><td style="color:#ffffff;font-size:.7rem">'+esc(g.all_books)+'</td></tr>';
     });
     h+='</tbody></table></div>';
     b.innerHTML=h;
