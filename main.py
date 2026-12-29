@@ -33412,3 +33412,22 @@ def _px_menu(html: str, after: str) -> str:
 MAIN_HTML = MAIN_HTML.replace("</head>", _PX_HEAD + "</head>", 1)
 MAIN_HTML = MAIN_HTML.replace("</body>", _PX_UI + "</body>", 1)
 MAIN_HTML = _px_menu(MAIN_HTML, "openTopDog")
+
+
+def _px_to_tools(html: str) -> str:
+    """Closing Line Value and Phone Alerts sit at the bottom of the Tools list."""
+    import re as _re
+    moved = []
+    for function in ("openClv", "openAlerts"):
+        pattern = r"\n?<button[^<>]*" + function + r"\(\)[^<]*</button>"
+        found = _re.search(pattern, html)
+        if not found:
+            return html
+        moved.append(found[0].strip())
+        html = html[:found.start()] + html[found.end():]
+    last = _re.search(r"<button[^<>]*openNbaMyBets[^<]*</button>", html)
+    at = last.end()
+    return html[:at] + "".join("\n    " + button for button in moved) + html[at:]
+
+
+MAIN_HTML = _px_to_tools(MAIN_HTML)
