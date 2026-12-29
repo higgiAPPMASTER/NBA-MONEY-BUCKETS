@@ -9709,7 +9709,6 @@ body.pbx-lock #nba-bet-modal{z-index:10025!important}
       <div class="ncx-prow" style="--c:#8b5cf6"><div class="ncx-prow-info"><b>&#128279; Correlated Stacks · 2-Leg</b><small>Same-team Playmaker + Scorer Overs</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openEdgeAngle('stacks','Correlated Stacks (2-Leg Same-Team)')">Open</button></div></div>
       <div class="ncx-prow" style="--c:#ef4444"><div class="ncx-prow-info"><b>&#128293; Fade the Public · Traps</b><small>Heavy public Over juice vs strong Under edge</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openEdgeAngle('fade','Fade the Public (Juiced-Over Traps)')">Open</button></div></div>
       <div class="ncx-prow" style="--c:#06b6d4"><div class="ncx-prow-info"><b>&#127956;&#65039; Rest (B2B) &amp; Altitude</b><small>B2B tired-legs &amp; @ DEN / @ UTA road games</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openEdgeAngle('rest_alt','NBA Rest (B2B) & Altitude (@ DEN / @ UTA)')">Open</button></div></div>
-      <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#9876;&#65039; Team Warriors</b><small>Warriors (Overs) and Duds (Unders): 8 of last 10</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="openWarriors('HOME_OVER')">Home Warriors</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="openWarriors('HOME_UNDER')">Home Duds</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="openWarriors('AWAY_OVER')">Away Warriors</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="openWarriors('AWAY_UNDER')">Away Missing Home Duds</button></div></div>
       <div class="ncx-prow" style="--c:#a78bfa"><div class="ncx-prow-info"><b>&#129309; Consensus Plays</b><small>Exact plays ranked Top 10 across multiple boards</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openConsensus()">Open</button></div></div>
     </div>
 
@@ -34253,3 +34252,18 @@ def _px_to_tools(html: str) -> str:
 
 
 MAIN_HTML = _px_to_tools(MAIN_HTML)
+
+
+def _menu_top30_in_records(page: str) -> str:
+    """Top 30 ROI Categories belongs with the records, not the strategies."""
+    button = re.search(r'<button[^<>]*>[^<]*Top 30 ROI Categories</button>', page)
+    head = r'<div class="nba-menu-head records"[^>]*>[^<]*</div>'
+    if not button or not re.search(head, page):
+        print("[menu] Top 30 not moved: menu layout changed")
+        return page
+    page = page[:button.start()] + page[button.end():]
+    end = re.search(head, page).end()
+    return page[:end] + "\n      " + button[0] + page[end:]
+
+
+MAIN_HTML = _menu_top30_in_records(MAIN_HTML)
