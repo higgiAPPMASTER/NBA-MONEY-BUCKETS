@@ -34607,8 +34607,9 @@ NBA_TIPS_HTML = _rr_add_tip(NBA_TIPS_HTML)
 # ===== Player card: NHL-style extra sections =====
 _PXC_COLS = [("MIN", "MIN"), ("PTS", "PTS"), ("REB", "REB"), ("AST", "AST"), ("FG3M", "3PM"),
              ("BLK", "BLK"), ("STL", "STL"), ("TOV", "TO")]
-_PXC_RANKS = [("PTS", "Points Allowed"), ("REB", "Rebounds Allowed"), ("AST", "Assists Allowed"),
-              ("FG3M", "3-Pointers Allowed")]
+_PXC_PARTS = {"PTS": ["PTS"], "REB": ["REB"], "AST": ["AST"], "FG3M": ["FG3M"],
+              "PTS_REB": ["PTS", "REB"], "PTS_AST": ["PTS", "AST"], "REB_AST": ["REB", "AST"],
+              "PRA": ["PTS", "REB", "AST"]}
 
 
 async def _pxc_pid(client, name: str) -> str:
@@ -34652,7 +34653,7 @@ def _pxc_lines(name: str, market: str) -> tuple:
 
 @app.get("/api/player-extra")
 async def player_extra(name: str, team: str = "", opp: str = "", venue: str = "",
-                       market: str = "", pid: str = ""):
+                       market: str = "", pid: str = "", pos: str = ""):
     """NHL-style player card sections. Display only."""
     from fastapi.responses import JSONResponse as _JR
     name, opp = name[:80], _norm_abbr(opp.upper()[:4])
@@ -34687,36 +34688,34 @@ async def player_extra(name: str, team: str = "", opp: str = "", venue: str = ""
                    ["Avg minutes, last 5", avg(current[:5], "MIN")], ["Avg points", avg(current, "PTS")],
                    ["Avg rebounds", avg(current, "REB")], ["Avg assists", avg(current, "AST")],
                    ["Avg 3-pointers made", avg(current, "FG3M")], ["Avg PTS+REB+AST", avg(current, "PRA")]]
-    ranks, teams, through = [], 30, ""
+    ranks, teams, through, note = [], 30, "", ""
+    want = market.strip().lower()
+    stat = next((k for k, cfg in STAT_CONFIG.items()
+                 if want in (str(cfg.get("label", "")).lower(), k.lower())), "")
+    parts = _PXC_PARTS.get(stat)
     try:
-        days = await asyncio.to_thread(_nba_fn_season_days, today)
-        rk = _nba_fn_rankings(days)
-        cell = ((rk.get("teams") or {}).get(opp) or {}).get("T") or {}
-        teams = rk.get("n_teams") or 30
-        label = market.lower()
-        focus = {"PTS": "pts" in label or "point" in label and "3" not in label,
-                 "REB": "reb" in label, "AST": "ast" in label or "assist" in label,
-                 "FG3M": "3" in label or "three" in label}
-        for key, title in _PXC_RANKS:
-            if key in cell:
-                value, rank = cell[key]
-                ranks.append({"label": title, "rank": teams - rank + 1, "of": teams,
-                              "value": f"{value:.1f}", "focus": bool(focus[key])})
-        made, played = {}, {}
-        for _, doc in days:
-            for row in (doc or {}).get("rows") or []:
-                total = made.setdefault(row[1], [0.0] * 4)
-                played.setdefault(row[1], set()).add(row[5])
-                for i, value in enumerate(row[6:10]):
-                    total[i] += float(value)
-        for i, title in enumerate(("Points For", "Rebounds For", "Assists For", "3-Pointers For")):
-            values = {t: made[t][i] / len(played[t]) for t in made if t in (rk.get("teams") or {})}
-            if opp in values:
-                order = sorted(values.values(), reverse=True)
-                ranks.append({"label": title, "rank": order.index(values[opp]) + 1, "of": len(order),
-                              "value": f"{values[opp]:.1f}", "focus": False})
-        ranks.sort(key=lambda r: not r["focus"])
-        through = f"Stats through {rk.get('through')}." if rk.get("through") else ""
+        if not parts:
+            note = f"We do not track {market or 'this stat'} allowed by team yet."
+        elif opp:
+            days = await asyncio.to_thread(_nba_fn_season_days, today)
+            rk = _nba_fn_rankings(days)
+            start = (rk.get("starts") or {}).get(pid)
+            group = _nba_fn_pos(pos) or (start[2] if start else "")
+            label = STAT_CONFIG[stat]["label"]
+            index = [_NBA_FN_STATS.index(part) for part in parts]
+            wanted = [(group, f"{label} Allowed to {_NBA_FN_POS_LABEL[group]}")] if group else []
+            for grp, title in wanted + [("T", f"{label} Allowed (all positions)")]:
+                values = {}
+                for team_key, cell in (rk.get("teams") or {}).items():
+                    row = cell.get(grp)
+                    if row:
+                        values[team_key] = sum(row[_NBA_FN_STATS[i]][0] for i in index)
+                if opp in values:
+                    order = sorted(values.values(), reverse=True)
+                    ranks.append({"label": title, "rank": order.index(values[opp]) + 1, "of": len(order),
+                                  "value": f"{values[opp]:.1f}", "focus": grp != "T" or not group})
+            teams = rk.get("n_teams") or 30
+            through = f"Stats through {rk.get('through')}." if rk.get("through") else ""
     except Exception as exc:
         print(f"[card extra] team ranks unavailable: {exc!r}")
     try:
@@ -34726,7 +34725,7 @@ async def player_extra(name: str, team: str = "", opp: str = "", venue: str = ""
         lines, lines_date = [], today
     return _JR({"lines": lines, "linesDate": lines_date, "context": context,
                 "seasonLabel": f"{season - 1}–{season} · regular season + playoffs",
-                "opp": opp, "teams": teams, "ranks": ranks, "through": through,
+                "opp": opp, "teams": teams, "ranks": ranks, "through": through, "ranksNote": note,
                 "venue": venue.upper() if spot else "", "cols": [c for _, c in _PXC_COLS],
                 "legend": "MIN minutes · 3PM three-pointers made · TO turnovers",
                 "history": "last 4 seasons",
@@ -34783,8 +34782,8 @@ function render(el,d,line){
   h+='</div><div class="pxc-box"><span class="pxc-h">Current season context</span><span class="pxc-sub">'+E(d.seasonLabel)+'</span>'+
     (d.context.length?d.context.map(function(r){return '<div class="pxc-row"><span>'+E(r[0])+'</span><span>'+E(r[1]==null?'N/A':r[1])+'</span></div>';}).join(''):'<div class="pxc-note">No games played yet this season.</div>')+'</div>';
   h+='<div class="pxc-box"><span class="pxc-h">Opponent team ranks'+(d.opp?' · '+E(d.opp):'')+'</span><span class="pxc-sub">Ranked 1–'+E(d.teams||32)+', high to low</span>';
-  if(!d.ranks.length)h+='<div class="pxc-note">Opponent team stats unavailable.</div>';
-  else h+='<div class="pxc-note">★ = most relevant to this market.</div>'+d.ranks.map(function(r){return '<div class="pxc-row'+(r.focus?' on':'')+'"><span>'+(r.focus?'★ ':'')+E(d.opp+' '+r.label)+'</span><span><b'+(r.focus?' style="color:#fbbf24"':'')+'>#'+E(r.rank)+'</b> of '+E(r.of)+' · '+E(r.value)+'</span></div>';}).join('')+'<div class="pxc-note">#1 = highest. “Allowed” #1 = gives up the most. '+E(d.through)+' Context only; picks and records unchanged.</div>';
+  if(!d.ranks.length)h+='<div class="pxc-note">'+E(d.ranksNote||'Opponent team stats unavailable.')+'</div>';
+  else h+=(d.ranks.length>1?'<div class="pxc-note">★ = most relevant to this market.</div>':'')+d.ranks.map(function(r){return '<div class="pxc-row'+(r.focus?' on':'')+'"><span>'+(r.focus?'★ ':'')+E(d.opp+' '+r.label)+'</span><span><b'+(r.focus?' style="color:#fbbf24"':'')+'>#'+E(r.rank)+'</b> of '+E(r.of)+' · '+E(r.value)+'</span></div>';}).join('')+'<div class="pxc-note">#1 = highest. “Allowed” #1 = gives up the most. '+E(d.through)+' Context only; picks and records unchanged.</div>';
   h+='</div>';
   var v=d.venue==='H'?'HOME':d.venue==='A'?'AWAY':'';
   h+=table('LAST 5 '+(v?v+' GAMES ONLY':'GAMES')+' · THIS SEASON',d.last,d.cols,false,true,'No earlier '+(v?v.toLowerCase()+' ':'')+'games this season. Previous seasons are not used to fill the Last 5.','This season only · all opponents · no previous-season backfill · '+d.legend);
@@ -34798,10 +34797,12 @@ function mount(body){
   if(body.querySelector(':scope > .pxc'))return;
   var card=body.closest('.nba-pc');if(!card)return;
   var nm=card.querySelector('.nba-pc-name'),mt=card.querySelector('.nba-pc-meta');if(!nm)return;
-  var meta=(mt&&mt.textContent)||'',m=meta.match(/^\s*([A-Z]{2,4})(?:\s+vs\s+([A-Z]{2,4}))?/)||[],hv=meta.match(/· (HOME|AWAY)\b/);
+  var meta=(mt&&mt.textContent)||'',m=meta.match(/^\s*([A-Z]{2,4})(?:\s+vs\s+([A-Z]{2,4}))?/)||[],hv=meta.match(/· (HOME|AWAY)\b/),at=meta.match(/^\s*([A-Z]{2,4})\s*@\s*([A-Z]{2,4})/),ps=meta.match(/· (PG|SG|SF|PF|G|F|C)(?= ·|\s*$)/);
   var badge=card.querySelector('.nba-pc-badge'),face=card.querySelector('.nba-pc-hs img.face'),id=face&&face.src.match(/players\/full\/(\d+)/);
   var play=card.querySelector('.nba-pc-play'),lm=play&&play.textContent.match(/(?:OVER|UNDER)\s+([0-9]+(?:\.[0-9]+)?)/i);
-  var q=new URLSearchParams({name:nm.textContent.trim(),team:m[1]||'',opp:m[2]||'',venue:hv?hv[1].charAt(0):'',market:badge?badge.textContent.trim():'',pid:id?id[1]:''}).toString();
+  var team=m[1]||'',opp=m[2]||'';
+  if(at){var home=hv&&hv[1]==='HOME';team=home?at[2]:at[1];opp=home?at[1]:at[2];}
+  var q=new URLSearchParams({name:nm.textContent.trim(),team:team,opp:opp,pos:ps?ps[1]:'',venue:hv?hv[1].charAt(0):'',market:badge?badge.textContent.trim():'',pid:id?id[1]:''}).toString();
   var el=document.createElement('div');el.className='pxc';el.innerHTML='<div class="pxc-note">Loading season stats, ranks and last 5 games…</div>';body.appendChild(el);
   var line=lm?Number(lm[1]):null;
   if(CACHE[q]){render(el,CACHE[q],line);return;}
