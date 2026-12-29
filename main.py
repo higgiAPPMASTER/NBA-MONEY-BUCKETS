@@ -27076,6 +27076,9 @@ function sigHtml(sig){
   if(sig.edge!=null){var e=Number(sig.edge);if(isFinite(e)){var ep=Math.abs(e)<=1?e*100:e;out.push('Edge '+(ep>=0?'+':'')+ep.toFixed(1)+'%');}}
   return out.map(function(t){return '<span class="cp-sig">'+esc(t)+'</span>';}).join('');
 }
+// one player's plays on a day share a single bet
+function who(p){return String(p.name||'').toLowerCase().trim();}
+function shares(plays){var n={};(plays||[]).forEach(function(p){n[who(p)]=(n[who(p)]||0)+1;});return function(p){return n[who(p)]||1;};}
 function regWhy(p,meta){var idx=WHY_LIST.length;WHY_LIST.push({p:p,meta:meta});return idx;}
 function boardsHtml(p){return '<details class="cp-bd"><summary>'+esc(p.boards_n)+' boards</summary><ul>'+(p.boards||[]).map(function(b){return '<li>'+esc(b)+'</li>';}).join('')+'</ul></details>';}
 function playRow(p,stake,graded,meta){
@@ -27087,12 +27090,12 @@ function playRow(p,stake,graded,meta){
     '<td>'+boardsHtml(p)+'</td>'+
     (graded?'<td class="r"><span class="cp-res cp-'+esc(p.result)+'">'+esc(p.result)+'</span>'+(p.actual!=null?'<div class="cp-sub">'+esc(p.actual)+'</div>':'')+'</td>'+pl:'<td class="r">$'+stake.toFixed(2)+'</td>')+'</tr>';
 }
-function playCard(p,stake,meta,i){
-  var wi=regWhy(p,meta);
+function playCard(p,full,meta,i,n){
+  var wi=regWhy(p,meta),stake=full/n;
   return window._nhlCoachCard({rank:i+1,
 name:mpaPlBtn({name:p.name,team:p.team,opp:p.opp,market:p.market,side:p.side,line:p.line,odds:p.odds,book:p.book,result:p.result,actual:p.actual}),
 meta:esc(p.team||'')+(p.opp?' vs '+esc(p.opp):''),
-tags:' <button type="button" class="cp-nm-btn" style="font-size:.7rem;margin-left:6px" onclick="openTdWhy('+wi+')">Why</button>'+(p.started?window._nhlCoachTag('STARTED','#92400e'):'')+(p.saved?window._nhlCoachTag('SAVED'):''),
+tags:' <button type="button" class="cp-nm-btn" style="font-size:.7rem;margin-left:6px" onclick="openTdWhy('+wi+')">Why</button>'+(p.started?window._nhlCoachTag('STARTED','#92400e'):'')+(p.saved?window._nhlCoachTag('SAVED'):'')+(n>1?window._nhlCoachTag('SAME PLAYER, BET SPLIT '+n+' WAYS','#92400e'):''),
 accent:String(p.side||'').toUpperCase()==='UNDER'?'#f87171':'#10b981',
 play:esc(p.side)+' '+esc(p.line)+' '+esc(p.market)+window._nhlCoachPrice(am(p.odds),esc(p.book||'')),
 stats:[['Bet','$'+stake.toFixed(2)]].concat(p.stats||[]),foot:boardsHtml(p)});
@@ -27196,10 +27199,11 @@ function renderToday(){
     return;
   }
   var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.5)/100),open=_plays.filter(function(p){return !p.started;});
-  box.innerHTML='<p class="cp-note">Rule for '+esc(d.sport)+': '+esc(ruleTxt(d.rule))+'. Each play is a single at 1.5% of your bank. Click any player name to see why they made this board. Never bet a play twice.</p>'+
+  var nOf=shares(_plays);
+  box.innerHTML='<p class="cp-note">Rule for '+esc(d.sport)+': '+esc(ruleTxt(d.rule))+'. Each player gets one bet of 1.5% of your bank, split between his plays. Click any player name to see why they made this board. Never bet a play twice.</p>'+
     window.MPA_BANK.panel({id:'td',pct:{1:0.015}})+
-    '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>Plays today</span><b>'+_plays.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+open.length+'</b></div><div class="cp-kpi"><span>Bet per play ('+(window.MPA_BANK.whatIf()?'what-if':'1.5%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*open.length).toFixed(2)+'</b></div></div>'+
-    (_plays.length?_plays.map(function(p,i){return playCard(p,stake,{date:d.date,rule:d.rule,graded:false},i);}).join(''):'<p class="cp-empty">'+(window.MPA_BANK.sweetSpot()&&(d.plays||[]).length?'No Top Dog plays are priced between -150 and +120 today.':'No play meets the Top Dog rule today. That is normal on small slates; skip the day.')+'</p>');
+    '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>Plays today</span><b>'+_plays.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+open.length+'</b></div><div class="cp-kpi"><span>Bet per play ('+(window.MPA_BANK.whatIf()?'what-if':'1.5%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+open.reduce(function(t,p){return t+stake/nOf(p);},0).toFixed(2)+'</b></div></div>'+
+    (_plays.length?_plays.map(function(p,i){return playCard(p,stake,{date:d.date,rule:d.rule,graded:false},i,nOf(p));}).join(''):'<p class="cp-empty">'+(window.MPA_BANK.sweetSpot()&&(d.plays||[]).length?'No Top Dog plays are priced between -150 and +120 today.':'No play meets the Top Dog rule today. That is normal on small slates; skip the day.')+'</p>');
 }
 function renderRec(){
   syncModeBtns();
@@ -27244,15 +27248,15 @@ function renderRec(){
   var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(_b0*1.5)/100),scope=get('scope','track'),days=d.days.filter(function(x){return scope==='all'||x.date>=d.start;}).map(function(x){return Object.assign({},x,{plays:(x.plays||[]).filter(function(q){return window.MPA_BANK.legOk(q&&q.odds);})});}).filter(function(x){return x.plays.length>0;});
   var earlier=d.days.filter(function(x){return x.date<d.start;});
   var w=0,l=0,p=0,pe=0,st=0,pl=0,bank=_b0,low=_b0,hi=_b0;
-  days.slice().reverse().forEach(function(x){var s=Math.max(1,Math.round(bank*1.5)/100),dp=0;x.plays.forEach(function(q){if(q.result==='WIN'){w++;st+=stake;pl+=stake*(dec(q.odds)-1);dp+=s*(dec(q.odds)-1);}else if(q.result==='LOSS'){l++;st+=stake;pl-=stake;dp-=s;}else if(q.result==='PUSH'){p++;}else{pe++;}});bank+=dp;low=Math.min(low,bank);hi=Math.max(hi,bank);});
+  days.slice().reverse().forEach(function(x){var s0=Math.max(1,Math.round(bank*1.5)/100),dp=0,nOf=shares(x.plays);x.plays.forEach(function(q){var s=s0/nOf(q),f=stake/nOf(q);if(q.result==='WIN'){w++;st+=f;pl+=f*(dec(q.odds)-1);dp+=s*(dec(q.odds)-1);}else if(q.result==='LOSS'){l++;st+=f;pl-=f;dp-=s;}else if(q.result==='PUSH'){p++;}else{pe++;}});bank+=dp;low=Math.min(low,bank);hi=Math.max(hi,bank);});
   var roi=st?pl/st*100:null;
   var scopeHint=(scope==='track'&&earlier.length)?('<div class="cp-warn"><span>'+earlier.length+' earlier saved days (latest: '+esc(earlier[0].date)+') are hidden by Tracking only (from '+esc(d.start)+').</span><button type="button" class="cp-btn pri" onclick="tdScopeAll()">Show all saved days</button></div>'):'';
-  box.innerHTML=window.MPA_BANK.panel({id:'td',pct:{1:0.015}})+'<p class="cp-note">Every play that met the rule ('+esc(ruleTxt(d.rule))+'), graded from the same plays in their own categories. Click any player name to see why they made this board. Paper tracking starts '+esc(d.start)+'.</p>'+
+  box.innerHTML=window.MPA_BANK.panel({id:'td',pct:{1:0.015}})+'<p class="cp-note">One player\'s plays on a day share a single bet. Every play that met the rule ('+esc(ruleTxt(d.rule))+'), graded from the same plays in their own categories. Click any player name to see why they made this board. Paper tracking starts '+esc(d.start)+'.</p>'+
     warns+scopeHint+
     '<div class="cp-ctl"><label>Show<select id="tdScope" onchange="tdScope(this.value)"><option value="track"'+(scope==='track'?' selected':'')+'>Tracking only (from '+esc(d.start)+')</option><option value="all"'+(scope==='all'?' selected':'')+'>All saved days (includes test period)</option></select></label><label style="display:none">Flat bet per play ($)<input type="number" id="tdStake" min="1" step="1" value="'+esc(stake)+'" oninput="tdStakeChange()"></label><button type="button" class="cp-btn pri" id="tdGetResBtn" onclick="tdGetResults()"'+(GETTING?' disabled':'')+'>'+(GETTING?'Getting results...':'Get Results')+'</button></div>'+
     '<div class="cp-sum"><div class="cp-kpi"><span>Plays graded</span><b>'+(w+l)+'</b></div><div class="cp-kpi"><span>Won-Lost-Push</span><b>'+w+'-'+l+'-'+p+'</b></div><div class="cp-kpi"><span>Win %</span><b>'+(w+l?Math.round(w/(w+l)*1000)/10+'%':'-')+'</b></div><div class="cp-kpi"><span>Total bet</span><b>$'+st.toFixed(2)+'</b></div><div class="cp-kpi"><span>Profit</span><b class="'+cls(pl)+'">'+money(pl)+'</b></div><div class="cp-kpi"><span>ROI</span><b class="'+cls(pl)+'">'+(roi==null?'-':(roi>=0?'+':'')+roi.toFixed(1)+'%')+'</b></div><div class="cp-kpi"><span>Pending</span><b>'+pe+'</b></div><div class="cp-kpi"><span>Your bank at 1.5% (from $'+_b0.toFixed(2)+')</span><b class="'+cls(bank-_b0)+'">$'+bank.toFixed(2)+'</b></div><div class="cp-kpi"><span>Bank low / high</span><b>$'+low.toFixed(0)+' / $'+hi.toFixed(0)+'</b></div></div>'+
-    (days.length?days.map(function(x){var dw=0,dl=0,dp=0;x.plays.forEach(function(q){if(q.result==='WIN'){dw++;dp+=stake*(dec(q.odds)-1);}else if(q.result==='LOSS'){dl++;dp-=stake;}});
-      return '<details class="cp-day"><summary><span>'+esc(x.date)+' &middot; '+x.plays.length+' plays &middot; '+dw+'-'+dl+'</span><span class="'+cls(dp)+'">'+money(dp)+'</span></summary><table class="cp-t"><thead><tr><th>Player</th><th>Play</th><th class="r">Odds</th><th>Agreeing boards</th><th class="r">Result</th><th class="r">P/L</th></tr></thead><tbody>'+x.plays.map(function(q){return playRow(q,stake,true,{date:x.date,rule:d.rule,graded:true});}).join('')+'</tbody></table></details>';}).join(''):'<p class="cp-empty">No graded Top Dog plays in this range yet. Tracking starts '+esc(d.start)+'; switch to "All saved days" to see earlier days.</p>');
+    (days.length?days.map(function(x){var dw=0,dl=0,dp=0,nOf=shares(x.plays);x.plays.forEach(function(q){var f=stake/nOf(q);if(q.result==='WIN'){dw++;dp+=f*(dec(q.odds)-1);}else if(q.result==='LOSS'){dl++;dp-=f;}});
+      return '<details class="cp-day"><summary><span>'+esc(x.date)+' &middot; '+x.plays.length+' plays &middot; '+dw+'-'+dl+'</span><span class="'+cls(dp)+'">'+money(dp)+'</span></summary><table class="cp-t"><thead><tr><th>Player</th><th>Play</th><th class="r">Odds</th><th>Agreeing boards</th><th class="r">Result</th><th class="r">P/L</th></tr></thead><tbody>'+x.plays.map(function(q){return playRow(q,stake/nOf(q),true,{date:x.date,rule:d.rule,graded:true});}).join('')+'</tbody></table></details>';}).join(''):'<p class="cp-empty">No graded Top Dog plays in this range yet. Tracking starts '+esc(d.start)+'; switch to "All saved days" to see earlier days.</p>');
 }
 window.tdPScope=function(v){put('pscope',v);renderRec();};window.tdScopeAll=function(){window.tdScope('all');};
 function tdRepaint(){if(TAB==='today'){if(TODAY)renderToday();}else if(REC)renderRec();}
