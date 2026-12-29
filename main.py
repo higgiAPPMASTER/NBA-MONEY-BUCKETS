@@ -9709,6 +9709,7 @@ body.pbx-lock #nba-bet-modal{z-index:10025!important}
       <div class="ncx-prow" style="--c:#8b5cf6"><div class="ncx-prow-info"><b>&#128279; Correlated Stacks · 2-Leg</b><small>Same-team Playmaker + Scorer Overs</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openEdgeAngle('stacks','Correlated Stacks (2-Leg Same-Team)')">Open</button></div></div>
       <div class="ncx-prow" style="--c:#ef4444"><div class="ncx-prow-info"><b>&#128293; Fade the Public · Traps</b><small>Heavy public Over juice vs strong Under edge</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openEdgeAngle('fade','Fade the Public (Juiced-Over Traps)')">Open</button></div></div>
       <div class="ncx-prow" style="--c:#06b6d4"><div class="ncx-prow-info"><b>&#127956;&#65039; Rest (B2B) &amp; Altitude</b><small>B2B tired-legs &amp; @ DEN / @ UTA road games</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openEdgeAngle('rest_alt','NBA Rest (B2B) & Altitude (@ DEN / @ UTA)')">Open</button></div></div>
+      <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#9876;&#65039; Team Warriors</b><small>Home and Road Warriors: 8 of last 10, good price</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openWarriors()">All</button><button type="button" class="nba-coach-preset ncx-pbtn ov" onclick="openWarriors('OVER')">Overs</button><button type="button" class="nba-coach-preset ncx-pbtn un" onclick="openWarriors('UNDER')">Unders</button></div></div>
       <div class="ncx-prow" style="--c:#a78bfa"><div class="ncx-prow-info"><b>&#129309; Consensus Plays</b><small>Exact plays ranked Top 10 across multiple boards</small></div><div class="ncx-pills"><button type="button" class="nba-coach-preset ncx-pbtn" onclick="openConsensus()">Open</button></div></div>
     </div>
 
@@ -11253,7 +11254,7 @@ var STAT={PTS:"points",REB:"rebounds",AST:"assists",FG3M:"3-pointers",PRA:"point
 var FORM={"hot": "Overs on players who are running hot.", "double_hot": "Hot players with an extra matchup check.", "cold": "Unders on players who are running cold.", "double_cold": "Cold players with an extra matchup check."};
 var P={"positive edge": "Plays the app rates as good value.", "safest": "Plays moved to a safer line.", "alternate_minus": "Alternate lines at minus odds.", "alternate_plus": "Alternate lines at plus odds.", "starter_out": "Plays for backups when a starter is out.", "season_consistency": "Overs on steady, consistent players.", "star_players": "Plays for the league's top scorers.", "blowout": "Plays for games that may be lopsided.", "b2b_under": "Unders for teams playing a second night in a row.", "rest_over": "Overs for players with extra rest.", "shootout_over": "Overs for games expected to be high scoring.", "grinder_under": "Unders for games expected to be low scoring.", "double_double": "Double-double plays.", "usage_spike": "Plays for teammates who may get a bigger role tonight.", "threes_05": "Plays on the 0.5 three-pointer line.", "turnovers": "Turnover plays.", "true_prob": "The app's True Prob favorite plays.", "true_prob_value": "The app's True Prob value plays."};
 var MK={"points":"points","pra":"points + rebounds + assists","rebounds":"rebounds","pts+reb":"points + rebounds","assists":"assists","pts+ast":"points + assists","3-pointers":"3-pointers","reb+ast":"rebounds + assists","blocks":"blocks","steals":"steals"};
-var TOOL={"fade": "Unders that go against popular Overs.", "mistakes": "Prices one book has higher than the others.", "easy": "Lines one book has easier than the others.", "stacks": "2-leg parlays using two teammates.", "rest_alt": "Plays based on rest and altitude."};
+var TOOL={"fade": "Unders that go against popular Overs.", "mistakes": "Prices one book has higher than the others.", "warriors": "Players who hit a stat 8 of their last 10 at home or on the road.", "easy": "Lines one book has easier than the others.", "stacks": "2-leg parlays using two teammates.", "rest_alt": "Plays based on rest and altitude."};
 function side(s){return s==="OVER"?" Overs only.":s==="UNDER"?" Unders only.":"";}
 function preset(v){
   var x=v.split("|");
@@ -21119,6 +21120,7 @@ def _bm_rows(date_str: str = "") -> list:
 def _bm_capture(event) -> None:
     """Save one upcoming game's plays; a started game is never touched again."""
     _el_capture(event)                         # Easy Line Plays read the same odds
+    _wr_feed(event)
     try:
         from datetime import datetime as _d, timezone as _tz
         from zoneinfo import ZoneInfo
@@ -21688,6 +21690,240 @@ def _el_record() -> dict:
             "days": days}
 
 
+# ─── Team Warriors (own record) ─────────────────────────────────────────────
+# Home Warrior / Road Warrior: hit the line in 8+ of his last 10 games at
+# tonight's venue, at a price of -150 to +400. Read from the odds a run already
+# pulls (alternate lines included), saved before the game, never changed after.
+_WR_CAT = "__team_warriors__"
+_WR_MIN_HITS = 8
+_WR_ODDS = (-150, 400)
+_WR_BUF: dict = {}
+_WR_STATE = {"last": 0.0, "running": False}
+_WR_LOCK = __import__("threading").Lock()
+
+
+def _wr_feed(event) -> None:
+    """Keep the best price per player / market / line / side; work happens later."""
+    try:
+        from datetime import datetime as _d, timezone as _tz
+        start = _bm_dt((event or {}).get("commence_time"))
+        if not start or start <= _d.now(_tz.utc):
+            return
+        quotes = {}
+        for book in event.get("bookmakers") or []:
+            slug = _r30_book_slug(book.get("key") or book.get("title") or "")
+            if slug not in _BM_NAMES:
+                continue
+            for market in book.get("markets") or []:
+                key = str(market.get("key") or "").replace("_alternate", "")
+                if key not in _BM_MARKETS:
+                    continue
+                for oc in market.get("outcomes") or []:
+                    side = str(oc.get("name") or "").upper()
+                    name = str(oc.get("description") or "").strip()
+                    try:
+                        line, price = float(oc.get("point")), int(float(oc.get("price")))
+                    except (TypeError, ValueError):
+                        continue
+                    if side in ("OVER", "UNDER") and name and _WR_ODDS[0] <= price <= _WR_ODDS[1] and abs(price) >= 100:
+                        q = (name, key, line, side)
+                        if q not in quotes or _bm_dec(price) > _bm_dec(quotes[q][0]):
+                            quotes[q] = (price, _BM_NAMES[slug])
+        if not quotes:
+            return
+        with _WR_LOCK:
+            ev = _WR_BUF.setdefault(str(event.get("id")), {
+                "start": event.get("commence_time"),
+                "game": f"{event.get('away_team', '')} @ {event.get('home_team', '')}", "q": {}})
+            for q, v in quotes.items():
+                if q not in ev["q"] or _bm_dec(v[0]) > _bm_dec(ev["q"][q][0]):
+                    ev["q"][q] = v
+            _WR_STATE["last"] = time.time()
+            if not _WR_STATE["running"]:
+                _WR_STATE["running"] = True
+                __import__("threading").Thread(target=_wr_loop, daemon=True, name="warriors").start()
+    except Exception as exc:
+        print(f"[warriors] odds read failed: {exc!r}")
+
+
+def _wr_loop() -> None:
+    while True:
+        while time.time() - _WR_STATE["last"] < 45:      # wait for the run's odds to settle
+            time.sleep(5)
+        with _WR_LOCK:
+            batch = dict(_WR_BUF)
+            _WR_BUF.clear()
+            if not batch:
+                _WR_STATE["running"] = False
+                return
+        try:
+            _wr_build(batch)
+        except Exception as exc:
+            print(f"[warriors] build failed: {exc!r}")
+
+
+def _wr_rows(date_str: str = "") -> list:
+    q = {"app": f"eq.{_T3_APP}", "category": f"eq.{_WR_CAT}", "side": "eq.ALL", "select": "date,detail"}
+    if date_str:
+        q["date"] = f"eq.{date_str}"
+    return list(_t3_iter(q, page=5))
+
+
+def _wr_build(batch: dict) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from datetime import datetime as _d, timezone as _tz
+    from zoneinfo import ZoneInfo
+    want = {}                                    # (player, date, game, start) -> quotes
+    for ev in batch.values():
+        start = _bm_dt(ev["start"])
+        day = start.astimezone(ZoneInfo("America/Toronto")).date().isoformat()
+        for (name, key, line, side), (price, book) in ev["q"].items():
+            want.setdefault((name, day, ev["game"], ev["start"]), []).append((key, line, side, price, book))
+
+    def best(item):
+        (name, day, game, start), quotes = item
+        try:
+            team, abbr, venue, logs = _wr_log(name, sorted({q[0] for q in quotes}), game, day)
+        except Exception as exc:
+            print(f"[warriors] logs unavailable for {name}: {exc!r}")
+            return None
+        found = []
+        for key, line, side, price, book in quotes:
+            last = (logs.get(key) or [])[:10]
+            if len(last) < 10:
+                continue
+            hits = sum((v > line) if side == "OVER" else (v < line) for v in last)
+            if hits >= _WR_MIN_HITS:
+                score = hits / 10 * _bm_dec(price)
+                found.append((score, {"name": name, "key": key, "market": _BM_MARKETS[key], "side": side,
+                                      "line": line, "odds": price, "book": book, "venue": venue,
+                                      "hits": hits, "avg": round(sum(last) / 10, 1), "score": round(score, 4),
+                                      "team": team, "abbr": abbr, "game": game, "start": start}))
+        return (day, max(found, key=lambda x: x[0])[1]) if found else None
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        picks = [x for x in pool.map(best, want.items()) if x]
+    for day in sorted({d for d, _ in picks}):
+        rows = _wr_rows(day)                     # raises on a failed read: nothing is overwritten
+        detail = (rows[0].get("detail") if rows else None) or {}
+        plays = list(detail.get("plays") or [])
+        have = {p["name"].lower() for p in plays}
+        now = _d.now(_tz.utc)
+        new = [p for d, p in picks if d == day and p["name"].lower() not in have and _bm_dt(p["start"]) > now]
+        if new:
+            _t3_upsert([{"app": _T3_APP, "date": day, "category": _WR_CAT, "side": "ALL",
+                         "wins": 0, "losses": 0, "locked": False, "detail": {"plays": plays + new}}])
+            print(f"[warriors] saved {len(new)} new plays for {day}")
+
+
+def _wr_ticket(p: dict, started: bool) -> dict:
+    where = "home" if p["venue"] == "Home" else "road"
+    return {"board": "Home Warrior" if p["venue"] == "Home" else "Road Warrior",
+            "dec": _bm_dec(p["odds"]), "parlay_odds": p["odds"], "locked": started, "score": p["score"],
+            "tag": f"Hit this in {p['hits']} of his last 10 {where} games",
+            "legs": [{"key": p["key"], "name": p["name"], "team": p["game"], "opp": "",
+                      "market": p["market"], "side": p["side"], "line": p["line"], "odds": p["odds"],
+                      "book": p["book"], "started": started,
+                      "stats": [[f"Last 10 {where}", f"{p['hits']}/10"], [f"Avg last 10 {where}", str(p["avg"])]]}]}
+
+
+def _wr_today() -> dict:
+    from datetime import datetime as _d, timezone as _tz
+    now, today = _d.now(_tz.utc), str(_t3_today())
+    tickets = []
+    for row in sorted(_wr_rows(), key=lambda r: str(r.get("date"))):
+        day = str(row.get("date"))
+        if day < today:
+            continue
+        plays = (row.get("detail") or {}).get("plays") or []
+        if day == today:                         # injured players drop off until their game starts
+            keep = _t3_drop_injured({"w": [dict(p, team=p.get("abbr") or "") for p in plays]}, today)["w"]
+            names = {p["name"] for p in keep}
+            plays = [p for p in plays if p["name"] in names]
+        for p in sorted(plays, key=lambda p: -p["score"]):
+            start = _bm_dt(p.get("start"))
+            t = _wr_ticket(p, bool(start and start <= now))
+            t["day"] = day
+            if day != today:
+                t["tag"] += f" · {day}"
+            tickets.append(t)
+    return {"date": today, "stake": _T3_STAKE, "tickets": tickets,
+            "desc": ("Home and Road Warriors: hit the line in at least 8 of their last 10 home games (when "
+                     "playing at home) or road games (when away), priced -150 to +400. Best price for the hit "
+                     "rate first. Updated when picks are run and locked at game time."
+                     + (" Still checking players now; reopen in a minute." if _WR_STATE["running"] else ""))}
+
+
+def _wr_record() -> dict:
+    days, today, box = [], str(_t3_today()), {}
+    for row in sorted(_wr_rows(), key=lambda r: str(r.get("date")), reverse=True):
+        date_str, detail = str(row.get("date")), row.get("detail") or {}
+        if date_str > today:
+            continue
+        tickets, changed = [], False
+        for play in sorted(detail.get("plays") or [], key=lambda p: -p["score"]):
+            result, actual = play.get("result"), play.get("actual")
+            if not result:
+                got = _t3_box_fallback_leg(date_str, play, box)
+                if got:
+                    result, actual = got[0], got[1]
+                    if date_str < today:
+                        play["result"], play["actual"], changed = result, actual, True
+            result = result if result in ("WIN", "LOSS", "PUSH") else "PENDING"
+            ticket = _wr_ticket(play, True)
+            ticket["legs"][0].update(result=result, actual=actual)
+            net = {"WIN": round(_T3_STAKE * (ticket["dec"] - 1), 2), "LOSS": -_T3_STAKE,
+                   "PUSH": 0.0, "PENDING": None}[result]
+            tickets.append(dict(ticket, result=result, net=net))
+        if changed:
+            _t3_upsert([{"app": _T3_APP, "date": date_str, "category": _WR_CAT, "side": "ALL",
+                         "wins": 0, "losses": 0, "locked": False, "detail": detail}])
+        if tickets:
+            days.append({"date": date_str, "tickets": tickets})
+    return {"kind": "warriors", "stake": _T3_STAKE, "days": days}
+
+
+def _wr_view(out: dict, side: str = "") -> dict:
+    """Top 10 Overs and Top 10 Unders for each day, or one side only."""
+    side = str(side or "").upper()
+    sides = (side,) if side in ("OVER", "UNDER") else ("OVER", "UNDER")
+
+    def pick(tickets):
+        keep = [t for s in sides for t in [t for t in tickets if t["legs"][0]["side"] == s][:10]]
+        return sorted(keep, key=lambda t: -t["score"])
+    out = dict(out)
+    if "tickets" in out:
+        by_day = {}
+        for t in out["tickets"]:
+            by_day.setdefault(t.get("day"), []).append(t)
+        out["tickets"] = [t for day in by_day.values() for t in pick(day)]
+    if "days" in out:
+        out["days"] = [dict(d, tickets=pick(d["tickets"])) for d in out["days"] if pick(d["tickets"])]
+        done = [t for d in out["days"] for t in d["tickets"]]
+        w, l, pu, pe = (sum(t.get("result") == r for t in done) for r in ("WIN", "LOSS", "PUSH", "PENDING"))
+        net = sum(t.get("net") or 0.0 for t in done)
+        out.update(wins=w, losses=l, pushes=pu, pending=pe, net=round(net, 2),
+                   roi=round(net / (_T3_STAKE * (w + l)) * 100, 1) if w + l else 0.0)
+    return out
+
+
+def _wr_log(name: str, keys: list, game: str, before: str):
+    """(game, team code, Home/Away, {market: values at that venue, newest first})."""
+    cols = {"player_points": "PTS", "player_rebounds": "REB", "player_assists": "AST",
+            "player_threes": "FG3M", "player_points_rebounds_assists": "PRA",
+            "player_points_rebounds": "PTS_REB", "player_points_assists": "PTS_AST",
+            "player_rebounds_assists": "REB_AST", "player_blocks": "BLK", "player_steals": "STL"}
+    team, games = _el_games(name, before)
+    sides = game.split(" @ ")
+    mine = next((i for i, t in enumerate(sides) if _pc_norm(t) == _pc_norm(team)), None)
+    if mine is None or len(sides) != 2:
+        return game, "", "", {}
+    venue = ("Away", "Home")[mine]
+    at = [g for g in games if g.get("location") == venue]
+    logs = {k: [float(g[cols[k]]) for g in at if g.get(cols[k]) is not None] for k in keys if k in cols}
+    return game, _el_team_codes().get(_pc_norm(team)) or "", venue, logs
+
+
 def _ea_api_routes(app_obj):
     import asyncio as _ea_aio
     async def _run(fn, *a):
@@ -21695,6 +21931,8 @@ def _ea_api_routes(app_obj):
 
     @app_obj.get("/api/edge-angles/{kind}")
     async def ea_today(kind: str, legs: int = 1, side: str = ""):
+        if kind == "warriors":
+            return _wr_view(await _run(_wr_today), side)
         if kind == "mistakes":
             return await _run(_bm_today, legs, side)
         if kind == "easy":
@@ -21707,6 +21945,8 @@ def _ea_api_routes(app_obj):
 
     @app_obj.get("/api/edge-angles/{kind}/record")
     async def ea_rec(kind: str, legs: int = 1, side: str = ""):
+        if kind == "warriors":
+            return _wr_view(await _run(_wr_record), side)
         if kind == "mistakes":
             return await _run(_bm_record, legs, side)
         if kind == "easy":
@@ -21715,6 +21955,8 @@ def _ea_api_routes(app_obj):
 
     @app_obj.post("/api/edge-angles/{kind}/results")
     async def ea_res(kind: str, legs: int = 1, side: str = ""):
+        if kind == "warriors":
+            return _wr_view(await _run(_wr_record), side)
         if kind == "mistakes":
             return await _run(_bm_record, legs, side)
         if kind == "easy":
@@ -21777,7 +22019,7 @@ _EA_UI = r"""
 <script>
 (function(){
 var EA={kind:'fade',tab:'today',data:null,legs:1,side:''};
-function sided(){return EA.kind==='mistakes'||EA.kind==='easy'||EA.kind==='rest_alt';}
+function sided(){return EA.kind==='warriors'||EA.kind==='mistakes'||EA.kind==='easy'||EA.kind==='rest_alt';}
 function legQ(){
   if(!sided())return '';
   var q=[];if(EA.kind==='mistakes'&&EA.legs>1)q.push('legs='+EA.legs);if(EA.side)q.push('side='+EA.side);
@@ -21908,6 +22150,7 @@ window.eaGetResults=function(){
 _ea_api_routes(app)
 
 MAIN_HTML = MAIN_HTML.replace("</body>", _EA_UI + "</body>", 1)
+MAIN_HTML = MAIN_HTML.replace("</body>", "<script>window.openWarriors=function(side){openEdgeAngle('warriors','Team Warriors');if(side)window.eaSides(side);};</script>\n" + "</body>", 1)
 
 # Edge Coach black and orange colours. Delete this block to get the original colours back.
 NBA_COACH_ORANGE_CSS = """<style>
@@ -25100,7 +25343,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el('r30Ov')
 </script>
 """
 
-MAIN_HTML = MAIN_HTML.replace('<button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981"', '<div class="nba-menu-head systems" role="presentation">&#128176; Strategy &amp; Bank Systems</div>\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#38bdf8" onclick="_nbaNavGo(function(){_nbaOvClose();openRoi30();})">Top 30 ROI Categories</button>' + '\n' + '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openSlateSplits();})">Big vs Small Nights ROI</button>' + '\n' + '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981"', 1)
+MAIN_HTML = MAIN_HTML.replace('<button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981"', '<div class="nba-menu-head systems" role="presentation">&#128176; Strategy &amp; Bank Systems</div>\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){openWarriors();})">&#9876;&#65039; Team Warriors</button>\n    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#38bdf8" onclick="_nbaNavGo(function(){_nbaOvClose();openRoi30();})">Top 30 ROI Categories</button>' + '\n' + '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openSlateSplits();})">Big vs Small Nights ROI</button>' + '\n' + '<button type="button" role="menuitem" class="nba-menu-item" style="--c:#10b981"', 1)
 MAIN_HTML = MAIN_HTML.replace("</body>", _R30_UI + "</body>", 1)
 
 _MATCHUP_UI = r"""<script>
@@ -31695,7 +31938,7 @@ def _x_docs() -> dict:
         if _X_DOCS["docs"] is None or _t3_time.time() - _X_DOCS["ts"] > _X_TTL:
             docs = {cat: list(_t3_iter({"app": f"eq.{_T3_APP}", "category": f"eq.{cat}",
                                         "side": "eq.ALL", "select": "date,detail"}, page=5))
-                    for cat in (_BM_CAT, _EL_CAT, _EA_REST_CAT, _CP_SNAP_CAT)}
+                    for cat in (_WR_CAT, _BM_CAT, _EL_CAT, _EA_REST_CAT, _CP_SNAP_CAT)}
             _X_DOCS.update(ts=_t3_time.time(), docs=docs)
         return _X_DOCS["docs"]
 
@@ -31749,6 +31992,12 @@ def _x_boards(base: dict, only: str = "") -> dict:
                     break
             rows.append(p)
         add("Rest & Altitude", day, rows)
+
+    for r in docs[_WR_CAT]:
+        day = str(r.get("date"))
+        if wanted(day):
+            plays = sorted((r.get("detail") or {}).get("plays") or [], key=lambda p: -p["score"])
+            add("Team Warriors", day, [dict(p, team=p.get("abbr") or "", tipoff=p.get("start")) for p in plays])
 
     snaps = docs[_CP_SNAP_CAT]
     if only:
