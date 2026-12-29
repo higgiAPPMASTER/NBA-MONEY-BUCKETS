@@ -21176,24 +21176,32 @@ def _bm_ticket(play: dict, ev: dict, started: bool) -> dict:
                       "odds": o, "book": play["book"], "started": started}]}
 
 
-def _bm_pairs(singles: list) -> list:
-    """2-leg parlays from one day's plays: most likely first, two different players."""
+def _bm_pairs(singles: list, size: int = 2) -> list:
+    """Parlays from one day's plays: most likely first, all different players."""
     used, out = set(), []
     for i, first in enumerate(singles):
         if i in used:
             continue
-        j = next((k for k in range(i + 1, len(singles)) if k not in used
-                  and singles[k]["legs"][0]["name"].lower() != first["legs"][0]["name"].lower()), None)
-        if j is None:
+        picked, names = [i], {first["legs"][0]["name"].lower()}
+        for k in range(i + 1, len(singles)):
+            if len(picked) == size:
+                break
+            name = singles[k]["legs"][0]["name"].lower()
+            if k not in used and name not in names:
+                picked.append(k)
+                names.add(name)
+        if len(picked) < size:
             continue
-        used.update((i, j))
-        pair = (first, singles[j])
-        dec = pair[0]["dec"] * pair[1]["dec"]
-        fair = pair[0]["fair"] * pair[1]["fair"]
-        ticket = {"board": "Book Mistake 2-Leg", "dec": dec, "fair": fair,
+        used.update(picked)
+        pair = [singles[k] for k in picked]
+        dec = fair = 1.0
+        for t in pair:
+            dec *= t["dec"]
+            fair *= t["fair"]
+        ticket = {"board": f"Book Mistake {size}-Leg", "dec": dec, "fair": fair,
                   "parlay_odds": round((dec - 1) * 100) if dec >= 2 else round(-100 / (dec - 1)),
                   "locked": any(t["locked"] for t in pair),
-                  "tag": f"{fair * 100:.1f}% win chance for both legs",
+                  "tag": f"{fair * 100:.1f}% win chance for all {size} legs",
                   "legs": [t["legs"][0] for t in pair]}
         if "result" in first:
             results = [t["result"] for t in pair]
@@ -21201,7 +21209,7 @@ def _bm_pairs(singles: list) -> list:
                 result = "LOSS"
             elif "PENDING" in results:
                 result = "PENDING"
-            elif results == ["PUSH", "PUSH"]:
+            elif results == ["PUSH"] * size:
                 result = "PUSH"
             else:
                 result = "WIN"
@@ -21327,7 +21335,15 @@ def _bm_add_teams(tickets: list) -> None:
             leg["team"] = f"{team} · {leg['team']}"
 
 
-def _bm_today(legs: int = 1) -> dict:
+def _bm_side(tickets: list, side: str) -> list:
+    """Top 10 Overs or Unders of one day's singles (already most likely first)."""
+    side = str(side or "").upper()
+    if side not in ("OVER", "UNDER"):
+        return tickets
+    return [t for t in tickets if t["legs"][0]["side"] == side][:10]
+
+
+def _bm_today(legs: int = 1, side: str = "") -> dict:
     from datetime import datetime as _d, timezone as _tz
     now, today = _d.now(_tz.utc), _t3_today()
     tickets, dated = [], []
@@ -21339,9 +21355,10 @@ def _bm_today(legs: int = 1) -> dict:
             start = _bm_dt(ev.get("start"))
             day += [_bm_ticket(p, ev, bool(start and start <= now)) for p in _bm_shown(ev)]
         day.sort(key=lambda t: -t["fair"])
+        day = _bm_side(day, side)
         dated += [(str(row.get("date")), t["legs"][0]) for t in day]
-        if legs == 2:
-            day = _bm_pairs(day)
+        if 2 <= legs <= 5:
+            day = _bm_pairs(day, legs)
         if str(row.get("date")) != str(today):
             for t in day:
                 t["tag"] += f" · {row.get('date')}"
@@ -21349,14 +21366,15 @@ def _bm_today(legs: int = 1) -> dict:
     _bm_add_stats(dated)
     _bm_add_teams(tickets)
     return {"date": today, "stake": _T3_STAKE, "tickets": tickets,
-            "desc": ("Each parlay pairs two of the day's plays, most likely first. " if legs == 2 else "") +
+            "desc": (f"Each parlay joins {legs} of the day's plays (different players), most likely first. " if legs > 1 else "") +
+                    (f"Top 10 {side.title()}s only. " if side.upper() in ("OVER", "UNDER") else "") +
                     ("Plays priced -110 to +150 where one sportsbook pays at least 5% more than the fair "
                      "price from 3 or more other books on the same line. Most likely winner first. Updated each time picks are run, and locked "
                      "at game time. Check the price is still there before betting.")}
 
 
-def _bm_record(legs: int = 1) -> dict:
-    days, w, l, pushes, pending, net_total = [], 0, 0, 0, 0, 0.0
+def _bm_record(legs: int = 1, side: str = "") -> dict:
+    days = []
     today, box = str(_t3_today()), {}
     for row in _bm_rows():
         date_str, detail = str(row.get("date")), row.get("detail") or {}
@@ -21374,33 +21392,22 @@ def _bm_record(legs: int = 1) -> dict:
                             play["result"], play["actual"], changed = result, actual, True
                 ticket = _bm_ticket(play, ev, True)
                 ticket["legs"][0].update(result=result or "PENDING", actual=actual)
-                if result == "LOSS":
-                    net = -_T3_STAKE
-                    l += 1
-                elif result == "WIN":
-                    net = round(_T3_STAKE * (ticket["dec"] - 1), 2)
-                    w += 1
-                elif result == "PUSH":
-                    net = 0.0
-                    pushes += 1
-                else:
-                    net = None
-                    pending += 1
-                net_total += net or 0.0
+                net = {"WIN": round(_T3_STAKE * (ticket["dec"] - 1), 2),
+                       "LOSS": -_T3_STAKE, "PUSH": 0.0}.get(result)
                 tickets.append(dict(ticket, result=result or "PENDING", net=net))
         if changed:
             with _BM_LOCK:
                 _bm_save(date_str, detail)
         if tickets:
             tickets.sort(key=lambda t: -t["fair"])
-            if legs == 2:
-                tickets = _bm_pairs(tickets)
+            tickets = _bm_side(tickets, side)
+            if 2 <= legs <= 5:
+                tickets = _bm_pairs(tickets, legs)
         if tickets:
             days.append({"date": date_str, "tickets": tickets})
-    if legs == 2:
-        done = [t for day in days for t in day["tickets"]]
-        w, l, pushes, pending = (sum(t["result"] == r for t in done) for r in ("WIN", "LOSS", "PUSH", "PENDING"))
-        net_total = sum(t["net"] or 0.0 for t in done)
+    done = [t for day in days for t in day["tickets"]]
+    w, l, pushes, pending = (sum(t["result"] == r for t in done) for r in ("WIN", "LOSS", "PUSH", "PENDING"))
+    net_total = sum(t["net"] or 0.0 for t in done)
     decided = w + l
     _bm_add_teams([t for day in days for t in day["tickets"]])
     return {"kind": "mistakes", "stake": _T3_STAKE, "wins": w, "losses": l, "pushes": pushes,
@@ -21683,9 +21690,9 @@ def _ea_api_routes(app_obj):
         return await _ea_aio.to_thread(fn, *a)
 
     @app_obj.get("/api/edge-angles/{kind}")
-    async def ea_today(kind: str, legs: int = 1):
+    async def ea_today(kind: str, legs: int = 1, side: str = ""):
         if kind == "mistakes":
-            return await _run(_bm_today, legs)
+            return await _run(_bm_today, legs, side)
         if kind == "easy":
             return await _run(_el_today)
         if kind == "fade":
@@ -21695,17 +21702,17 @@ def _ea_api_routes(app_obj):
         raise HTTPException(status_code=404, detail="Unknown angle")
 
     @app_obj.get("/api/edge-angles/{kind}/record")
-    async def ea_rec(kind: str, legs: int = 1):
+    async def ea_rec(kind: str, legs: int = 1, side: str = ""):
         if kind == "mistakes":
-            return await _run(_bm_record, legs)
+            return await _run(_bm_record, legs, side)
         if kind == "easy":
             return await _run(_el_record)
         return await _run(_ea_record, kind)
 
     @app_obj.post("/api/edge-angles/{kind}/results")
-    async def ea_res(kind: str, legs: int = 1):
+    async def ea_res(kind: str, legs: int = 1, side: str = ""):
         if kind == "mistakes":
-            return await _run(_bm_record, legs)
+            return await _run(_bm_record, legs, side)
         if kind == "easy":
             return await _run(_el_record)
         await _run(_t3_history)
@@ -21715,6 +21722,7 @@ _EA_UI = r"""
 <style>
 #eaOv{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #eaOv.open{display:block}
+#eaMode{flex-wrap:wrap}
 #eaPanel{max-width:960px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;overflow:hidden}
 .ea-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;z-index:2}
 .ea-title{font-weight:800;font-size:1.08rem;color:#fff}
@@ -21750,22 +21758,36 @@ _EA_UI = r"""
       <button type="button" class="ea-tab" id="eaTabRec" onclick="eaTab('record')">Record</button>
       <span id="eaMode" style="display:none;gap:4px;background:#0b1220;padding:3px;border-radius:999px;border:1px solid #1e293b">
         <button type="button" class="ea-tab on" id="eaLeg1" onclick="eaLegs(1)">Singles</button>
-        <button type="button" class="ea-tab" id="eaLeg2" onclick="eaLegs(2)">2-Leg Parlays</button>
+        <button type="button" class="ea-tab" id="eaLeg2" onclick="eaLegs(2)">2-Leg</button>
+        <button type="button" class="ea-tab" id="eaLeg3" onclick="eaLegs(3)">3-Leg</button>
+        <button type="button" class="ea-tab" id="eaLeg4" onclick="eaLegs(4)">4-Leg</button>
+        <button type="button" class="ea-tab" id="eaLeg5" onclick="eaLegs(5)">5-Leg</button>
       </span>
       <button type="button" class="ea-resbtn" id="eaResBtn" onclick="eaGetResults()">Get Results</button>
+      <div id="eaSide" style="display:none;gap:8px;flex-wrap:wrap;width:100%">
+        <button type="button" class="ea-tab on" id="eaSideAll" onclick="eaSides('')">All</button>
+        <button type="button" class="ea-tab" id="eaSideOVER" onclick="eaSides('OVER')">Top 10 Overs</button>
+        <button type="button" class="ea-tab" id="eaSideUNDER" onclick="eaSides('UNDER')">Top 10 Unders</button>
+      </div>
     </div>
     <div class="ea-body" id="eaBody"></div>
   </div>
 </div>
 <script>
 (function(){
-var EA={kind:'fade',tab:'today',data:null,legs:1};
-function legQ(){return (EA.kind==='mistakes'&&EA.legs===2)?'?legs=2':'';}
+var EA={kind:'fade',tab:'today',data:null,legs:1,side:''};
+function legQ(){
+  if(EA.kind!=='mistakes')return '';
+  var q=[];if(EA.legs>1)q.push('legs='+EA.legs);if(EA.side)q.push('side='+EA.side);
+  return q.length?'?'+q.join('&'):'';
+}
 function legBtns(){
   var m=document.getElementById('eaMode');if(m)m.style.display=EA.kind==='mistakes'?'inline-flex':'none';
-  document.getElementById('eaLeg1').classList.toggle('on',EA.legs===1);
-  document.getElementById('eaLeg2').classList.toggle('on',EA.legs===2);
+  [1,2,3,4,5].forEach(function(n){document.getElementById('eaLeg'+n).classList.toggle('on',EA.legs===n);});
+  document.getElementById('eaSide').style.display=EA.kind==='mistakes'?'flex':'none';
+  ['','OVER','UNDER'].forEach(function(v){document.getElementById('eaSide'+(v||'All')).classList.toggle('on',EA.side===v);});
 }
+window.eaSides=function(v){EA.side=v;legBtns();load();};
 window.eaLegs=function(n){EA.legs=n;legBtns();load();};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function odds(o){return o==null?'—':(Number(o)>0?'+'+Number(o):String(o));}
@@ -21858,7 +21880,7 @@ function load(){
     .catch(function(){if(body)body.innerHTML='<div class="ea-card" style="color:#f87171">Could not load data.</div>';});
 }
 window.openEdgeAngle=function(kind,title){
-  EA.kind=kind;EA.legs=1;legBtns();EA.tab='today';
+  EA.kind=kind;EA.legs=1;EA.side='';legBtns();EA.tab='today';
   var t=document.getElementById('eaTitle');if(t)t.textContent=title||kind;
   document.getElementById('eaTabToday').classList.add('on');
   document.getElementById('eaTabRec').classList.remove('on');
@@ -27027,7 +27049,7 @@ _TD_UI = r"""
 <div id="tdOv" role="dialog" aria-modal="true" aria-labelledby="tdTitle" onclick="if(event.target===this)closeTopDog()">
   <div id="tdPanel">
     <div class="cp-bar"><span class="cp-title" id="tdTitle">&#127942; Top Dogs</span><span><button type="button" class="cp-btn" onclick="tdLoad(true)">Refresh</button> <button type="button" class="cp-btn" onclick="closeTopDog()" aria-label="Close">&#10005; Close</button></span></div>
-    <div role="group" aria-label="Unders or Overs" style="display:flex;gap:8px;padding:8px 12px"><button type="button" class="cp-tab on" aria-pressed="true" onclick="topDogsSide('under')" style="flex:1">Unders</button><button type="button" class="cp-tab" aria-pressed="false" onclick="topDogsSide('over')" style="flex:1">Overs</button></div>
+    <div role="group" aria-label="Unders or Overs" style="display:inline-flex;gap:4px;background:#0b1220;padding:3px;border-radius:999px;border:1px solid #1e293b;margin:8px 12px;align-self:flex-start;width:fit-content"><button type="button" class="cp-tab on" aria-pressed="true" onclick="topDogsSide('under')" style="padding:4px 12px;font-size:.76rem;border-radius:999px">Unders</button><button type="button" class="cp-tab" aria-pressed="false" onclick="topDogsSide('over')" style="padding:4px 12px;font-size:.76rem;border-radius:999px">Overs</button></div>
     <div class="cp-tabs" role="tablist" aria-label="View" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="cp-tab on" id="tdTabToday" role="tab" onclick="tdTab('today')">Today's Plays</button>
@@ -27751,7 +27773,7 @@ _TW_UI = r"""
 <div id="twOv" role="dialog" aria-modal="true" aria-labelledby="twTitle" onclick="if(event.target===this)closeTopDogOvers()">
   <div id="twPanel">
     <div class="cp-bar"><span class="cp-title" id="twTitle">&#127942; Top Dogs</span><span><button type="button" class="cp-btn" onclick="twLoad(true)">Refresh</button> <button type="button" class="cp-btn" onclick="closeTopDogOvers()" aria-label="Close">&#10005; Close</button></span></div>
-    <div role="group" aria-label="Unders or Overs" style="display:flex;gap:8px;padding:8px 12px"><button type="button" class="cp-tab" aria-pressed="false" onclick="topDogsSide('under')" style="flex:1">Unders</button><button type="button" class="cp-tab on" aria-pressed="true" onclick="topDogsSide('over')" style="flex:1">Overs</button></div>
+    <div role="group" aria-label="Unders or Overs" style="display:inline-flex;gap:4px;background:#0b1220;padding:3px;border-radius:999px;border:1px solid #1e293b;margin:8px 12px;align-self:flex-start;width:fit-content"><button type="button" class="cp-tab" aria-pressed="false" onclick="topDogsSide('under')" style="padding:4px 12px;font-size:.76rem;border-radius:999px">Unders</button><button type="button" class="cp-tab on" aria-pressed="true" onclick="topDogsSide('over')" style="padding:4px 12px;font-size:.76rem;border-radius:999px">Overs</button></div>
     <div class="cp-tabs" role="tablist" aria-label="View" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="cp-tab on" id="twTabToday" role="tab" onclick="twTab('today')">Today's Plays</button>
