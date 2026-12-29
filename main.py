@@ -6900,6 +6900,7 @@ footer{text-align:center;padding:32px 24px;color:#ffffff;font-size:.78rem;border
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#ef4444" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('fade','Fade the Public (Juiced-Over Traps)');})">&#128293; Fade the Public</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#8b5cf6" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('stacks','Correlated Stacks (2-Leg Same-Team)');})">&#128279; Correlated Stacks</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('mistakes','Book Mistakes');})">&#128270; Book Mistakes</button>
+    <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('easy','Easy Line Plays');})">&#127919; Easy Line Plays</button>
 <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openTopDog();})">&#127942; Top Dog</button>
 <button type="button" role="menuitem" class="nba-menu-item" style="--c:#f59e0b" onclick="_nbaNavGo(function(){_nbaOvClose();openTopDogOvers();})">&#127942; Top Dog Overs</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#06b6d4" onclick="_nbaNavGo(function(){_nbaOvClose();openEdgeAngle('rest_alt','NBA Rest (B2B) & Altitude Edge');})">&#9968; Rest &amp; Altitude</button>
@@ -11253,7 +11254,7 @@ var STAT={PTS:"points",REB:"rebounds",AST:"assists",FG3M:"3-pointers",PRA:"point
 var FORM={"hot": "Overs on players who are running hot.", "double_hot": "Hot players with an extra matchup check.", "cold": "Unders on players who are running cold.", "double_cold": "Cold players with an extra matchup check."};
 var P={"positive edge": "Plays the app rates as good value.", "safest": "Plays moved to a safer line.", "alternate_minus": "Alternate lines at minus odds.", "alternate_plus": "Alternate lines at plus odds.", "starter_out": "Plays for backups when a starter is out.", "season_consistency": "Overs on steady, consistent players.", "star_players": "Plays for the league's top scorers.", "blowout": "Plays for games that may be lopsided.", "b2b_under": "Unders for teams playing a second night in a row.", "rest_over": "Overs for players with extra rest.", "shootout_over": "Overs for games expected to be high scoring.", "grinder_under": "Unders for games expected to be low scoring.", "double_double": "Double-double plays.", "usage_spike": "Plays for teammates who may get a bigger role tonight.", "threes_05": "Plays on the 0.5 three-pointer line.", "turnovers": "Turnover plays.", "true_prob": "The app's True Prob favorite plays.", "true_prob_value": "The app's True Prob value plays."};
 var MK={"points":"points","pra":"points + rebounds + assists","rebounds":"rebounds","pts+reb":"points + rebounds","assists":"assists","pts+ast":"points + assists","3-pointers":"3-pointers","reb+ast":"rebounds + assists","blocks":"blocks","steals":"steals"};
-var TOOL={"fade": "Unders that go against popular Overs.", "mistakes": "Prices one book has higher than the others.", "stacks": "2-leg parlays using two teammates.", "rest_alt": "Plays based on rest and altitude."};
+var TOOL={"fade": "Unders that go against popular Overs.", "mistakes": "Prices one book has higher than the others.", "easy": "Lines one book has easier than the others.", "stacks": "2-leg parlays using two teammates.", "rest_alt": "Plays based on rest and altitude."};
 function side(s){return s==="OVER"?" Overs only.":s==="UNDER"?" Unders only.":"";}
 function preset(v){
   var x=v.split("|");
@@ -21114,6 +21115,7 @@ def _bm_rows(date_str: str = "") -> list:
 
 def _bm_capture(event) -> None:
     """Save one upcoming game's plays; a started game is never touched again."""
+    _el_capture(event)                         # Easy Line Plays read the same odds
     try:
         from datetime import datetime as _d, timezone as _tz
         from zoneinfo import ZoneInfo
@@ -21408,6 +21410,274 @@ def _bm_record(legs: int = 1) -> dict:
             "days": days}
 
 
+# ─── Easy Line Plays (own record) ────────────────────────────────────────────
+# One book's line is at least 1 point easier than the middle line of all books
+# (and at least 10% of it), at a price as good as the others or better. Same
+# pregame odds as Book Mistakes; a play keeps the line and price first found.
+_EL_CAT = "__easy_line__"
+_EL_MIN_GAP = 1.0
+_EL_MIN_SHARE = 0.10
+_EL_ODDS = (-200, 150)
+_EL_MIN_BOOKS = 4
+_EL_PER_DAY = 10
+_EL_LOCK = __import__("threading").Lock()
+_EL_TEAMS = {}
+_EL_LOGS = {}
+
+
+def _el_find(event: dict) -> list:
+    from statistics import median
+    quotes = {}
+    for book in event.get("bookmakers") or []:
+        slug = _r30_book_slug(book.get("key") or book.get("title") or "")
+        if slug not in _BM_NAMES:
+            continue
+        for market in book.get("markets") or []:
+            key = market.get("key")
+            if key not in _BM_MARKETS:
+                continue
+            for oc in market.get("outcomes") or []:
+                side = str(oc.get("name") or "").upper()
+                name = str(oc.get("description") or "").strip()
+                try:
+                    line, price = float(oc.get("point")), int(float(oc.get("price")))
+                except (TypeError, ValueError):
+                    continue
+                if side in ("OVER", "UNDER") and name and abs(price) >= 100:
+                    quotes.setdefault((key, name, side), {})[slug] = (line, price)
+    plays = []
+    for (key, name, side), books in quotes.items():
+        if len(books) < _EL_MIN_BOOKS:
+            continue
+        middle = median(line for line, _ in books.values())
+        easier = -1 if side == "OVER" else 1          # lower line for Over, higher for Under
+        slug, (line, price) = max(books.items(),
+                                  key=lambda kv: (easier * kv[1][0], _bm_dec(kv[1][1])))
+        gap = (line - middle) * easier
+        others = [_bm_dec(p) for l, p in books.values() if l != line]
+        if (gap < _EL_MIN_GAP or gap / max(middle, 1) < _EL_MIN_SHARE or not others
+                or not _EL_ODDS[0] <= price <= _EL_ODDS[1] or _bm_dec(price) < median(others)):
+            continue
+        plays.append({"name": name, "key": key, "market": _BM_MARKETS[key], "side": side,
+                      "line": line, "odds": price, "book": _BM_NAMES[slug], "middle": middle,
+                      "gap": round(gap, 2), "share": round(gap / max(middle, 1), 3)})
+    return plays
+
+
+def _el_rows(date_str: str = "") -> list:
+    q = {"app": f"eq.{_T3_APP}", "category": f"eq.{_EL_CAT}", "side": "eq.ALL",
+         "select": "date,detail", "order": "date.desc"}
+    if date_str:
+        q["date"] = f"eq.{date_str}"
+    return _t3_read(q, 50)
+
+
+def _el_save(date_str: str, detail: dict) -> None:
+    _t3_upsert([{"app": _T3_APP, "date": date_str, "category": _EL_CAT, "side": "ALL",
+                 "wins": 0, "losses": 0, "locked": False, "detail": detail}])
+
+
+def _el_capture(event) -> None:
+    """Save one upcoming game's plays; a started game is never touched again."""
+    try:
+        from datetime import datetime as _d, timezone as _tz
+        from zoneinfo import ZoneInfo
+        start = _bm_dt((event or {}).get("commence_time"))
+        if not start or start <= _d.now(_tz.utc):
+            return
+        seen = {m.get("key") for b in event.get("bookmakers") or [] for m in b.get("markets") or []}
+        seen &= set(_BM_MARKETS)
+        if not seen:
+            return
+        found = _el_find(event)
+        date_str = start.astimezone(ZoneInfo("America/Toronto")).date().isoformat()
+        with _EL_LOCK:
+            rows = _el_rows(date_str)          # raises on a failed read: nothing is overwritten
+            detail = (rows[0].get("detail") if rows else None) or {}
+            events = detail.setdefault("events", {})
+            old = list((events.get(str(event.get("id"))) or {}).get("plays") or [])
+            now_ids = {(p["name"], p["key"], p["side"], p["line"]) for p in found}
+            for p in old:
+                if p.get("key") in seen:
+                    p["gone"] = (p["name"], p["key"], p["side"], p["line"]) not in now_ids
+            saved = [p for ev in events.values() for p in ev.get("plays") or []]
+            players = {p["name"].lower() for p in saved}
+            room = _EL_PER_DAY - len(saved)
+            new = []
+            for p in sorted(found, key=lambda p: (-p["share"], -_bm_dec(p["odds"]))):
+                if room > 0 and p["name"].lower() not in players:
+                    players.add(p["name"].lower())
+                    new.append(p)
+                    room -= 1
+            if not old and not new:
+                return
+            events[str(event.get("id"))] = {
+                "start": event.get("commence_time"),
+                "game": f"{event.get('away_team', '')} @ {event.get('home_team', '')}",
+                "plays": old + new}
+            _el_save(date_str, detail)
+    except Exception as exc:
+        print(f"[easy_line] save failed: {exc}")
+
+
+def _el_ticket(play: dict, ev: dict, started: bool) -> dict:
+    o = play["odds"]
+    tag = (f"Other books have {play['middle']:g} · this line is {play['gap']:g} easier"
+           + (" · line no longer offered" if play.get("gone") and not started else ""))
+    return {"board": "Easy Line", "dec": _bm_dec(o), "parlay_odds": o, "locked": started,
+            "share": play["share"], "tag": tag,
+            "legs": [{"key": play["key"], "name": play["name"], "team": ev.get("game", ""), "opp": "",
+                      "market": play["market"], "side": play["side"], "line": play["line"],
+                      "odds": o, "book": play["book"], "started": started}]}
+
+
+def _el_team_codes() -> dict:
+    if not _EL_TEAMS:
+        data = httpx.get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams",
+                         timeout=8).json()
+        for item in data["sports"][0]["leagues"][0]["teams"]:
+            team = item["team"]
+            _EL_TEAMS[_pc_norm(team["displayName"])] = _norm_abbr(team["abbreviation"])
+    return _EL_TEAMS
+
+
+def _el_games(name: str, before: str):
+    """(team name, games before the date, newest first) over the last 3 seasons."""
+    import asyncio
+    cached = _EL_LOGS.get((name, before))
+    if cached and time.time() - cached[0] < 3600:
+        return cached[1]
+
+    async def load():
+        async with httpx.AsyncClient(timeout=8) as client:
+            who = await _nba_espn_player_identity(name, client)
+            pid = who.get("player_id")
+            if not pid:
+                return "", []
+            season = _nba_current_espn_season(date.fromisoformat(before))
+            sem = asyncio.Semaphore(3)
+            logs = await asyncio.gather(*[get_player_gamelogs_espn(pid, s, sem, client)
+                                          for s in (season, season - 1, season - 2)])
+            games = []
+            for offset, rows in enumerate(logs):
+                games += [dict(g, _now=offset == 0, _day=_nba_et_date(g.get("date"))) for g in rows]
+            games = sorted((g for g in games if "" < g["_day"] < before),
+                           key=lambda g: g["_day"], reverse=True)
+            return who.get("team_name") or "", games
+
+    result = asyncio.run(load())
+    if result[1]:
+        _EL_LOGS[(name, before)] = (time.time(), result)
+    return result
+
+
+def _el_add_stats(dated: list) -> None:
+    """Season, last 5 at home or away, and last 5 vs this team at the same venue."""
+    from concurrent.futures import ThreadPoolExecutor
+    cols = {"player_points": "PTS", "player_rebounds": "REB", "player_assists": "AST",
+            "player_threes": "FG3M", "player_points_rebounds_assists": "PRA",
+            "player_points_rebounds": "PTS_REB", "player_points_assists": "PTS_AST",
+            "player_rebounds_assists": "REB_AST", "player_blocks": "BLK", "player_steals": "STL"}
+
+    def load(item):
+        try:
+            return item, _el_games(*item)
+        except Exception as exc:
+            print(f"[easy_line] stats unavailable for {item[0]}: {exc}")
+            return item, ("", [])
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        found = dict(pool.map(load, {(leg["name"], before) for before, leg in dated}))
+    for before, leg in dated:
+        team, games = found.get((leg["name"], before), ("", []))
+        sides = leg["team"].split(" @ ")
+        stat = cols.get(leg["key"])
+        if len(sides) != 2 or not games or not stat:
+            continue
+        mine = next((i for i, t in enumerate(sides) if _pc_norm(t) == _pc_norm(team)), None)
+        if mine is None:
+            continue
+        venue, other = ("Away", "Home")[mine], sides[1 - mine]
+        leg["team"] = f"{sides[mine]} · {leg['team']}"
+        over = leg["side"] == "OVER"
+        rec = lambda rows: (f"{sum((g[stat] > leg['line']) if over else (g[stat] < leg['line']) for g in rows)}"
+                            f"/{len(rows)}") if rows else "none"
+        try:
+            code = _el_team_codes().get(_pc_norm(other))
+        except Exception:
+            code = None
+        season = [g for g in games if g["_now"]]
+        leg["stats"] = [["Season", rec(season)],
+                        [f"Last 5 {venue}", rec([g for g in season if g.get("location") == venue][:5])]]
+        if code:
+            leg["stats"].append([f"Last 5 {venue} vs {code}",
+                                 rec([g for g in games if g.get("location") == venue
+                                      and g.get("opp") == code][:5])])
+
+
+def _el_today() -> dict:
+    from datetime import datetime as _d, timezone as _tz
+    now, today = _d.now(_tz.utc), _t3_today()
+    tickets, dated = [], []
+    for row in sorted(_el_rows(), key=lambda r: r.get("date")):
+        day = str(row.get("date"))
+        if day < str(today):
+            continue
+        shown = []
+        for ev in ((row.get("detail") or {}).get("events") or {}).values():
+            start = _bm_dt(ev.get("start"))
+            shown += [_el_ticket(p, ev, bool(start and start <= now)) for p in ev.get("plays") or []]
+        shown.sort(key=lambda t: -t["share"])
+        dated += [(day, t["legs"][0]) for t in shown]
+        if day != str(today):
+            for t in shown:
+                t["tag"] += f" · {day}"
+        tickets += shown
+    _el_add_stats(dated)
+    return {"date": today, "stake": _T3_STAKE, "tickets": tickets,
+            "desc": "One book's line is at least 1 point (and 10%) easier than the middle line of all books, "
+                    "at a price as good as theirs or better. Priced -200 to +150, up to 10 a day, one per "
+                    "player. Locked at game time. Check the line is still there before betting."}
+
+
+def _el_record() -> dict:
+    days, totals, net_total = [], {"WIN": 0, "LOSS": 0, "PUSH": 0, "PENDING": 0}, 0.0
+    today, box = str(_t3_today()), {}
+    for row in _el_rows():
+        date_str, detail = str(row.get("date")), row.get("detail") or {}
+        if date_str > today:
+            continue
+        tickets, changed = [], False
+        for ev in (detail.get("events") or {}).values():
+            for play in ev.get("plays") or []:
+                result, actual = play.get("result"), play.get("actual")
+                if not result:
+                    got = _t3_box_fallback_leg(date_str, play, box)
+                    if got:
+                        result, actual = got[0], got[1]
+                        if date_str < today:
+                            play["result"], play["actual"], changed = result, actual, True
+                result = result if result in totals else "PENDING"
+                ticket = _el_ticket(play, ev, True)
+                ticket["legs"][0].update(result=result, actual=actual)
+                net = {"WIN": round(_T3_STAKE * (ticket["dec"] - 1), 2), "LOSS": -_T3_STAKE,
+                       "PUSH": 0.0, "PENDING": None}[result]
+                totals[result] += 1
+                net_total += net or 0.0
+                tickets.append(dict(ticket, result=result, net=net))
+        if changed:
+            with _EL_LOCK:
+                _el_save(date_str, detail)
+        if tickets:
+            tickets.sort(key=lambda t: -t["share"])
+            days.append({"date": date_str, "tickets": tickets})
+    decided = totals["WIN"] + totals["LOSS"]
+    return {"kind": "easy", "stake": _T3_STAKE, "wins": totals["WIN"], "losses": totals["LOSS"],
+            "pushes": totals["PUSH"], "pending": totals["PENDING"], "net": round(net_total, 2),
+            "roi": round(net_total / (_T3_STAKE * decided) * 100, 1) if decided else 0.0,
+            "days": days}
+
+
 def _ea_api_routes(app_obj):
     import asyncio as _ea_aio
     async def _run(fn, *a):
@@ -21417,6 +21687,8 @@ def _ea_api_routes(app_obj):
     async def ea_today(kind: str, legs: int = 1):
         if kind == "mistakes":
             return await _run(_bm_today, legs)
+        if kind == "easy":
+            return await _run(_el_today)
         if kind == "fade":
             return await _run(_ea_build_fade, True)
         if kind == 'stacks': return await _run(_ea_build_stacks, True)
@@ -21427,12 +21699,16 @@ def _ea_api_routes(app_obj):
     async def ea_rec(kind: str, legs: int = 1):
         if kind == "mistakes":
             return await _run(_bm_record, legs)
+        if kind == "easy":
+            return await _run(_el_record)
         return await _run(_ea_record, kind)
 
     @app_obj.post("/api/edge-angles/{kind}/results")
     async def ea_res(kind: str, legs: int = 1):
         if kind == "mistakes":
             return await _run(_bm_record, legs)
+        if kind == "easy":
+            return await _run(_el_record)
         await _run(_t3_history)
         return await _run(_ea_record, kind)
 
@@ -33048,12 +33324,16 @@ def _px_saved_picks() -> dict:
     """category title -> {date: [picks]} for the categories kept outside the boards."""
     out = {}
     wanted = {"__top_dog__": "Top Dog", "__top_dog_overs__": "Top Dog Overs",
-              "__consensus_plays__": "Consensus Plays", "__book_mistakes__": "Book Mistakes"}
+              "__consensus_plays__": "Consensus Plays", "__book_mistakes__": "Book Mistakes",
+              "__easy_line__": "Easy Line Plays"}
     for category, title in wanted.items():
         for row in _t3_iter({"app": f"eq.{_T3_APP}", "category": f"eq.{category}", "side": "eq.ALL",
                              "date": f"gte.{_PX_CLV_START}", "select": "date,detail"}, page=10):
             detail = row.get("detail") or {}
-            if category == "__book_mistakes__":
+            if category == "__easy_line__":
+                picks = [dict(p, stat_key=p.get("key")) for ev in (detail.get("events") or {}).values()
+                         for p in ev.get("plays") or []]
+            elif category == "__book_mistakes__":
                 picks = [dict(p, stat_key=p.get("key")) for ev in (detail.get("events") or {}).values()
                          for p in (_bm_shown(ev) if "_bm_shown" in globals() else [])]
             else:
