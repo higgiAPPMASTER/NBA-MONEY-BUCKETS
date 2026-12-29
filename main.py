@@ -34630,16 +34630,37 @@ def _pxc_row(game: dict) -> dict:
             "ha": "Home" if game.get("location") == "Home" else "Away", "v": values}
 
 
+_PXC_TOP, _PXC_TOP_LOCK = {}, __import__("threading").Lock()
+
+
+def _pxc_ranked(name: str, day: str) -> set:
+    """Markets where this player is in one of our Top 10s on that date."""
+    with _PXC_TOP_LOCK:
+        hit = _PXC_TOP.get(day)
+        if not hit or time.time() - hit[0] > 300:
+            found = {}
+            for rows in _t3_today_boards_raw(day).values():
+                for p in _t3_top(rows):
+                    found.setdefault(_t3_name(p.get("name")), set()).add(_t3_mkt(p))
+            if len(_PXC_TOP) > 6:
+                _PXC_TOP.clear()
+            hit = _PXC_TOP[day] = (time.time(), found)
+    return hit[1].get(_t3_name(name), set())
+
+
 def _pxc_lines(name: str, market: str) -> tuple:
     day = _nba_today().isoformat()
     doc = _cache_get("nba_book_quotes", day, ignore_ttl=True) or _nba_read_book_quotes(day) or {}
     want = _nn(name) + "|"
     books = dict(_R30_CA_BOOKS)
     out = []
+    ranked = _pxc_ranked(name, day)
     for key, per_book in (doc.get("quotes") or {}).items():
         if not key.startswith(want):
             continue
         stat = key[len(want):]
+        if _t3_mkt({"stat_key": stat}) not in ranked:
+            continue
         label = (STAT_CONFIG.get(stat) or {}).get("label", stat)
         rows = [{"line": q[0], "over": q[1], "under": q[2], "book": books.get(slug, slug)}
                 for slug, q in per_book.items() if len(q) >= 3]
@@ -34771,8 +34792,8 @@ function table(title,games,cols,venueCol,short,empty,note){
   return h+'</tbody></table></div><div class="pxc-note">'+E(note)+'</div></div>';
 }
 function render(el,d,line){
-  var h='<div class="pxc-box"><span class="pxc-h">All Lines</span><span class="pxc-sub">Standard sportsbook lines only, every book</span>';
-  if(!d.lines.length)h+='<div class="pxc-note">No saved sportsbook lines for this player yet. Do a new run to load them.</div>';
+  var h='<div class="pxc-box"><span class="pxc-h">All Lines</span><span class="pxc-sub">Only the markets where he is in our Top 10s, every book</span>';
+  if(!d.lines.length)h+='<div class="pxc-note">No line to show. He is not in a Top 10 for this date, or no book line is saved yet.</div>';
   else{
     h+=d.lines.map(function(m,i){
       var bo={},bu={};
