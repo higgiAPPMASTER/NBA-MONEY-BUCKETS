@@ -35033,6 +35033,8 @@ def _fc_rows():
                         side = str(c.get("side") or "")
                         if side and side.rstrip("s").lower() not in name.lower():
                             name += " - " + side
+                        if "Best Player Probs" in name and "-200 to +200" not in name:
+                            name = name.replace("Best Player Probs", "Best Player Probs -300 to -700")
                         rows.append({"g": group["label"], "s": start, "n": size, "name": name,
                                      "sec": str(c.get("section") or ""), "w": c["wins"], "l": c["losses"],
                                      "roi": c["roi"], "k": c["keys"][0]})
