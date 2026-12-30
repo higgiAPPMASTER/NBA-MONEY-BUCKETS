@@ -17677,10 +17677,13 @@ _TH_FINISH += r"""<script>
 
 
 _TH_FINISH += r"""<style>
-.ncf-row{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}
-.ncf-grp{display:flex;align-items:center;gap:5px;flex-wrap:wrap;border:1px solid #c29530;border-radius:12px;padding:5px 8px;background:#0b0b0b}
-.ncf-grp>span{color:#ffffff;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin:0 4px}
-#nba-coach .ncf-grp button{background:transparent;color:#ffffff;border:1px solid #c29530;border-radius:9px;padding:7px 13px;font-family:inherit;font-size:.78rem;font-weight:800;cursor:pointer}
+.ncf-row{display:contents}
+#nba-coach .mpk{gap:6px;margin:0 0 10px;padding:7px 8px;box-sizing:border-box;background:#1b1b1d;border:1px solid #c29530;border-radius:12px}
+#nba-coach .mpk-btn{order:1;padding:7px 9px;gap:6px}
+#nba-coach .mpk-go{padding:8px 10px;white-space:nowrap}
+.ncf-grp{display:flex;align-items:center;gap:3px;flex-wrap:wrap;border:1px solid #c29530;border-radius:10px;padding:3px 4px;background:#0b0b0b}
+.ncf-grp>span{color:#ffffff;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin:0 2px}
+#nba-coach .ncf-grp button{background:transparent;color:#ffffff;border:1px solid #c29530;border-radius:8px;padding:5px 8px;font-family:inherit;font-size:.75rem;font-weight:800;cursor:pointer}
 #nba-coach .ncf-grp button.on{background:#c29530!important;color:#111111!important}
 </style>
 <script>
@@ -17710,7 +17713,8 @@ function _nbaCoachFilter(kind,value){
     var box=document.getElementById('nbaCoachResults');if(box){box.innerHTML='';box.style.display='none';}
     var msg=document.getElementById('nbaCoachMsg');if(msg)msg.textContent='';
   };
-  ask.parentNode.insertBefore(row,ask);
+  var bar=ask.parentNode.querySelector('.mpk');
+  if(bar)bar.insertBefore(row,bar.firstChild);else ask.parentNode.insertBefore(row,ask);
   _nbaCoachFilterPaint();
 })();
 </script>"""
