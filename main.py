@@ -6922,7 +6922,6 @@ footer{text-align:center;padding:32px 24px;color:#ffffff;font-size:.78rem;border
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#14b8a6" onclick="_nbaNavGo(function(){openNbaGameSim();})">&#127922; 10K Game Simulator</button>
     <button type="button" role="menuitem" class="nba-menu-item admin-only" style="--c:#d97706" onclick="_nbaNavGo(function(){_nbaOvClose();nbaPbOpen();})">&#127920; Auto Parlay Builder</button>
     <button type="button" role="menuitem" class="nba-menu-item" style="--c:#a855f7" onclick="_nbaNavGo(function(){_nbaOvClose();nbaPbOpen();})">&#10024; Perfect Parlay</button>
-    <button type="button" role="menuitem" class="nba-menu-item admin-only" style="--c:#0e7490" onclick="_nbaNavGo(function(){if(_nbaOvOpen('nba-mybets-card'))openNbaMyBets(false);})">&#128176; My Bets</button>
   </div>
 </div>
 <script>
@@ -7173,18 +7172,6 @@ function _nbaOvClose(){
 .nba-bets-tbl tr:last-child td{border-bottom:none}
 .nba-bets-tbl tr:hover td{background:rgba(255,255,255,.02)}
 </style>
-<div id="nba-mybets-card" style="display:none;max-width:960px;margin:0 auto 24px;padding:0 16px">
-  <div class="card" style="padding:20px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
-      <div style="font-weight:800;color:#a5b4fc;font-size:1rem">&#128176; MY BETS &mdash; RECORD &amp; ROI</div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <button onclick="getNbaBetsResults()" style="background:#1d4ed8;color:#fff;border:none;border-radius:8px;padding:8px 13px;font-size:.78rem;font-weight:700;cursor:pointer">&#128200; Settle Results</button>
-        <button onclick="_nbaOvClose();document.getElementById(&#39;nba-mybets-card&#39;).style.display=&#39;none&#39;" style="background:#1e293b;border:none;color:#ffffff;border-radius:8px;padding:8px 11px;font-size:.9rem;cursor:pointer">&#215;</button>
-      </div>
-    </div>
-    <div id="nba-mybets-body"><p style="color:#ffffff;font-size:.85rem">Loading&#8230;</p></div>
-  </div>
-</div>
 <footer>
   <div class="ft-logo">Money Picks Arena</div>
   <div>NBA Money Buckets &middot; Pts &middot; Reb &middot; Ast &middot; 3PM &middot; Blk &middot; Stl &middot; Combos</div>
@@ -7948,7 +7935,7 @@ function renderTop10Cards(picks){
     const mkt=String(p.stat||'').toUpperCase();
     const acc={PTS:'#a78bfa',REB:'#60a5fa',AST:'#34d399',FG3M:'#f87171',PRA:'#c084fc',BLK:'#2dd4bf',STL:'#f472b6'}[mkt]||'#fbbf24';
     const _bverd=_nbaPickVerdict(p);
-    const _betHtml=(window.IS_ADMIN&&!p.historical_replay)?_nbaBetBtn(p,_bverd):'';
+    const _betHtml=(!p.historical_replay)?_nbaBetBtn(p,_bverd):'';
     html+=`
     <div class="pick-card nbc-card" style="--acc:${acc}">
       <div class="nbc-rank">${i+1}</div>
@@ -8378,7 +8365,7 @@ async function openLadder(key){
   if(window.IS_ADMIN&&!p.historical_replay&&!window.__NBA_HISTORICAL_REPLAY__&&play.side&&play.line!=null){
     const bk='pc'+(++_nbaBetN);
     (window.__NBA_BET_SRC__=window.__NBA_BET_SRC__||{})[bk]={name:p.player,team:p.team||'',opp:p.opp||'',category:p.stat_label||'',side:play.side,stat_key:p.stat||'',stat_label:p.stat_label||'',line:play.line,odds:play.odds?Number(play.odds):null,date:p.tipoff?String(p.tipoff).slice(0,10):''};
-    body+='<button type="button" class="nba-pc-bet admin-only" onclick="_nbaCardBet(&#39;'+bk+'&#39;)">Open exact bet form</button>';
+    body+='<button type="button" class="nba-pc-bet" onclick="_nbaCardBet(&#39;'+bk+'&#39;)">Track Bet</button>';
   }
   const badge=t=>'<span class="nba-pc-badge">'+t+'</span>';
   let badges=badge(_nbaEsc(p.stat_label||p.stat||''));
@@ -8940,17 +8927,6 @@ document.addEventListener('DOMContentLoaded', function(){
 // ── My Bets ──────────────────────────────────────────────────────────────────
 function _nbaEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function _nbaMoney(v){var n=Number(v)||0;return(n>=0?'$':'\u2212$')+Math.abs(n).toFixed(2);}
-function _nbaBetAuthQS(){
-  var tok=localStorage.getItem('__mpa_token')||'';
-  var adm=localStorage.getItem('__mpa_admin')||new URLSearchParams(location.search).get('admin')||'';
-  return '?token='+encodeURIComponent(tok)+(adm?('&admin='+encodeURIComponent(adm)):'');
-}
-function _nbaBetToast(msg){
-  var t=document.createElement('div');t.textContent=msg;
-  t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#312e81;color:#fff;padding:10px 20px;border-radius:10px;font-weight:700;font-size:.85rem;z-index:99999;white-space:nowrap;pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,.5)';
-  document.body.appendChild(t);
-  setTimeout(function(){t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(function(){t.remove();},400);},2200);
-}
 var _nbaBetN=0;
 window.__NBA_BET_SRC__=window.__NBA_BET_SRC__||{};
 function _nbaPickVerdict(s){
@@ -8968,7 +8944,7 @@ function _nbaBetBtn(p,verdict){
   if(p.dk_line==null) return '';
   var side=verdict==='OVER'||verdict==='UNDER'?verdict:'OVER';
   var odds=side==='OVER'?(p.dk_over_odds||p.dk_under_odds||null):(p.dk_under_odds||p.dk_over_odds||null);
-  var tipDate=p.tipoff?p.tipoff.slice(0,10):'';
+  var tipDate=mptDay(p.tipoff);
   var k='nb'+(++_nbaBetN);
   window.__NBA_BET_SRC__[k]={
     name:p.player,team:(p.team||''),opp:(p.opp||''),
@@ -8976,161 +8952,11 @@ function _nbaBetBtn(p,verdict){
     stat_key:(p.stat||''),stat_label:(p.stat_label||''),
     line:p.dk_line,odds:(odds!=null?odds:null),date:tipDate
   };
-  return '<button data-betkey="'+k+'" class="admin-only" onclick="event.stopPropagation();_nbaBetForm(this.dataset.betkey)" style="width:100%;background:#1a1740;color:#a5b4fc;border:none;border-top:1px solid #26263a;padding:8px;font-size:.76rem;font-weight:800;cursor:pointer;border-radius:0 0 14px 14px;letter-spacing:.04em">Track Bet</button>';
+  return '<button data-betkey="'+k+'" onclick="event.stopPropagation();_nbaBetForm(this.dataset.betkey)" style="width:100%;background:#1a1740;color:#a5b4fc;border:none;border-top:1px solid #26263a;padding:8px;font-size:.76rem;font-weight:800;cursor:pointer;border-radius:0 0 14px 14px;letter-spacing:.04em">Track Bet</button>';
 }
 function _nbaBetForm(key){
   var src=(window.__NBA_BET_SRC__||{})[key]; if(!src) return;
-  window.__NBA_BET_CUR__=src;
-  var ov=document.getElementById('nba-bet-modal');
-  if(!ov){
-    ov=document.createElement('div'); ov.id='nba-bet-modal';
-    ov.style.cssText='position:fixed;inset:0;background:rgba(2,6,23,.82);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
-    ov.onclick=function(e){if(e.target===ov)ov.style.display='none';};
-    document.body.appendChild(ov);
-  }
-  var pickTxt=src.side+' '+src.line+' '+(src.stat_label||'');
-  ov.innerHTML=`<div style="background:#0f172a;border:1px solid #312e81;border-radius:16px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:16px 18px;border-bottom:1px solid #1e293b">
-      <div>
-        <div style="font-weight:800;color:#fff;font-size:1.02rem">${_nbaEsc(src.name)}</div>
-        <div style="color:#a5b4fc;font-size:.82rem;font-weight:800;margin-top:2px">${_nbaEsc(pickTxt)}</div>
-        <div style="color:#ffffff;font-size:.72rem;margin-top:2px">${_nbaEsc(src.category||'')}${src.opp?' &middot; vs '+_nbaEsc(src.opp):''}${src.date?' &middot; '+src.date:''}</div>
-      </div>
-      <button onclick="document.getElementById('nba-bet-modal').style.display='none'" style="background:#1e293b;border:none;color:#ffffff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem">&#215;</button>
-    </div>
-    <div style="padding:16px 18px;display:grid;gap:12px">
-      <label style="font-size:.72rem;color:#ffffff;font-weight:600">Odds (American)<input id="nba-bet-odds" type="number" value="${src.odds!=null?src.odds:''}" style="display:block;width:100%;margin-top:5px;background:#0b1120;border:1px solid #334155;border-radius:8px;padding:9px 11px;color:#fbbf24;font-family:monospace;font-weight:700;font-size:.95rem"></label>
-      <label style="font-size:.72rem;color:#ffffff;font-weight:600">Bet size ($)<input id="nba-bet-stake" type="number" min="0" step="0.01" placeholder="e.g. 50" style="display:block;width:100%;margin-top:5px;background:#0b1120;border:1px solid #334155;border-radius:8px;padding:9px 11px;color:#fff;font-weight:700;font-size:.95rem"></label>
-      <div id="nba-bet-payout" style="font-size:.78rem;color:#ffffff;min-height:1em"></div>
-      <div id="nba-bet-msg" style="font-size:.76rem;color:#f87171;min-height:1em"></div>
-      <button id="nba-bet-save" onclick="_nbaSaveBet()" style="background:#4338ca;color:#fff;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer;font-size:.92rem">Log Bet</button>
-    </div>
-  </div>`;
-  ov.style.display='flex';
-  var so=document.getElementById('nba-bet-odds'),ss=document.getElementById('nba-bet-stake');
-  function _calc(){
-    var o=parseFloat(so.value),s=parseFloat(ss.value);
-    var pay=document.getElementById('nba-bet-payout');
-    if(!isFinite(o)||!isFinite(s)||s<=0){pay.textContent='';return;}
-    var win=o>0?s*(o/100):s*(100/Math.abs(o));
-    pay.innerHTML='To win <strong style="color:#4ade80">$'+win.toFixed(2)+'</strong> &middot; total payout <strong style="color:#ffffff">$'+(s+win).toFixed(2)+'</strong>';
-  }
-  so.oninput=_calc;ss.oninput=_calc;_calc();
-  setTimeout(function(){ss.focus();},50);
-}
-async function _nbaSaveBet(){
-  var src=window.__NBA_BET_CUR__;if(!src) return;
-  var o=parseFloat(document.getElementById('nba-bet-odds').value);
-  var s=parseFloat(document.getElementById('nba-bet-stake').value);
-  var msg=document.getElementById('nba-bet-msg');
-  if(!isFinite(o)){msg.textContent='Enter the odds.';return;}
-  if(!isFinite(s)||s<=0){msg.textContent='Enter a bet size greater than 0.';return;}
-  var btn=document.getElementById('nba-bet-save');btn.disabled=true;btn.textContent='Saving\u2026';
-  try{
-    var body=Object.assign({},src,{odds:Math.round(o),stake:s,placed_at:new Date().toISOString()});
-    var res=await fetch('/api/bets'+_nbaBetAuthQS(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(!res.ok){throw new Error(await res.text());}
-    document.getElementById('nba-bet-modal').style.display='none';
-    _nbaBetToast('\u2705 Bet logged');
-    var mb=document.getElementById('nba-mybets-card');
-    if(mb&&mb.style.display!=='none') openNbaMyBets(false);
-  }catch(e){msg.textContent=(e.message||'Save failed');btn.disabled=false;btn.textContent='Log Bet';}
-}
-async function openNbaMyBets(scroll){
-  var card=document.getElementById('nba-mybets-card');if(!card) return;
-  card.style.display='block';
-  if(scroll!==false) card.scrollIntoView({behavior:'smooth',block:'start'});
-  document.getElementById('nba-mybets-body').innerHTML='<p style="color:#ffffff;font-size:.85rem">Loading\u2026</p>';
-  try{
-    var res=await fetch('/api/bets'+_nbaBetAuthQS());
-    if(!res.ok){
-      var t=await res.text();
-      if(res.status===403) t='Session expired \u2014 reopen from hub';
-      throw new Error(t);
-    }
-    window.__NBA_MYBETS__=await res.json();
-    renderNbaMyBets(window.__NBA_MYBETS__);
-  }catch(e){
-    document.getElementById('nba-mybets-body').innerHTML='<p style="color:#f87171;padding:16px">'+(e.message||'Error loading bets')+'</p>';
-  }
-}
-async function getNbaBetsResults(){await openNbaMyBets();}
-function _nbaBetOddsDisp(o){return o!=null?((o>0?'+':'')+o):'\u2014';}
-function _nbaResColor(r){return r==='WIN'?'#4ade80':(r==='LOSS'?'#f87171':(r==='PUSH'?'#facc15':'#ffffff'));}
-function _nbaStatBox(lbl,val,clr){
-  return '<div style="background:#111;border-radius:10px;padding:10px 14px;min-width:92px">'
-    +'<div style="font-size:.64rem;color:#ffffff;text-transform:uppercase;letter-spacing:.08em">'+lbl+'</div>'
-    +'<div style="font-size:1.12rem;font-weight:800;color:'+(clr||'#ffffff')+'">'+val+'</div></div>';
-}
-function renderNbaMyBets(d){
-  var s=d.summary||{};var bets=d.bets||[];
-  var roiTxt=s.roi!=null?((s.roi>0?'+':'')+s.roi+'%'):'\u2014';
-  var roiClr=s.roi==null?'#ffffff':(s.roi>0?'#4ade80':(s.roi<0?'#f87171':'#facc15'));
-  var netClr=(s.profit||0)>0?'#4ade80':((s.profit||0)<0?'#f87171':'#ffffff');
-  var recTxt=(s.wins||0)+'-'+(s.losses||0)+(s.push?('-'+s.push+'P'):'');
-  var head='<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px">'
-    +_nbaStatBox('Record',recTxt,'#ffffff')
-    +_nbaStatBox('Pending',(s.pending||0),'#ffffff')
-    +_nbaStatBox('Staked',_nbaMoney(s.staked||0),'#ffffff')
-    +_nbaStatBox('Net',_nbaMoney(s.profit||0),netClr)
-    +_nbaStatBox('Returned',_nbaMoney(s.returned||0),'#ffffff')
-    +_nbaStatBox('ROI',roiTxt,roiClr)
-    +'<div style="margin-left:auto"><button onclick="downloadNbaMyBetsCSV()" style="background:#4338ca;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:.78rem;font-weight:700;cursor:pointer">&#11015; CSV</button></div>'
-    +'</div>';
-  var bc=(s.by_category||[]).map(function(c){
-    var croi=c.roi!=null?((c.roi>0?'+':'')+c.roi+'%'):'\u2014';
-    var cclr=c.roi==null?'#ffffff':(c.roi>0?'#4ade80':(c.roi<0?'#f87171':'#facc15'));
-    return '<tr><td style="font-weight:600">'+_nbaEsc(c.category)+'</td>'
-      +'<td style="font-family:monospace">'+c.wins+'-'+c.losses+(c.push?('-'+c.push+'P'):'')+'</td>'
-      +'<td style="font-family:monospace;color:#ffffff">'+(c.pending||0)+'</td>'
-      +'<td style="font-family:monospace">'+_nbaMoney(c.staked)+'</td>'
-      +'<td style="font-family:monospace;color:'+((c.profit||0)>=0?'#4ade80':'#f87171')+'">'+_nbaMoney(c.profit)+'</td>'
-      +'<td style="font-family:monospace;font-weight:700;color:'+cclr+'">'+croi+'</td></tr>';
-  }).join('');
-  var bcHtml=bc?'<div style="overflow-x:auto;margin-bottom:18px"><table class="nba-bets-tbl"><thead><tr><th>Category</th><th>W-L</th><th>Pend</th><th>Staked</th><th>Net</th><th>ROI</th></tr></thead><tbody>'+bc+'</tbody></table></div>':'';
-  var rows=bets.map(function(b){
-    var res=b.result||'pending';
-    var delBtn='<button data-delid="'+b.id+'" onclick="_nbaDeleteBet(this.dataset.delid)" title="Remove" style="background:none;border:none;color:#ffffff;cursor:pointer;font-size:1rem">&#10006;</button>';
-    var pk=b.side+' '+b.line+' '+(b.stat_label||'');
-    var actTxt=b.actual!=null?(' <span style="color:#ffffff;font-weight:400;font-size:.72rem">('+b.actual+')</span>'):'';
-    return '<tr>'
-      +'<td style="white-space:nowrap;color:#ffffff;font-family:monospace;font-size:.76rem">'+(b.date||'')+'</td>'
-      +'<td style="font-weight:600">'+_nbaEsc(b.name||'')+'<div style="font-size:.68rem;color:#ffffff">'+_nbaEsc(b.category||'')+'</div></td>'
-      +'<td style="font-size:.82rem">'+_nbaEsc(pk)+'</td>'
-      +'<td style="font-family:monospace">'+_nbaBetOddsDisp(b.odds)+'</td>'
-      +'<td style="font-family:monospace">'+_nbaMoney(b.stake)+'</td>'
-      +'<td style="font-weight:800;color:'+_nbaResColor(res)+'">'+(res==='pending'?'pending':res)+actTxt+'</td>'
-      +'<td style="font-family:monospace;font-weight:700;color:'+((b.profit||0)>=0?'#4ade80':'#f87171')+'">'+(b.profit!=null?_nbaMoney(b.profit):'\u2014')+'</td>'
-      +'<td>'+delBtn+'</td></tr>';
-  }).join('');
-  var rowsHtml=bets.length
-    ?'<div style="overflow-x:auto"><table class="nba-bets-tbl"><thead><tr><th>Date</th><th>Player</th><th>Pick</th><th>Odds</th><th>Stake</th><th>Result</th><th>Profit</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-    :'<p style="color:#ffffff;padding:16px">No bets logged yet. Click <strong style="color:#c7d2fe">Track Bet</strong> on any pick card to start.</p>';
-  document.getElementById('nba-mybets-body').innerHTML=head+bcHtml+rowsHtml;
-}
-async function _nbaDeleteBet(id){
-  if(!confirm('Remove this bet from your log?')) return;
-  try{
-    var res=await fetch('/api/bets/'+encodeURIComponent(id)+_nbaBetAuthQS(),{method:'DELETE'});
-    if(!res.ok) throw new Error(await res.text());
-    openNbaMyBets(false);
-  }catch(e){alert(e.message||'Delete failed');}
-}
-function downloadNbaMyBetsCSV(){
-  var d=window.__NBA_MYBETS__;if(!d){alert('Open My Bets first.');return;}
-  var rows=[['Date','Player','Team','Category','Side','Pick','Odds','Stake','Result','Actual','Profit']];
-  (d.bets||[]).forEach(function(b){
-    rows.push([b.date||'',b.name||'',b.team||'',b.category||'',b.side||'',
-      b.side+' '+b.line+' '+(b.stat_label||''),
-      b.odds!=null?b.odds:'',b.stake!=null?b.stake:'',
-      b.result||'',b.actual!=null?b.actual:'',b.profit!=null?b.profit:'']);
-  });
-  function _c(v){var sv=String(v==null?'':v);if(/[,"\\n]/.test(sv))sv='"'+sv.replace(/"/g,'""')+'"';return sv;}
-  var csv=rows.map(function(r){return r.map(_c).join(',');}).join('\\r\\n');
-  var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement('a');a.href=url;a.download='nba-my-bets.csv';
-  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+  mptTrack({date:src.date,name:src.name,team:src.team,opp:src.opp,market:src.stat_label||src.category,side:src.side,line:src.line,odds:src.odds,book:src.book},src.category);
 }
 // ── NBA Track Record ──────────────────────────────────────────────────────────
 var _nbaTrkData=null;
@@ -10928,7 +10754,7 @@ function nbaCoachDetail(i){
   '<div style="color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;margin:12px 0 8px">OPPONENT HISTORY'+(x.opp?' · VS '+_nbaEsc(String(x.opp).toUpperCase()):'')+(x.opp_venue==='HOME'||x.opp_venue==='AWAY'?' · '+_nbaEsc(x.opp_venue):'')+' <span style="color:#ffffff;font-weight:700;letter-spacing:0">(all seasons, newest last)</span></div><div style="display:flex;flex-wrap:wrap;gap:5px">'+(oppList.length?_chips(oppList):'<span style="color:#ffffff;font-size:.78rem">'+_nbaEsc(String(x.opponent_history||'No qualifying opponent history'))+'</span>')+'</div>'+
   '<div style="color:#ffffff;font-size:.64rem;margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div></div>'))+
  '<div class="nba-how" style="margin-top:10px;color:#ffffff;font-size:.76rem;line-height:1.5">'+_nbaEsc(x.selection_reason||'Positive Coach Edge based on opponent history and the exact sportsbook price.')+'</div>'+
- '<button onclick="_nbaCoachOpenBet()" style="width:100%;margin-top:14px;padding:12px 14px;background:linear-gradient(90deg,#4338ca,#6366f1);color:#fff;border:0;border-radius:11px;font-weight:900;cursor:pointer;letter-spacing:.02em">Open exact bet form</button>'+
+ '<button onclick="_nbaCoachOpenBet()" style="width:100%;margin-top:14px;padding:12px 14px;background:linear-gradient(90deg,#4338ca,#6366f1);color:#fff;border:0;border-radius:11px;font-weight:900;cursor:pointer;letter-spacing:.02em">Track Bet</button>'+
  '</div></div>';
  document.body.appendChild(ov);
  ov.querySelectorAll('.nba-sl').forEach(function(el){_nbaSliderDraw(el.id);});
@@ -12119,107 +11945,6 @@ function _nsmIdle(){
 })();
 </script>
 """
-
-@app.get("/api/bets")
-async def nba_get_bets(request: Request, token: str = "", admin: str = "", settle: bool = True):
-    from fastapi import HTTPException
-    tok = token or request.headers.get("Authorization","").replace("Bearer ","").strip()
-    if not _nba_bet_admin_ok(tok, admin):
-        raise HTTPException(status_code=403, detail="Admin only")
-    with _NBA_BET_LOCK:
-        data = _nba_load_bets()
-        key = _nba_bet_user_key(tok, admin)
-        snapshot = list(data.get(key, []))
-    # Settle OFF-lock: ESPN network calls (now cached) must not block POST/DELETE
-    # behind _NBA_BET_LOCK. Re-acquire only to persist, MERGING settled fields by
-    # id so a bet added concurrently (during settle) is never clobbered.
-    if settle:
-        loop = asyncio.get_running_loop()
-        changed = await loop.run_in_executor(None, _nba_settle_batch, snapshot)
-        # Apply ONLY bets settled to a terminal result this pass, and only onto a
-        # still-pending on-disk bet — never write pending/None back and never flip an
-        # already-terminal value (so a concurrent settle pass can't be clobbered).
-        settled = ({b.get("id"): b for b in snapshot
-                    if b.get("id") and b.get("result") in ("WIN", "LOSS", "PUSH")}
-                   if changed else {})
-        if settled:
-            with _NBA_BET_LOCK:
-                data = _nba_load_bets()
-                for b in data.get(key, []):
-                    s = settled.get(b.get("id"))
-                    if s and b.get("result") not in ("WIN", "LOSS", "PUSH"):
-                        for f in ("result", "actual", "profit", "settled_at"):
-                            b[f] = s.get(f)
-                _nba_save_bets(data)
-    snapshot.sort(key=lambda b: (b.get("date",""), b.get("placed_at","")), reverse=True)
-    return {"bets": snapshot, "summary": _nba_summarize_bets(snapshot)}
-
-@app.post("/api/bets")
-async def nba_add_bet(request: Request, token: str = "", admin: str = ""):
-    from fastapi import HTTPException
-    tok = token or request.headers.get("Authorization","").replace("Bearer ","").strip()
-    if not _nba_bet_admin_ok(tok, admin):
-        raise HTTPException(status_code=403, detail="Admin only")
-    body = await request.json()
-    try:
-        stake = round(float(body.get("stake")), 2)
-        odds = int(round(float(body.get("odds"))))
-        line = float(body.get("line"))
-    except Exception:
-        raise HTTPException(status_code=400, detail="stake, odds and line must be numbers")
-    if stake <= 0:
-        raise HTTPException(status_code=400, detail="Bet size must be greater than 0")
-    name = (body.get("name") or "").strip()
-    stat_key = (body.get("stat_key") or "").strip()
-    side = (body.get("side") or "OVER").strip().upper()
-    if not name or stat_key not in _NBA_BET_STAT_KEYS + ("DD",) or side not in ("OVER","UNDER"):
-        raise HTTPException(status_code=400, detail="Invalid bet")
-    bdate = (body.get("date") or _nba_today().isoformat()).strip()
-    bet = {"id": _nba_uuid.uuid4().hex[:12], "date": bdate,
-        "name": name, "team": (body.get("team") or "").strip(),
-        "opp": (body.get("opp") or "").strip(),
-        "category": (body.get("category") or "?").strip(),
-        "side": side, "stat_key": stat_key,
-        "stat_label": (body.get("stat_label") or "").strip(),
-        "line": line, "odds": odds, "stake": stake,
-        "placed_at": (body.get("placed_at") or _nba_today().isoformat()),
-        "result": "pending", "actual": None, "profit": None, "settled_at": None}
-    _nba_settle_bet(bet)
-    with _NBA_BET_LOCK:
-        data = _nba_load_bets()
-        key = _nba_bet_user_key(tok, admin)
-        data.setdefault(key, []).append(bet)
-        _nba_save_bets(data)
-    return {"ok": True, "bet": bet}
-
-@app.delete("/api/bets/{bet_id}")
-async def nba_delete_bet(bet_id: str, request: Request, token: str = "", admin: str = ""):
-    from fastapi import HTTPException
-    tok = token or request.headers.get("Authorization","").replace("Bearer ","").strip()
-    if not _nba_bet_admin_ok(tok, admin):
-        raise HTTPException(status_code=403, detail="Admin only")
-    with _NBA_BET_LOCK:
-        data = _nba_load_bets()
-        key = _nba_bet_user_key(tok, admin)
-        bets = data.get(key, [])
-        new_bets = [b for b in bets if b.get("id") != bet_id]
-        if len(new_bets) != len(bets):
-            data[key] = new_bets
-            _nba_save_bets(data)
-    return {"ok": True}
-
-@app.get("/api/bets/summary")
-async def nba_bets_summary(request: Request, token: str = "", admin: str = ""):
-    """Hub-callable summary — aggregated record and ROI only."""
-    from fastapi import HTTPException
-    tok = token or request.headers.get("Authorization","").replace("Bearer ","").strip()
-    if not _nba_bet_admin_ok(tok, admin):
-        raise HTTPException(status_code=403, detail="Admin only")
-    with _NBA_BET_LOCK:
-        data = _nba_load_bets()
-        key = _nba_bet_user_key(tok, admin)
-        bets = list(data.get(key, []))
-    return {"sport": "NBA", "summary": _nba_summarize_bets(bets)}
 
 # ─── NBA Coach Edge (isolated research surface) ───────────────────────────────
 # This deliberately consumes the already loaded standard board and the dedicated
@@ -34276,7 +34001,7 @@ def _px_to_tools(html: str) -> str:
             return html
         moved.append(found[0].strip())
         html = html[:found.start()] + html[found.end():]
-    last = _re.search(r"<button[^<>]*openNbaMyBets[^<]*</button>", html)
+    last = _re.search(r"<button[^<>]*>&#10024; Perfect Parlay</button>", html)
     at = last.end()
     return html[:at] + "".join("\n    " + button for button in moved) + html[at:]
 
@@ -36811,6 +36536,8 @@ def _verify_hub_token(token: str) -> bool:
         return False
 def _mt_grade_fields(leg):
     m = leg["market"].lower().replace("player_", "").replace("_", " ")
+    if "double double" in m:
+        return {"stat_key": "DD"}
     for words, key in (("pts+reb+ast", "PRA"), ("points rebounds assists", "PRA"), ("pts+reb", "PTS_REB"), ("points rebounds", "PTS_REB"),
                        ("pts+ast", "PTS_AST"), ("points assists", "PTS_AST"), ("reb+ast", "REB_AST"), ("rebounds assists", "REB_AST"),
                        ("3-pointer", "FG3M"), ("threes", "FG3M"), ("rebound", "REB"), ("assist", "AST"), ("block", "BLK"),
@@ -37139,6 +36866,39 @@ async def bet_tracker_grade(request: Request, everywhere: int = 0):
     return JSONResponse({"graded": graded, "failed": failed})
 
 
+@app.get("/api/bets")
+async def bet_tracker_summary(request: Request):
+    """Read by the hub's My Record: this sport's totals from the Bet Tracker."""
+    user = _mt_user(request)
+
+    def work():
+        try:
+            _mt_grade_mine(user)
+        except Exception as exc:
+            print(f"[tracker] summary grading failed: {exc}")
+        out = {"wins": 0, "losses": 0, "push": 0, "pending": 0, "staked": 0.0, "profit": 0.0, "returned": 0.0, "roi": None}
+        risk = 0.0
+        for s in _mt_slips(user):
+            if min(l["sport"] for l in s["legs"]) != _MT_SPORT:
+                continue
+            res, stake = s.get("result"), float(s.get("stake") or 0)
+            if res not in _MT_DONE or s.get("profit") is None:
+                out["pending"] += 1
+                continue
+            out["wins" if res == "WIN" else "losses" if res == "LOSS" else "push"] += 1
+            out["staked"] += stake
+            out["profit"] += s["profit"]
+            out["returned"] += stake + s["profit"]
+            if res in ("WIN", "LOSS"):
+                risk += stake
+        for k in ("staked", "profit", "returned"):
+            out[k] = round(out[k], 2)
+        out["roi"] = round(out["profit"] / risk * 100, 1) if risk else None
+        return {"bets": [], "summary": out}
+
+    return JSONResponse(await asyncio.to_thread(work))
+
+
 _MT_UI = r"""
 <style>
 #mptOv,#mptAsk{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10150;overflow:auto;display:none;color:#ffffff;font-family:inherit;-webkit-overflow-scrolling:touch}
@@ -37370,6 +37130,16 @@ window.mptAskSave=function(){
   if(!ASK||ASK.busy)return;if(!(ASK.stake>0)){toast('Enter a stake first.');return;}
   ASK.busy=true;
   api('/api/tracker/add',{slips:slips()}).then(function(j){mptAskClose();toast(j.added+' added to your tracker'+(j.duplicates?'. '+j.duplicates+' already there':''));}).catch(function(e){if(ASK)ASK.busy=false;fail(e);});
+};
+
+/* the Track Bet button on pick cards */
+window.mptDay=function(v){
+  v=String(v||'');var d=v.indexOf('T')>0?new Date(v):null;
+  if(d&&!isNaN(d))return d.toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+  var m=/^\d{4}-\d{2}-\d{2}/.exec(v);return m?m[0]:today();
+};
+window.mptTrack=function(l,source){
+  openAsk([[{sport:SPORT,date:window.mptDay(l.date),name:l.name,team:l.team,opp:l.opp,market:l.market,side:l.side,line:l.line,odds:l.odds,book:l.book}]],source||'');
 };
 
 /* put the add buttons on every ticket that shows full picks */
