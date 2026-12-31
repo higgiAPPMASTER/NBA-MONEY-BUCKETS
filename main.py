@@ -36799,6 +36799,16 @@ from zoneinfo import ZoneInfo as _mt_Zone
 
 from fastapi.responses import JSONResponse
 _MT_SPORT = "NBA"
+def _verify_hub_token(token: str) -> bool:
+    from jose import jwt as _mt_jwt
+    secret = os.environ.get("JWT_SECRET", "")
+    if not token or token.count(".") != 2 or not secret:
+        return False
+    try:
+        _mt_jwt.decode(token, secret, algorithms=["HS256"])
+        return True
+    except Exception:
+        return False
 def _mt_grade_fields(leg):
     m = leg["market"].lower().replace("player_", "").replace("_", " ")
     for words, key in (("pts+reb+ast", "PRA"), ("points rebounds assists", "PRA"), ("pts+reb", "PTS_REB"), ("points rebounds", "PTS_REB"),
@@ -36826,10 +36836,20 @@ def _mt_today():
     return _mt_dt.now(_mt_Zone("America/Toronto")).date().isoformat()
 
 
+def _mt_token(request):
+    """The member's sign-in, wherever this app keeps it."""
+    for tok in (request.headers.get("authorization", "").replace("Bearer ", "").strip(),
+                request.query_params.get("token"), request.query_params.get("_tok"),
+                request.cookies.get("__mpa_token")):
+        if tok and _verify_hub_token(tok):
+            return tok
+    return ""
+
+
 def _mt_user(request):
     """Signed-in member's private key, or 401."""
     q = request.query_params
-    tok = q.get("token") or request.headers.get("authorization", "").replace("Bearer ", "").strip()
+    tok = _mt_token(request)
     admin = q.get("admin") or ""
     who = ""
     if tok and _verify_hub_token(tok):
@@ -37105,7 +37125,8 @@ async def bet_tracker_grade(request: Request, everywhere: int = 0):
         sports = {l["sport"] for s in slips if not s.get("manual") for l in s["legs"]
                   if l["result"] == "PENDING" and l["date"] < today and l["sport"] != _MT_SPORT}
         q = {k: v for k, v in request.query_params.items() if k in ("token", "admin")}
-        auth = request.headers.get("authorization")
+        tok = _mt_token(request)
+        auth = "Bearer " + tok if tok else None
         async with httpx.AsyncClient(timeout=60) as client:
             for sport in sports:
                 try:
