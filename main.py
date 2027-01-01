@@ -8639,7 +8639,7 @@ function renderNbaHotColdSection(){
   body.innerHTML=html;
 }
 // ─── Funnel Plays board: defense vs position / vs team (own record) ───
-var _nbaFn={board:'position',side:'OVER',stat:'ALL',pos:'ALL',edge:'ALL',book:'main',dvpStat:'PTS'};
+var _nbaFn={board:'position',side:'OVER',stat:'ALL',pos:'ALL',edge:'ALL',book:'main',dvpStat:'PTS',dvpCol:'T',dvpDir:1};
 var _NBA_FN_STATS=[['PTS','Points'],['REB','Rebounds'],['AST','Assists'],['FG3M','3-Pointers']];
 var _NBA_FN_POS={G:'Guards',F:'Forwards',C:'Centers'};
 function _nbaFnSet(key,val){_nbaFn[key]=val;renderNbaFunnelSection();}
@@ -8673,16 +8673,33 @@ function _nbaFnCard(r){
     '<button type="button" class="nbc-full" onclick="nbaOpenPlayerCard('+pc+')">Full Player Card</button>'+
   '</div>';
 }
+function _nbaFnDvpSort(col){
+  if(_nbaFn.dvpCol===col)_nbaFn.dvpDir=-_nbaFn.dvpDir;else{_nbaFn.dvpCol=col;_nbaFn.dvpDir=1;}
+  renderNbaFunnelSection();
+}
 function _nbaFnDvpTable(){
   var d=nbaFunnelDvp,E=_nbaHcEsc;
   if(!d||!d.teams||!d.n_teams)return '<div class="nba-hc-empty">Defense rankings are not available for this run yet.</div>';
   var sk=_nbaFn.dvpStat,n=d.n_teams,tier=d.tier||10,lbl=(_NBA_FN_STATS.filter(function(s){return s[0]===sk;})[0]||[sk,sk])[1];
   function cell(t,grp){var c=((d.teams[t]||{})[grp]||{})[sk];if(!c)return '<td>&mdash;</td>';var cls=c[1]>n-tier?' class="nba-fn-cell-soft"':(c[1]<=tier?' class="nba-fn-cell-tough"':'');return '<td'+cls+'>'+E(c[0])+'<small>#'+E(c[1])+'</small></td>';}
-  var teams=Object.keys(d.teams).sort(function(a,b){var x=((d.teams[a].T||{})[sk]||[0])[0],y=((d.teams[b].T||{})[sk]||[0])[0];return y-x;});
+  var col=_nbaFn.dvpCol,dir=_nbaFn.dvpDir;
+  function val(t){if(col==='GP')return Number(d.teams[t].g);var c=((d.teams[t]||{})[col]||{})[sk];return c?Number(c[0]):null;}
+  var teams=Object.keys(d.teams).sort(function(a,b){
+    if(col==='TEAM')return dir*a.localeCompare(b);
+    var x=val(a),y=val(b);
+    if(x===null||y===null)return (x===null)-(y===null);
+    return dir*(y-x)||a.localeCompare(b);
+  });
+  var colName={TEAM:'defense',GP:'games played',T:'all players',G:'guards',F:'forwards',C:'centers'}[col];
+  var order=col==='TEAM'?(dir>0?'A to Z':'Z to A'):col==='GP'?(dir>0?'most first':'fewest first'):(dir>0?'softest first':'toughest first');
+  function head(key,text){
+    var on=col===key,arrow=on?(dir>0?' &#9660;':' &#9650;'):' &#8597;';
+    return '<th aria-sort="'+(on?((dir>0)!==(key==='TEAM')?'descending':'ascending'):'none')+'"><button type="button" onclick="_nbaFnDvpSort(&#39;'+key+'&#39;)" style="background:none;border:0;padding:0;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit">'+text+arrow+'</button></th>';
+  }
   var lg=d.league||{};
   var html='<div class="nba-hc-row"><span class="nba-hc-lbl">Market</span>'+_nbaFnBtns('dvpStat',_NBA_FN_STATS)+'</div>'+
-    '<div class="nba-hc-muted" style="font-size:.68rem">'+E(lbl)+' allowed per game &middot; regular season through '+E(d.through||'n/a')+' &middot; <span style="color:#4ade80">green = bottom '+tier+' (softest, OVER funnel)</span> &middot; <span style="color:#f87171">red = top '+tier+' (toughest, UNDER funnel)</span> &middot; sorted softest first</div>'+
-    '<div class="nba-fn-wrap"><table class="nba-fn-table"><thead><tr><th>Defense</th><th>GP</th><th>All players</th><th>Guards</th><th>Forwards</th><th>Centers</th></tr></thead><tbody>'+
+    '<div class="nba-hc-muted" style="font-size:.68rem">'+E(lbl)+' allowed per game &middot; regular season through '+E(d.through||'n/a')+' &middot; <span style="color:#4ade80">green = bottom '+tier+' (softest, OVER funnel)</span> &middot; <span style="color:#f87171">red = top '+tier+' (toughest, UNDER funnel)</span> &middot; sorted by '+colName+', '+order+' &middot; tap a column name to sort</div>'+
+    '<div class="nba-fn-wrap"><table class="nba-fn-table"><thead><tr>'+head('TEAM','Defense')+head('GP','GP')+head('T','All players')+head('G','Guards')+head('F','Forwards')+head('C','Centers')+'</tr></thead><tbody>'+
     teams.map(function(t){return '<tr><td><b>'+E(t)+'</b></td><td>'+E(d.teams[t].g)+'</td>'+cell(t,'T')+cell(t,'G')+cell(t,'F')+cell(t,'C')+'</tr>';}).join('')+
     '<tr><td><b>League avg</b></td><td>&mdash;</td>'+['T','G','F','C'].map(function(g){return '<td>'+E((lg[g]||{})[sk]==null?'—':lg[g][sk])+'</td>';}).join('')+'</tr>'+
     '</tbody></table></div>';
