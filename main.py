@@ -33197,7 +33197,7 @@ def _odd_break_time(summary: dict):
     return max(times) if times else None
 
 
-def _odd_find(event_odds: dict, since) -> list:
+def _odd_find(event_odds: dict, since, seen: dict = None) -> list:
     """Every player whose line at one book is far from the other books."""
     quotes = {}
     for book in (event_odds.get("bookmakers") or []):
@@ -33229,6 +33229,12 @@ def _odd_find(event_odds: dict, since) -> list:
             half = len(others) // 2
             middle = others[half] if len(others) % 2 else (others[half - 1] + others[half]) / 2
             gap = middle - line
+            if seen is not None:   # what was looked at, for the screen only
+                tally = seen.setdefault(label, {"players": set(), "gap": 0.0, "price": False})
+                tally["players"].add(name)
+                tally["gap"] = max(tally["gap"], abs(gap))
+                if abs(gap) >= need and not -350 <= prices["OVER" if gap > 0 else "UNDER"] <= 200:
+                    tally["price"] = True
             if abs(gap) < need or (best and abs(gap) <= best["gap"]):
                 continue
             side = "OVER" if gap > 0 else "UNDER"
@@ -33242,12 +33248,36 @@ def _odd_find(event_odds: dict, since) -> list:
     return plays
 
 
+def _odd_report(seen: dict, found: int, dropped: int) -> str:
+    """Plain words on what one halftime check saw."""
+    if not seen:
+        return ("no fresh lines to compare. A player needs a halftime line at one book "
+                "and at least 3 others.")
+    parts = []
+    for label, need in _ODD_MARKETS.values():
+        tally = seen.get(label)
+        if not tally:
+            parts.append(f"{label}: no fresh lines")
+            continue
+        count = len(tally["players"])
+        parts.append(f"{label}: checked {count} player{'' if count == 1 else 's'}, "
+                     f"biggest gap {tally['gap']:g}, needs {need:g}")
+    text = "; ".join(parts) + "."
+    if found:
+        text += f" {found} play{'' if found == 1 else 's'} found."
+    if dropped:
+        text += f" {dropped} left out (player already past the line, or not in the box score)."
+    if any(t["price"] for t in seen.values()):
+        text += " A big enough gap was skipped because its price was outside -350 to +200."
+    return text
+
+
 async def _odd_scan() -> dict:
     """One look at every game now at halftime. Costs odds credits only then."""
     async with _odd_lock:
         if _odd_cache["data"] is not None and time.time() - _odd_cache["at"] < 45:
             return _odd_cache["data"]
-        data = {"plays": [], "games": [], "message": ""}
+        data = {"plays": [], "games": [], "checks": [], "message": ""}
         api_key = os.environ.get("ODDS_API_KEY", "").strip()
         async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
             board = (await c.get(_ODD_ESPN + "/scoreboard")).json().get("events") or []
@@ -33265,24 +33295,31 @@ async def _odd_scan() -> dict:
                     words = {_odd_name(str((cm.get("team") or {}).get("displayName") or "").split()[-1]) for cm in competitors}
                     title = f"{abbr.get('away', '')} {score.get('away', '')}-{score.get('home', '')} {abbr.get('home', '')}"
                     data["games"].append(title)
+                    checked = f"{abbr.get('away', '')} vs {abbr.get('home', '')}: "
                     summary = (await c.get(_ODD_ESPN + "/summary", params={"event": event["id"]})).json()
                     since = _odd_break_time(summary)
                     # tested a few minutes into the break, once books have reposted
                     if since and (now - since).total_seconds() < 180:
+                        data["checks"].append(checked + "waiting. Books are checked 3 minutes into halftime.")
                         continue
                     match = next((o for o in listed if isinstance(o, dict) and
                                   {_odd_name(str(o.get("home_team") or "").split()[-1]),
                                    _odd_name(str(o.get("away_team") or "").split()[-1])} == words), None)
                     if not match:
+                        data["checks"].append(checked + "the books do not list this game right now.")
                         continue
                     reply = await c.get(f"{_ODD_API}/events/{match['id']}/odds",
                                         params={"apiKey": api_key, "regions": "us,us2", "oddsFormat": "american",
                                                 "markets": ",".join(_ODD_MARKETS)})
                     if reply.status_code != 200:
+                        data["checks"].append(checked + "could not read the books. Trying again in a minute.")
                         continue
                     stats = _odd_box(summary)
                     played = _odd_time(event.get("date")) or now
-                    for play in _odd_find(reply.json(), since):
+                    seen, before = {}, len(data["plays"])
+                    found = _odd_find(reply.json(), since, seen)
+                    total = len(found)
+                    for play in found:
                         player = stats.get(play.pop("name"))
                         if player is None and _ODD_SPORT == "NBA":
                             continue
@@ -33295,11 +33332,13 @@ async def _odd_scan() -> dict:
                                      "clock": "Halftime", "current": int(current),
                                      "day": played.astimezone(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")})
                         data["plays"].append(play)
+                    kept = len(data["plays"]) - before
+                    data["checks"].append(checked + _odd_report(seen, kept, total - kept))
         data["plays"].sort(key=lambda p: (p["score"], -p["gap"] / max(p["line"], 1)))
         if not data["games"]:
             data["message"] = "No game is at halftime right now."
         elif not data["plays"]:
-            data["message"] = "No odd number right now. Books are checked from about 3 minutes into halftime."
+            data["message"] = "No odd number right now."
         if data["plays"]:
             await asyncio.to_thread(_odd_save, data["plays"])
         _odd_cache.update(at=time.time(), data=data)
@@ -33475,6 +33514,7 @@ _ODD_UI = r"""
       body.textContent='';
       body.appendChild(el('div','margin-bottom:6px','One book is well away from the others. This works at halftime only. Check the number is still there in your own app before you bet. Keep this open: it checks every minute and beeps for a new one.'));
       if(d.games&&d.games.length)body.appendChild(el('div','font-weight:800','At halftime: '+d.games.join(', ')));
+      (d.checks||[]).forEach(function(c){body.appendChild(el('div','margin-top:6px',c));});
       if(d.message)body.appendChild(el('div','margin-top:8px',d.message));
       var fresh=false;
       (d.plays||[]).forEach(function(p){
