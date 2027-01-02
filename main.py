@@ -37399,8 +37399,47 @@ def _mt_grade_fields(leg):
             return {"stat_key": key}
     up = leg["market"].upper()
     return {"stat_key": up if up in _NBA_BET_STAT_KEYS else ""}
+def _mt_plain(name):
+    """Player name without accents, periods or Jr/III, so "Jr" matches "Jr."."""
+    import unicodedata
+    text = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode().lower()
+    words = "".join(c for c in text.replace("-", " ") if c.isalnum() or c == " ").split()
+    if len(words) > 2 and words[-1] in ("jr", "sr", "ii", "iii", "iv"):
+        words.pop()
+    return " ".join(words)
+def _mt_nba_sat(day):
+    """Players listed as did-not-play in that day's finished games."""
+    base = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
+    out = set()
+    for ev in httpx.get(base + "scoreboard?dates=" + day.replace("-", ""), timeout=15).json().get("events", []):
+        if not ev.get("status", {}).get("type", {}).get("completed"):
+            continue
+        box = httpx.get(base + "summary?event=" + str(ev["id"]), timeout=15).json().get("boxscore", {})
+        for team in box.get("players", []):
+            for grp in team.get("statistics", []):
+                for a in grp.get("athletes", []):
+                    if a.get("didNotPlay"):
+                        out.add(_mt_plain(a.get("athlete", {}).get("displayName")))
+    return out
 def _mt_grade_batch(bets):
     _nba_settle_batch(bets)
+    sat = {}
+    for bet in bets:
+        if bet.get("result") in _MT_DONE or not bet["date"] < _mt_today():
+            continue
+        try:
+            box = _nba_box_lookup(bet["date"])
+            want = _mt_plain(bet["name"])
+            found = [n for n in box if _mt_plain(n) == want]
+            if len(found) == 1:
+                _nba_settle_cached(bet, {bet["name"].lower(): box[found[0]]})
+            elif not found:
+                if bet["date"] not in sat:
+                    sat[bet["date"]] = _mt_nba_sat(bet["date"])
+                if want in sat[bet["date"]]:
+                    bet["result"] = "VOID"
+        except Exception as exc:
+            print(f"[tracker] recheck failed {bet['name']}: {exc}")
 
 _MT_APP = "mpa_tracker"
 _MT_PEERS = {
