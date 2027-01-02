@@ -1200,6 +1200,23 @@ _NBA_INJ_CACHE: dict = {}
 _NBA_INJ_OK = ("probable", "available", "active", "healthy")
 
 
+async def _nba_probable_names(ds):
+    """Players ESPN lists as Day-to-day whose note says they are probable for this date's game."""
+    try:
+        day = date.fromisoformat(str(ds)[:10]).strftime("%A")
+        says = re.compile(r"\bprobable\b[^.]*\b(?:%s|tonight)\b" % day, re.I)
+        async with httpx.AsyncClient(timeout=8) as client:
+            r = await client.get(f"{_NBA_GP_ESPN}/injuries")
+        r.raise_for_status()
+        return {_nn(str((i.get("athlete") or {}).get("displayName") or ""))
+                for t in r.json().get("injuries") or [] for i in t.get("injuries") or []
+                if str(i.get("status") or "").lower().replace("-", " ").strip() == "day to day"
+                and says.search(str(i.get("shortComment") or ""))} - {""}
+    except Exception as exc:
+        print(f"[nba_injury] injury notes unavailable: {exc}")
+        return set()
+
+
 async def _nba_injury_out(ds, games=None):
     """Today's ESPN injury report: every listed player except Probable/Available."""
     hit = _NBA_INJ_CACHE.get(ds)
@@ -1213,10 +1230,13 @@ async def _nba_injury_out(ds, games=None):
         abbr[str(g.get("home_id"))] = g.get("home")
         abbr[str(g.get("away_id"))] = g.get("away")
     ids, names = {}, {}
+    probable = await _nba_probable_names(ds)
     for tid, rows in (inj or {}).items():
         for r in rows or []:
             st = str(r.get("status") or "").lower().replace("-", " ").strip()
             if not st or st in _NBA_INJ_OK:
+                continue
+            if st == "day to day" and _nn(str(r.get("name") or "")) in probable:
                 continue
             if r.get("id"):
                 ids[str(r["id"])] = r.get("status") or ""
@@ -1258,10 +1278,26 @@ def _nba_injury_filter_board(board, data):
         if isinstance(v, dict) and depth < 3:
             return {k: clean(x, depth + 1) for k, x in v.items()}
         return v
+    # Cards keep their saved numbers, and the page names who is being hidden.
+    top = board.get("normal_top")
+    if isinstance(top, list):
+        top = [{**r, "card_rank": r.get("card_rank") or i + 1} if isinstance(r, dict) else r
+               for i, r in enumerate(top)]
+        board = dict(board, normal_top=top)
+    ranks = {r.get("player"): r["card_rank"] for r in top or [] if isinstance(r, dict) and blocked(r)}
+    hidden = list(board.get("injury_hidden") or [])
+    for r in list(board.get("all_picks") or []) + [r for r in top or [] if isinstance(r, dict)]:
+        if blocked(r):
+            row = {k: v for k, v in r.items() if not isinstance(v, (list, dict))}
+            if ranks.get(r.get("player")):
+                row["card_rank"] = ranks[r.get("player")]
+            hidden.append(row)
+
     out = dict(board)
     for k, v in board.items():
-        if k not in ("games", "log"):
+        if k not in ("games", "log", "injury_hidden"):
             out[k] = clean(v, 0)
+    out["injury_hidden"] = hidden
     return out
 
 
@@ -7860,10 +7896,25 @@ function applyAllFilters(){
   renderAllByGame(filtered, sideFilter);
 }
 
+function _nbaHiddenLine(){
+  const all=(window.__NBA_RAW__&&window.__NBA_RAW__.injury_hidden)||[];
+  const el=document.getElementById('nbaTopSearch');
+  const find=el?String(el.value||'').trim().toLowerCase():'';
+  const main=!find&&!activeGameKey&&activeTopStat==='ALL'&&activeTopSide==='ALL';
+  const rows=main?all.filter(p=>p.card_rank).sort((a,b)=>a.card_rank-b.card_rank):all.filter(p=>
+    (!find||String(p.player||'').toLowerCase().includes(find))&&_nbaPickInGame(p,activeGameKey)&&
+    (activeTopStat==='ALL'||p.stat===activeTopStat)&&(activeTopSide==='ALL'||_nbaTopSideOf(p)===activeTopSide));
+  const names=new Map();
+  rows.forEach(p=>{if(!names.has(p.player))names.set(p.player,main?p.card_rank:0);});
+  if(!names.size)return '';
+  return '<div role="note" style="margin:0 0 12px;padding:9px 12px;border:1px solid #c29530;border-radius:10px;color:#ffffff;font-size:.86rem;line-height:1.5"><b>Hidden for injury:</b> '
+    +Array.from(names,([n,r])=>_nbaEsc(n)+(r?' (#'+r+')':'')).join(', ')+'</div>';
+}
 function renderTop10Cards(picks){
   if(!picks.length){
     const _gl=activeGameKey?activeGameKey.replace('@',' @ '):'';
     document.getElementById('content').innerHTML='<div class="msg-card"><span class="ico"></span><h2>No picks'+(_gl?' in '+_gl:'')+'</h2><p>'+(_gl?'Try another stat category or click <button type="button" class="filter-btn active" style="margin-left:6px;padding:4px 12px" onclick="selectGame()">All Games</button>':'Try "All Stats".')+'</p></div>';
+    document.getElementById('content').insertAdjacentHTML('afterbegin',_nbaHiddenLine());
     return;
   }
   // Group picks by player so each player gets ONE trading-card; first occurrence wins rank order.
@@ -7879,7 +7930,7 @@ function renderTop10Cards(picks){
     ? (activeTopStat==='ALL'?'Top Picks Today':`${_catName} Picks`)
     : `${_catName} · Top 10 ${activeTopSide==='OVER'?'Over':'Under'}`);
   const _gReset=activeGameKey?`<button type="button" class="filter-btn" style="padding:4px 12px;font-size:.74rem" onclick="selectGame('')">All Games &times;</button>`:'';
-  let html=`<div class="section-hdr"><div class="section-title">${_boardTitle}</div><div style="display:flex;align-items:center;gap:8px">${_gReset}<span class="count-pill">${order.length} player${order.length!==1?'s':''}</span></div></div><div class="picks-grid nbc-grid">`;
+  let html=`<div class="section-hdr"><div class="section-title">${_boardTitle}</div><div style="display:flex;align-items:center;gap:8px">${_gReset}<span class="count-pill">${order.length} player${order.length!==1?'s':''}</span></div></div>`+_nbaHiddenLine()+`<div class="picks-grid nbc-grid">`;
   order.forEach((pname,i)=>{
     // Only show the single best pick per player card (highest-ranked, since
     // picks are pre-sorted by has_consistency desc, hit_rate desc, threshold desc).
@@ -7943,7 +7994,7 @@ function renderTop10Cards(picks){
     const _betHtml=(!p.historical_replay)?_nbaBetBtn(p,_bverd):'';
     html+=`
     <div class="pick-card nbc-card" style="--acc:${acc}">
-      <div class="nbc-rank">${i+1}</div>
+      <div class="nbc-rank">${p.card_rank||i+1}</div>
       <div class="nbc-body">
         <div class="nbc-top">
           <div class="nbc-hs" onclick="openLadder('${cardKey}')" title="Open player card">
