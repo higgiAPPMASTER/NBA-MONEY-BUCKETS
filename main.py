@@ -1281,8 +1281,9 @@ def _nba_injury_filter_board(board, data):
     # Cards keep their saved numbers, and the page names who is being hidden.
     top = board.get("normal_top")
     if isinstance(top, list):
-        top = [{**r, "card_rank": r.get("card_rank") or i + 1} if isinstance(r, dict) else r
-               for i, r in enumerate(top)]
+        seen = {}                   # one card per player, so number players, not lines
+        top = [{**r, "card_rank": r.get("card_rank") or seen.setdefault(r.get("player"), len(seen) + 1)}
+               if isinstance(r, dict) else r for r in top]
         board = dict(board, normal_top=top)
     ranks = {r.get("player"): r["card_rank"] for r in top or [] if isinstance(r, dict) and blocked(r)}
     hidden = list(board.get("injury_hidden") or [])
