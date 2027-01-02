@@ -37562,6 +37562,22 @@ def _mt_save_bank(user, raw):
         banks.setdefault(book, {})
     elif raw.get("clear"):
         banks[book] = {}
+    elif raw.get("move") is not None or raw.get("unmove") is not None:
+        # money the member put in or took out: changes the bank, never the profit
+        bank = banks.get(book) or {}
+        if not bank.get("start"):
+            raise HTTPException(status_code=400, detail="Save a starting bank first.")
+        moves = [m for m in bank.get("moves") or [] if isinstance(m, dict)]
+        if raw.get("unmove") is not None:
+            moves = [m for m in moves if m.get("id") != str(raw.get("unmove"))]
+        else:
+            amount = round(_mt_num(raw.get("move"), 0), 2)
+            if not 0 < abs(amount) <= 100000000:
+                raise HTTPException(status_code=400, detail="Enter an amount more than 0.")
+            if len(moves) >= 500:
+                raise HTTPException(status_code=400, detail="This bank has too many money changes.")
+            moves.append({"id": _mt_dt.now().strftime("%Y%m%d%H%M%S%f"), "date": _mt_today(), "amount": amount})
+        banks[book] = dict(bank, moves=moves)
     else:
         start = _mt_num(raw.get("start"), 0)
         if not 0 < start <= 100000000:
@@ -37570,7 +37586,8 @@ def _mt_save_bank(user, raw):
         if not _mt_re.fullmatch(r"\d{4}-\d{2}-\d{2}", since):
             since = _mt_today()
         risk = raw.get("risk") if raw.get("risk") in ("safe", "standard", "aggressive") else "standard"
-        banks[book] = {"start": round(start, 2), "from": since, "risk": risk}
+        banks[book] = {"start": round(start, 2), "from": since, "risk": risk,
+                       "moves": (banks.get(book) or {}).get("moves") or []}
     _mt_call("POST", params={"on_conflict": "app,date,category,side"},
              json=[{"app": _MT_APP, "date": "2000-01-01", "category": user + ":__bank", "side": "ALL",
                     "wins": 0, "losses": 0, "locked": False, "detail": {"books": banks}}],
@@ -37973,7 +37990,8 @@ function bankNow(book){
     if(s.book!==book||s.date<b.from)return;
     if(s.result==='PENDING'||s.profit==null)pend+=s.stake;else net+=s.profit;
   });
-  return {start:b.start,from:b.from,risk:b.risk||'standard',net:net,pending:pend,now:b.start+net,free:b.start+net-pend};
+  var moves=(b.moves||[]).filter(function(m){return m.date>=b.from;}),moved=moves.reduce(function(t,m){return t+Number(m.amount||0);},0);
+  return {start:b.start,from:b.from,risk:b.risk||'standard',net:net,pending:pend,moves:moves,moved:moved,now:b.start+moved+net,free:b.start+moved+net-pend};
 }
 function pctFor(n,risk){return PCT[Math.min(5,Math.max(1,n))]*RISK[risk||'standard'];}
 function recStake(n,book){
@@ -37982,8 +38000,8 @@ function recStake(n,book){
 }
 function bankBooks(){return myBooks().filter(function(k){return bankNow(k);});}
 function bankTotal(){
-  var t={start:0,net:0,pending:0,now:0,free:0};
-  bankBooks().forEach(function(k){var b=bankNow(k);t.start+=b.start;t.net+=b.net;t.pending+=b.pending;t.now+=b.now;t.free+=b.free;});
+  var t={start:0,net:0,pending:0,moved:0,now:0,free:0};
+  bankBooks().forEach(function(k){var b=bankNow(k);t.start+=b.start;t.net+=b.net;t.pending+=b.pending;t.moved+=b.moved;t.now+=b.now;t.free+=b.free;});
   return t;
 }
 function record(a){var r=stats(a);return r.w+'W - '+r.l+'L &middot; '+sgn(r.net);}
@@ -37997,9 +38015,10 @@ function bookBar(){
   +(left.length?'<div class="mpt-newbook">'+left.map(function(k){return '<button type="button" class="mpt-btn" onclick="mptAddBook(\''+k+'\')">+ '+k+'</button>';}).join('')+'</div>':'');
 }
 function bankTiles(b){
+  var base=b.start+b.moved>0?b.start+b.moved:b.start,inout=b.moved?' &middot; '+(b.moved>0?'added ':'took out ')+money(Math.abs(b.moved)):'';
   return '<div class="mpt-tiles">'
-    +tile('Current bank',money(b.now),'Started with '+money(b.start),cl(b.net))
-    +tile('Profit since start',sgn(b.net),(b.from?'Since '+esc(b.from)+' &middot; ':'')+(b.start?(b.net>0?'+':'')+(b.net/b.start*100).toFixed(1)+'%':''),cl(b.net))
+    +tile('Current bank',money(b.now),'Started with '+money(b.start)+inout,cl(b.net))
+    +tile('Profit since start',sgn(b.net),(b.from?'Since '+esc(b.from)+' &middot; ':'')+(base?(b.net>0?'+':'')+(b.net/base*100).toFixed(1)+'%':''),cl(b.net))
     +tile('In play',money(b.pending),'Pending bets')
     +tile('Available',money(b.free),'Bank less pending')
     +'</div>';
@@ -38029,7 +38048,10 @@ function bankPanel(){
       +(betsAt(BK).length?'':'<button type="button" class="mpt-btn" onclick="mptBookRemove()">Remove this book</button>')+'</div>';
   }
   if(!b)return h+'<div>Enter your starting bank at '+esc(BK)+' to see its running balance and how much to bet on each ticket.</div>'+inputs('',D.today,'standard','Save bank')+'</div>';
-  h+=bankTiles(b)+'<h4 style="margin-top:14px">Recommended bet size</h4><div style="overflow-x:auto"><table class="mpt-perf"><tr><th>Ticket</th><th>% of bank</th><th>Bet</th></tr>';
+  var moneyRow='<div class="mpt-row" style="margin-top:12px"><label>Money you put in or took out ($)<input type="number" min="0.01" step="0.01" id="mptBankMove" style="width:160px"></label>'
+    +'<button type="button" class="mpt-btn gold" onclick="mptBankMove(1)">+ Add money</button><button type="button" class="mpt-btn" onclick="mptBankMove(-1)">Take money out</button></div>'
+    +b.moves.slice().reverse().map(function(m){return '<div style="margin-top:6px">'+esc(m.date)+' &middot; '+(m.amount>0?'Added ':'Took out ')+money(Math.abs(m.amount))+' <button type="button" class="mpt-btn" onclick="mptBankUndo(\''+esc(m.id)+'\')">Undo</button></div>';}).join('');
+  h+=bankTiles(b)+moneyRow+'<h4 style="margin-top:14px">Recommended bet size</h4><div style="overflow-x:auto"><table class="mpt-perf"><tr><th>Ticket</th><th>% of bank</th><th>Bet</th></tr>';
   [1,2,3,4,5].forEach(function(n){
     var s=recStake(n,BK);
     h+='<tr><td>'+(n===1?'Single':n+'-leg parlay'+(n===5?' or more':''))+'</td><td>'+(Math.round(pctFor(n,b.risk)*100)/100)+'%</td><td>'+(s==null?'-':money(s))+'</td></tr>';
@@ -38168,6 +38190,12 @@ window.mptBankSave=function(){
   if(!(v>0)){toast('Enter your starting bank first.');return;}
   change({bank:{book:BK,start:v,from:$('mptBankFrom').value,risk:$('mptBankRisk').value}});
 };
+window.mptBankMove=function(dir){
+  var v=Number($('mptBankMove').value);
+  if(!(v>0)){toast('Type how much money first.');return;}
+  change({bank:{book:BK,move:dir*v}});
+};
+window.mptBankUndo=function(id){if(confirm('Undo this money change?'))change({bank:{book:BK,unmove:id}});};
 window.mptBankRemove=function(){if(confirm('Remove the '+BK+' bank? Your bets stay in the tracker.'))change({bank:{book:BK,clear:true}});};
 window.mptBookRemove=function(){if(!confirm('Remove '+BK+' from your books?'))return;var k=BK;BK='';change({bank:{book:k,remove:true}});};
 window.mptAddBook=function(v){
