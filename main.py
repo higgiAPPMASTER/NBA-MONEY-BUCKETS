@@ -769,7 +769,7 @@ def _nba_update_track_ledger():
              "locked":"eq.true","select":"date","limit":"500"}) or [])}
         upserts = []
         for d in _nba_list_snap_dates():
-            if d >= today or d in locked: continue
+            if d > today or d in locked: continue
             snap = _nba_load_picks_snapshot(d)
             if not snap: continue
             try: graded = _nba_grade_date(d, snap)
@@ -3016,7 +3016,7 @@ def _nba_update_hc_ledger():
              "side": "eq.ALL", "select": "date", "limit": "365"}) or []) if r.get("date")})
         upserts = []
         for d in dates:
-            if d >= today or d in locked:
+            if d > today or d in locked:
                 continue
             snap = _nba_load_hc_snapshot(d)
             if not snap:
@@ -3537,7 +3537,7 @@ def _nba_update_fn_ledger():
              "side": "eq.ALL", "select": "date", "limit": "365"}) or []) if r.get("date")})
         upserts = []
         for d in dates:
-            if d >= today or d in locked:
+            if d > today or d in locked:
                 continue
             snap = _nba_load_fn_snapshot(d)
             if not snap:
@@ -3740,7 +3740,7 @@ def _nba_update_sg_ledger():
              "side": "eq.ALL", "select": "date", "limit": "365"}) or []) if r.get("date")})
         upserts = []
         for d in dates:
-            if d >= today or d in locked:
+            if d > today or d in locked:
                 continue
             snap = _nba_load_sg_snapshot(d)
             if not snap:
@@ -3951,7 +3951,7 @@ def _nba_update_lk_ledger():
              "side": "eq.ALL", "select": "date", "limit": "365"}) or []) if r.get("date")})
         upserts = []
         for d in dates:
-            if d >= today or d in locked:
+            if d > today or d in locked:
                 continue
             snap = _nba_load_lk_snapshot(d)
             if not snap:
@@ -14579,7 +14579,7 @@ def _nba_coach_update_track_ledger_locked():
         "side":"eq.ALL","select":"date,detail","limit":"1000"}) or [])}
     for snap in snap_dates:
         ds = snap.get("date")
-        if not ds or ds >= today:
+        if not ds or ds > today:
             continue
         # Fully graded dates are skipped (ledger marks them complete).
         if isinstance(done.get(ds), dict) and done[ds].get("__complete__"):
@@ -14590,6 +14590,8 @@ def _nba_coach_update_track_ledger_locked():
         graded = _nba_coach_grade_date(ds, doc)
         if graded is None:
             continue
+        if ds == today and not globals().get("_NBA_BOX_COMPLETE_CACHE", {}).get(ds):
+            continue                       # today waits until every game is final
         agg = {}
         for p in graded:
             c = agg.setdefault(p.get("preset") or p.get("category","?"), {"wins":0,"losses":0})
@@ -24821,6 +24823,12 @@ def _r30_boards_today(date_str):
     boards = _r30_source_boards()
     # Include today's original saved ranks and unresolved players without
     # replacing a final result or rebuilding any of today's picks.
+    from datetime import date as _date, timedelta as _td
+    before = (_date.fromisoformat(date_str) - _td(days=1)).isoformat()
+    waiting = _x_today_boards(before)
+    for key, rows in waiting.items():
+        if rows and not boards.get(key, {}).get(before):
+            boards.setdefault(key, {})[before] = rows
     today = _x_today_boards(date_str)
     for key, rows in today.items():
         days = boards.setdefault(key, {})
@@ -24983,10 +24991,10 @@ def _rc_precompute_view(mode, size, rep, sp):
     print(f"[reports] saved {saved} of {len(want)} category clicks ({mode} {size})")
 
 
-def _rc_attach_today(hit, key, size, method):
+def _rc_attach_today(hit, key, size, method, date_str=""):
     """Prepend today's live plays to a saved category drill-down without rebuilding history."""
     try:
-        date_str = _t3_today()
+        date_str = date_str or _t3_today()
         days = list(hit.get("days") or [])
         if any(d.get("date") == date_str for d in days):
             return hit
@@ -25028,7 +25036,8 @@ def _rc_attach_today(hit, key, size, method):
         if not tickets:
             return hit
         out = dict(hit)
-        out["days"] = [{"date": date_str, "tickets": tickets}] + days
+        out["days"] = sorted([{"date": date_str, "tickets": tickets}] + days,
+                             key=lambda d: d.get("date") or "", reverse=True)
         return out
     except Exception as exc:
         print(f"[roi-category] attach today skipped: {exc!r}")
@@ -25068,6 +25077,9 @@ async def roi_category_history(key: str = "", size: int = 1, method: str = "top"
             hit = None
         if hit is not None:
             hit = await asyncio.to_thread(_rc_attach_today, hit, key, size, method)
+            from datetime import date as _date, timedelta as _td
+            before = (_date.fromisoformat(_t3_today()) - _td(days=1)).isoformat()
+            hit = await asyncio.to_thread(_rc_attach_today, hit, key, size, method, before)
             return _JR(hit, headers={"Cache-Control": "no-store"})
     try:
         return _JR(await asyncio.to_thread(_rc_category, key, size, method, month, dow, slate, book),
